@@ -668,8 +668,8 @@ function AppShell() {
 
       {/* ── Main content area ── */}
       <ErrorBoundary><main
-        className={isMobile ? 'mob-main' : ''}
-        style={{ flex: 1, padding: '22px 22px 22px 24px', overflowY: 'auto', background: 'transparent', minWidth: 0, maxWidth: 900 }}
+        className={`app-main${isMobile ? ' mob-main' : ''}`}
+        style={{ flex: 1, padding: '22px 22px 22px 24px', overflowY: 'auto', background: 'transparent', minWidth: 0 }}
       >
         {/* Pull-to-refresh indicator */}
         {pullRefreshing && (

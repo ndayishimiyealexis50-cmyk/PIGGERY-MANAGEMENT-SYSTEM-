@@ -423,3 +423,32 @@ form,
     padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
 }
+
+/* ── Wide-screen app layout ───────────────────────────────────────── */
+@media (min-width: 900px) {
+  .mob-bottom-nav {
+    display: none !important;
+  }
+
+  .app-main {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+  }
+
+  .app-main table {
+    width: 100%;
+    max-width: none;
+    table-layout: auto;
+  }
+
+  .app-main [style*="grid-template-columns"][style*="auto-fill"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1280px) {
+  .app-main [style*="grid-template-columns"][style*="auto-fill"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
