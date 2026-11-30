@@ -22,13 +22,13 @@ import { useAuth } from '../context/AuthContext';
 
 // ── Shared style helpers ──────────────────────────────────────────────────────
 const inp = {
-  background: '#f8fafc', border: '1.5px solid #e2e8f0', color: '#1e293b',
+  background: 'var(--surface)', border: '1.5px solid var(--border)', color: 'var(--text)',
   borderRadius: 10, padding: '11px 14px', width: '100%', fontSize: 13.5,
   outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit',
   transition: 'border-color .2s, box-shadow .2s',
 };
 const lbl = {
-  fontSize: 11, color: '#64748b', display: 'block', marginBottom: 5,
+  fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 5,
   letterSpacing: 0.5, fontWeight: 600, textTransform: 'uppercase',
 };
 const focusIn  = e => { e.target.style.borderColor = '#16a34a'; e.target.style.boxShadow = '0 0 0 3px rgba(22,163,74,.1)'; };
@@ -376,8 +376,8 @@ export default function Login() {
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <>
-      <div className="login-enter" style={{ minHeight: '100vh', background: 'linear-gradient(145deg,#071510 0%,#0c1f13 40%,#0f2516 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif" }}>
-        <div style={{ background: '#fff', borderRadius: 22, width: '100%', maxWidth: 440, boxShadow: '0 24px 80px rgba(0,0,0,.35)', overflow: 'hidden' }}>
+      <div className="login-enter" style={{ minHeight: '100vh', background: 'linear-gradient(145deg,var(--background) 0%,var(--surface-elevated) 55%,var(--background) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: "var(--font)" }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 22, width: '100%', maxWidth: 440, boxShadow: '0 24px 80px rgba(0,0,0,.35)', overflow: 'hidden', border: '1px solid var(--border)' }}>
 
           {/* ── Header ── */}
           <div style={{ background: 'linear-gradient(145deg,#071510 0%,#0e2213 55%,#102616 100%)', padding: '28px 28px 22px', position: 'relative', overflow: 'hidden' }}>

@@ -6,17 +6,17 @@
 
 // ── Color tokens ──────────────────────────────────────────────────
 export const C = {
-  base:        '#f0f4f0',
-  surface:     '#ffffff',
-  card:        '#ffffff',
-  elevated:    '#f4f7f4',
-  border:      '#dde7dd',
+  base:        'var(--background)',
+  surface:     'var(--surface)',
+  card:        'var(--surface)',
+  elevated:    'var(--surface-elevated)',
+  border:      'var(--border)',
   borderSoft:  '#eaf0ea',
-  accent:      '#16a34a',
-  accentSoft:  'rgba(22,163,74,.09)',
-  text:        '#111a11',
-  muted:       '#3d5040',
-  faint:       '#526b58',
+  accent:      'var(--primary)',
+  accentSoft:  'var(--primary-soft)',
+  text:        'var(--text)',
+  muted:       'var(--text-muted)',
+  faint:       'var(--text-muted)',
   red:         '#dc2626',
   amber:       '#d97706',
   blue:        '#2563eb',
@@ -30,7 +30,7 @@ export const C = {
 export const S = {
   app: {
     fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif",
-    background: '#eef3ee',
+    background: 'var(--background)',
     minHeight: '100vh',
     display: 'flex',
     color: C.text,

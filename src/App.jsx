@@ -103,6 +103,16 @@ function useSyncStatus() {
 // ═════════════════════════════════════════════════════════════════════════════
 function AppShell() {
   const { user, setUser, logout } = useAuth();
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem('farmiq_theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('farmiq_theme', theme);
+  }, [theme]);
 
   // ── All farm data states ──────────────────────────────────────────────────
   const [users,          setUsers]          = useState(INIT_USERS);
@@ -549,9 +559,9 @@ function AppShell() {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <div style={{
-      fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif",
-      background: '#eef3ee', minHeight: '100vh', display: 'flex', color: '#111a11',
-      backgroundImage: 'radial-gradient(ellipse 90% 50% at 50% -8%,rgba(22,163,74,.07) 0%,transparent 60%)',
+      fontFamily: "var(--font)",
+      background: 'var(--background)', minHeight: '100vh', display: 'flex', color: 'var(--text)',
+      backgroundImage: 'radial-gradient(ellipse 90% 50% at 50% -8%,rgba(34,197,94,.10) 0%,transparent 60%)',
     }}>
 
       {/* ── Session timeout warning ── */}
@@ -627,6 +637,17 @@ function AppShell() {
 
         {/* User info + sign out */}
         <div style={{ marginTop: 'auto', padding: '14px 16px', borderTop: '1px solid rgba(255,255,255,.09)' }}>
+          <button
+            className="theme-toggle"
+            onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            style={{ width: '100%', marginBottom: 10 }}
+          >
+            <span>{theme === 'dark' ? '🌙' : '☀️'}</span>
+            <span>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
+            <span className="theme-toggle-track"><span /></span>
+          </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
             <div style={{ width: 32, height: 32, borderRadius: 9, background: isAdmin ? 'linear-gradient(135deg,#16a34a,#15803d)' : 'linear-gradient(135deg,#2563eb,#1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>
               {isAdmin ? '👑' : '👷'}
@@ -771,6 +792,14 @@ export default function App() {
 /** Reads auth state from context and decides what to render. */
 function AppContent() {
   const { user, loading, pendingApproval } = useAuth();
+
+  useEffect(() => {
+    const saved = localStorage.getItem('farmiq_theme');
+    const theme = saved === 'dark' || saved === 'light'
+      ? saved
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = theme;
+  }, []);
 
   // Show nothing while Firebase resolves initial auth state.
   // The splash screen (in index.html / main.jsx) handles the visual gap.
