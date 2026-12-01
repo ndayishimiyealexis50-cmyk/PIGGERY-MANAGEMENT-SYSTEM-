@@ -1,4 +1,3 @@
-import { setOnlineFarmData } from '../utils/storage';
 // pages/AHome.jsx
 // ─── Admin Dashboard — Farm Overview ─────────────────────────────────────────
 
@@ -11,7 +10,7 @@ import {
   toDay,
 } from "../utils/helpers";
 
-import { setDoc, collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { getDoc, setDoc, collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { FS_FARM_DOC } from "../lib/firestore";
 import { db } from "../lib/firebase";
 
@@ -164,16 +163,20 @@ export default function AHome({
   async function fixCapital() {
     setFixing(true);
     try {
-      setCapital(prev => ({ ...prev, transactions: [] }));
-      const freshAll       = await getOnlineFarmData() || {};
-      const cleanedCapital = { ...(freshAll.capital || { initial: 0 }), transactions: [], _wiped: true };
-      await setDoc(FS_FARM_DOC, { ...freshAll, capital: cleanedCapital, updatedAt: new Date().toISOString() });
+      const freshSnap = await getDoc(FS_FARM_DOC);
+      const freshAll = freshSnap.exists() ? freshSnap.data() : {};
+      const cleanedCapital = { ...(freshAll.capital || safeCapital), transactions: [], _wiped: true };
+      await setDoc(FS_FARM_DOC, {
+        capital: cleanedCapital,
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
       setFixDone(true);
       setTimeout(() => setFixDone(false), 5000);
     } catch (e) {
-      alert("Fix failed: " + e.message);
+      alert("Fix failed: " + (e?.message || String(e)));
+    } finally {
+      setFixing(false);
     }
-    setFixing(false);
   }
 
   // ─────────────────────────────────────────────────────────────────────────

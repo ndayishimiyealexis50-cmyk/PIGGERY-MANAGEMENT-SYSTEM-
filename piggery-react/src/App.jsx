@@ -282,6 +282,7 @@ function AppShell() {
   }
 
   // ── Apply farm data to state ──────────────────────────────────────────────
+  const lastAppliedServerCapital = useRef(null);
   function applyFarmData(data) {
     if (!data) return;
     if (Array.isArray(data.pigs))          setPigs(data.pigs);
@@ -317,6 +318,7 @@ function AppShell() {
         ...data.capital,
         transactions: (data.capital.transactions || []).filter(t => !t.refId),
       };
+      lastAppliedServerCapital.current = JSON.stringify(nextCapital);
       setCapital(prev => JSON.stringify(prev) === JSON.stringify(nextCapital) ? prev : nextCapital);
     }
   }
@@ -433,6 +435,10 @@ function AppShell() {
       ...capital,
       transactions: (capital.transactions || []).filter(t => !t.refId),
     };
+    const serializedCapital = JSON.stringify(capitalToSave);
+    const cameFromServer = lastAppliedServerCapital.current === serializedCapital;
+    lastAppliedServerCapital.current = null;
+    if (cameFromServer) return;
     setOnlineFarmData({ capital: capitalToSave });
   }, [capital, capitalLoaded]);
 
