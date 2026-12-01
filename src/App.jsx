@@ -320,8 +320,11 @@ function AppShell() {
     }
     // Capital — only load if explicitly requested (avoids overwriting pending edits)
     if (data.capital && typeof data.capital === 'object' && data.__loadCapital === true) {
-      const cleanTxs = (data.capital.transactions || []).filter(t => !t.refId);
-      setCapital({ ...data.capital, transactions: cleanTxs });
+      const nextCapital = {
+        ...data.capital,
+        transactions: (data.capital.transactions || []).filter(t => !t.refId),
+      };
+      setCapital(prev => JSON.stringify(prev) === JSON.stringify(nextCapital) ? prev : nextCapital);
     }
   }
 
