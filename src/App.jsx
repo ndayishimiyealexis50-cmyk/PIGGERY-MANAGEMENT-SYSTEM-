@@ -37,7 +37,7 @@ import { setDoc } from 'firebase/firestore';
 import { db } from './lib/firebase';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
-import { Search, UserRound, KeyRound, LogOut, CalendarDays, Wifi, WifiOff } from 'lucide-react';
+import { Search, UserRound, KeyRound, LogOut, CalendarDays, Wifi, WifiOff, PanelLeft, PanelLeftClose, Pin, Link2, AlertTriangle, X } from 'lucide-react';
 
 // ── Page components ──────────────────────────────────
 import AHome              from './pages/AHome';
@@ -155,6 +155,16 @@ function AppShell() {
   const [activeRibbonTab, setActiveRibbonTab] = useState('Home');
   const [sideOpen,       setSideOpen]       = useState(false);
   const [isMobile,       setIsMobile]       = useState(window.innerWidth <= 768);
+  const [isCompactLayout, setIsCompactLayout] = useState(window.innerWidth < 900);
+  const [contentsOpen, setContentsOpen] = useState(() => {
+    const saved = localStorage.getItem('farmiq_contents_open');
+    return saved === 'true' ? true : saved === 'false' ? false : window.innerWidth >= 900;
+  });
+  const [contentsWidth, setContentsWidth] = useState(() => {
+    const saved = Number(localStorage.getItem('farmiq_contents_width'));
+    return Number.isFinite(saved) && saved >= 220 && saved <= 420 ? saved : 272;
+  });
+  const contentsResizing = useRef(false);
   const [pageKey,        setPageKey]        = useState(0);
   const [pageDir,        setPageDir]        = useState('right');
   const [globalRefreshing, setGlobalRefreshing] = useState(false);
@@ -183,9 +193,36 @@ function AppShell() {
 
   // ── Mobile resize ─────────────────────────────────────────────────────────
   useEffect(() => {
-    const fn = () => setIsMobile(window.innerWidth <= 768);
+    const fn = () => {
+      setIsMobile(window.innerWidth <= 768);
+      setIsCompactLayout(window.innerWidth < 900);
+    };
     window.addEventListener('resize', fn);
     return () => window.removeEventListener('resize', fn);
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('farmiq_contents_open', String(contentsOpen));
+  }, [contentsOpen]);
+
+  useEffect(() => {
+    localStorage.setItem('farmiq_contents_width', String(contentsWidth));
+  }, [contentsWidth]);
+
+  useEffect(() => {
+    const stopResizing = () => { contentsResizing.current = false; };
+    const resizeContents = event => {
+      if (!contentsResizing.current) return;
+      setContentsWidth(Math.min(420, Math.max(220, event.clientX - 238)));
+    };
+    window.addEventListener('pointermove', resizeContents);
+    window.addEventListener('pointerup', stopResizing);
+    window.addEventListener('pointercancel', stopResizing);
+    return () => {
+      window.removeEventListener('pointermove', resizeContents);
+      window.removeEventListener('pointerup', stopResizing);
+      window.removeEventListener('pointercancel', stopResizing);
+    };
   }, []);
 
   useEffect(() => {
@@ -579,6 +616,18 @@ function AppShell() {
   ];
 
   const navItems = isAdmin ? adminNav : workerNav;
+  const quickLinks = isAdmin
+    ? [{ id: 'home', label: 'Overview' }, { id: 'alerts', label: 'Alerts' }, { id: 'pigs', label: 'Pig records' }, { id: 'stock', label: 'Stock' }]
+    : [{ id: 'home', label: 'My home' }, { id: 'dailyentry', label: 'Daily report' }, { id: 'feedentry', label: 'Feed entry' }, { id: 'saleentry', label: 'Sale entry' }];
+  const pinnedPages = isAdmin
+    ? [{ id: 'profitinsight', label: 'Profit insight' }, { id: 'feedefficiency', label: 'Feed efficiency' }, { id: 'weeklyreport', label: 'Weekly report' }, { id: 'settings', label: 'Settings' }]
+    : [{ id: 'assessment', label: 'Assessment' }, { id: 'advances', label: 'Advance request' }, { id: 'bonus', label: 'Bonus request' }, { id: 'buyentry', label: 'Purchases' }];
+  function navigateFromContents(id) {
+    const targetPage = !isAdmin && id === 'home' ? 'whome' : id;
+    setPage(targetPage);
+    setPageKey(key => key + 1);
+    if (isCompactLayout) setContentsOpen(false);
+  }
   const searchPages = navItems.map(({ id, l }) => ({
     id: !isAdmin && id === 'home' ? 'whome' : id,
     label: l.replace(/^[^A-Za-z0-9]+/, '').replace(/\s*\([^)]*\)/g, '').trim(),
@@ -678,6 +727,16 @@ function AppShell() {
 
       <header className="farmiq-toolbar">
         <div className="toolbar-brand" aria-label="FarmIQ Rwanda">
+          <button
+            type="button"
+            className="toolbar-icon-button contents-toggle"
+            onClick={() => setContentsOpen(open => !open)}
+            aria-label={`${contentsOpen ? 'Close' : 'Open'} Contents pane`}
+            aria-expanded={contentsOpen}
+            title={`${contentsOpen ? 'Close' : 'Open'} Contents pane`}
+          >
+            {contentsOpen ? <PanelLeftClose size={19} /> : <PanelLeft size={19} />}
+          </button>
           <span className="toolbar-brand-mark" aria-hidden="true">🐷</span>
           <span className="toolbar-brand-name">FarmIQ <span>Rwanda</span></span>
         </div>
@@ -771,6 +830,14 @@ function AppShell() {
       {/* ── Mobile hamburger ── */}
       <button className="mob-hamburger" onClick={() => setSideOpen(o => !o)}>☰</button>
       {sideOpen && <div className="mob-overlay mob-overlay-show" onClick={() => setSideOpen(false)} />}
+      {isCompactLayout && contentsOpen && (
+        <button
+          type="button"
+          className="contents-overlay"
+          aria-label="Close Contents pane"
+          onClick={() => setContentsOpen(false)}
+        />
+      )}
 
       {/* ── Sidebar ── */}
       <div
@@ -829,6 +896,83 @@ function AppShell() {
           </button>
         </div>
       </div>
+
+      <aside
+        className={`contents-pane${contentsOpen ? ' contents-pane-open' : ''}${isCompactLayout ? ' contents-pane-drawer' : ''}`}
+        style={{ '--contents-width': `${contentsWidth}px` }}
+        aria-label="Contents"
+        aria-hidden={!contentsOpen}
+      >
+        <div className="contents-pane-header">
+          <div>
+            <span className="contents-eyebrow">Workspace</span>
+            <h2>Contents</h2>
+          </div>
+          {isCompactLayout && (
+            <button type="button" className="contents-close" onClick={() => setContentsOpen(false)} aria-label="Close Contents pane">
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        <section className="contents-section">
+          <h3><Link2 size={14} /> Quick links</h3>
+          <div className="contents-link-list">
+            {quickLinks.map(item => (
+              <button type="button" key={item.id} className={page === item.id || (!isAdmin && item.id === 'home' && page === 'whome') ? 'contents-link is-active' : 'contents-link'} onClick={() => navigateFromContents(item.id)}>
+                <span className="contents-link-marker" />{item.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="contents-section">
+          <h3><Pin size={14} /> Pinned pages</h3>
+          <div className="contents-link-list">
+            {pinnedPages.map(item => (
+              <button type="button" key={item.id} className={page === item.id ? 'contents-link is-active' : 'contents-link'} onClick={() => navigateFromContents(item.id)}>
+                <Pin size={12} className="contents-pin-icon" />{item.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="contents-section contents-alerts">
+          <h3><AlertTriangle size={14} /> Alerts</h3>
+          <button type="button" className="contents-alert" onClick={() => navigateFromContents(isAdmin ? 'stock' : 'feedentry')}>
+            <span className={`contents-alert-dot${lowStockCount ? ' has-alert' : ''}`} />
+            <span>Low stock</span><strong>{lowStockCount}</strong>
+          </button>
+          {isAdmin && (
+            <button type="button" className="contents-alert" onClick={() => navigateFromContents('approvals')}>
+              <span className={`contents-alert-dot${pendingDataCount ? ' has-alert' : ''}`} />
+              <span>Pending approvals</span><strong>{pendingDataCount}</strong>
+            </button>
+          )}
+        </section>
+        {!isCompactLayout && (
+          <div
+            className="contents-resize-handle"
+            role="separator"
+            aria-label="Resize Contents pane"
+            aria-orientation="vertical"
+            aria-valuenow={contentsWidth}
+            aria-valuemin={220}
+            aria-valuemax={420}
+            tabIndex={0}
+            onPointerDown={event => {
+              contentsResizing.current = true;
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerUp={() => { contentsResizing.current = false; }}
+            onKeyDown={event => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+              event.preventDefault();
+              setContentsWidth(width => Math.min(420, Math.max(220, width + (event.key === 'ArrowRight' ? 12 : -12))));
+            }}
+          />
+        )}
+      </aside>
 
       {/* ── Main content area ── */}
       <ErrorBoundary><main
