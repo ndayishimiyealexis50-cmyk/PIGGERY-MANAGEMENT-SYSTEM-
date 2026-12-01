@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, query, where, onSnapshot, updateDoc, doc } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
+import { Bell } from 'lucide-react';
 import { db } from '../lib/firebase';
 
 export default function NotificationBell({ user }) {
@@ -23,15 +24,22 @@ export default function NotificationBell({ user }) {
   const markRead = (id) => updateDoc(doc(db, 'notifications', id), { read: true }).catch(() => {});
 
   return (
-    <div style={{ position: 'relative', display: 'inline-block' }}>
-      <button onClick={() => setOpen(!open)} style={{ fontSize: 20, background: 'none', border: 'none', cursor: 'pointer' }}>
-        🔔{unread > 0 && <span style={{ background: 'red', color: '#fff', borderRadius: 10, padding: '0 6px', fontSize: 12, marginLeft: 2 }}>{unread}</span>}
+    <div className="toolbar-notifications">
+      <button
+        type="button"
+        className="toolbar-icon-button"
+        onClick={() => setOpen(!open)}
+        aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
+        aria-expanded={open}
+      >
+        <Bell size={20} />
+        {unread > 0 && <span className="toolbar-notification-count">{unread}</span>}
       </button>
       {open && (
-        <div style={{ position: 'absolute', right: 0, top: 36, width: 290, maxHeight: 380, overflowY: 'auto', background: '#fff', color: '#111', border: '1px solid #ccc', borderRadius: 8, zIndex: 9999, boxShadow: '0 4px 14px rgba(0,0,0,.2)' }}>
-          {items.length === 0 && <div style={{ padding: 12 }}>No notifications</div>}
+        <div className="toolbar-notification-menu">
+          {items.length === 0 && <div className="toolbar-notification-empty">No notifications</div>}
           {items.map((i) => (
-            <div key={i.id} onClick={() => markRead(i.id)} style={{ padding: 10, borderBottom: '1px solid #eee', opacity: i.read ? 0.5 : 1, cursor: 'pointer' }}>
+            <div key={i.id} onClick={() => markRead(i.id)} className={`toolbar-notification-item${i.read ? ' is-read' : ''}`}>
               <b>{i.fromName}</b> {i.action} in {i.section}{i.summary ? ': ' + i.summary : ''}
             </div>
           ))}

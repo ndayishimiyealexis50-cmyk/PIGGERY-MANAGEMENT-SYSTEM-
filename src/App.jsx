@@ -35,8 +35,9 @@ import {
 } from './lib/firestore';
 import { setDoc } from 'firebase/firestore';
 import { db } from './lib/firebase';
-import { signOut } from 'firebase/auth';
+import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
+import { Search, UserRound, KeyRound, LogOut } from 'lucide-react';
 
 // ── Page components ──────────────────────────────────
 import AHome              from './pages/AHome';
@@ -163,6 +164,12 @@ function AppShell() {
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [showApiModal,   setShowApiModal]   = useState(false);
   const [showTimeoutWarning, setShowTimeoutWarning] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
+  const searchInputRef = useRef(null);
+  const profileMenuRef = useRef(null);
 
   const syncStatus    = useSyncStatus();
   const dataLoaded    = useRef(false);
@@ -179,6 +186,31 @@ function AppShell() {
     const fn = () => setIsMobile(window.innerWidth <= 768);
     window.addEventListener('resize', fn);
     return () => window.removeEventListener('resize', fn);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+      }
+      if (event.key === 'Escape') {
+        setSearchOpen(false);
+        setSearchQuery('');
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const onPointerDown = event => {
+      if (!profileMenuRef.current?.contains(event.target)) setProfileOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
   }, []);
 
   // ── Auto-delete messages older than 2 days ────────────────────────────────
@@ -547,6 +579,28 @@ function AppShell() {
   ];
 
   const navItems = isAdmin ? adminNav : workerNav;
+  const searchPages = navItems.map(({ id, l }) => ({
+    id: !isAdmin && id === 'home' ? 'whome' : id,
+    label: l.replace(/^[^A-Za-z0-9]+/, '').replace(/\s*\([^)]*\)/g, '').trim(),
+  }));
+  const searchResults = searchQuery.trim()
+    ? searchPages.filter(item => item.label.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    : [];
+  function navigateFromSearch(id) {
+    setPage(id);
+    setPageKey(key => key + 1);
+    setSearchQuery('');
+    setSearchOpen(false);
+  }
+  async function requestPasswordReset() {
+    setProfileMessage('');
+    try {
+      await sendPasswordResetEmail(auth, user.email);
+      setProfileMessage(`Password reset link sent to ${user.email}.`);
+    } catch (error) {
+      setProfileMessage(`Could not send reset link: ${error.message}`);
+    }
+  }
   const ribbonTabs = [
     { name: 'Home', icon: '⌂', groups: [{ name: 'Workspace', items: [{ id: isAdmin ? 'home' : 'whome', icon: '🏠', label: isAdmin ? 'Overview' : 'My Home' }, { id: 'alerts', icon: '🔔', label: 'Alerts' }] }] },
     { name: 'Farm', icon: '🐖', groups: [
@@ -608,9 +662,9 @@ function AppShell() {
   // Render
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div style={{
+    <div className="app-shell" style={{
       fontFamily: "var(--font)",
-      background: 'var(--background)', minHeight: '100vh', display: 'flex', color: 'var(--text)',
+      background: 'var(--background)', minHeight: '100vh', display: 'flex', flexDirection: 'column', color: 'var(--text)',
       backgroundImage: 'radial-gradient(ellipse 90% 50% at 50% -8%,rgba(34,197,94,.10) 0%,transparent 60%)',
     }}>
 
@@ -622,6 +676,98 @@ function AppShell() {
         </div>
       )}
 
+      <header className="farmiq-toolbar">
+        <div className="toolbar-brand" aria-label="FarmIQ Rwanda">
+          <span className="toolbar-brand-mark" aria-hidden="true">🐷</span>
+          <span className="toolbar-brand-name">FarmIQ <span>Rwanda</span></span>
+        </div>
+
+        <div className={`toolbar-search-wrap${searchOpen ? ' mobile-search-open' : ''}`}>
+          <Search className="toolbar-search-icon" size={18} aria-hidden="true" />
+          <input
+            ref={searchInputRef}
+            className="toolbar-search-input"
+            value={searchQuery}
+            onChange={event => setSearchQuery(event.target.value)}
+            onFocus={() => setSearchOpen(true)}
+            placeholder="What do you want to do?"
+            aria-label="Search pages"
+            aria-keyshortcuts="Control+K"
+          />
+          <kbd className="toolbar-shortcut">Ctrl K</kbd>
+          {searchQuery.trim() && searchOpen && (
+            <div className="toolbar-search-results" role="listbox" aria-label="Matching pages">
+              {searchResults.length ? searchResults.map(item => (
+                <button
+                  type="button"
+                  key={item.id}
+                  role="option"
+                  aria-selected={page === item.id}
+                  onClick={() => navigateFromSearch(item.id)}
+                >
+                  {item.label}
+                </button>
+              )) : <div className="toolbar-search-empty">No matching pages</div>}
+            </div>
+          )}
+        </div>
+
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="toolbar-icon-button mobile-search-button"
+            aria-label="Search pages"
+            onClick={() => {
+              setSearchOpen(open => !open);
+              if (!searchOpen) requestAnimationFrame(() => searchInputRef.current?.focus());
+            }}
+          >
+            <Search size={20} />
+          </button>
+          <div
+            className="toolbar-sync-status"
+            title={syncStatus.online ? (syncStatus.lastSync ? `Synced ${syncStatus.lastSync}` : 'Online') : 'Offline — changes saved locally'}
+            aria-label={syncStatus.online ? 'Online' : 'Offline'}
+          >
+            <span className={`toolbar-sync-dot${syncStatus.syncing ? ' is-syncing' : ''}${!syncStatus.online ? ' is-offline' : ''}`} />
+            <span className="toolbar-sync-label">{syncStatus.syncing ? 'Syncing' : syncStatus.online ? 'Synced' : 'Offline'}</span>
+          </div>
+          <NotificationBell user={user} />
+          <div className="toolbar-profile" ref={profileMenuRef}>
+            <button
+              type="button"
+              className="toolbar-profile-button"
+              aria-label="Open profile menu"
+              aria-expanded={profileOpen}
+              onClick={() => {
+                setProfileOpen(open => !open);
+                setProfileMessage('');
+              }}
+            >
+              <span className="toolbar-avatar">{(user?.name || user?.email || 'U').charAt(0).toUpperCase()}</span>
+              <span className="toolbar-profile-name">{user?.name || user?.email}</span>
+              <UserRound className="toolbar-profile-mobile-icon" size={20} />
+            </button>
+            {profileOpen && (
+              <div className="toolbar-profile-menu">
+                <div className="toolbar-profile-heading">
+                  <strong>{user?.name || user?.email}</strong>
+                  <span>{isAdmin ? 'Admin' : 'Worker'}</span>
+                </div>
+                <button type="button" onClick={requestPasswordReset}>
+                  <KeyRound size={16} /> Change password
+                </button>
+                {profileMessage && <div className="toolbar-profile-message" role="status">{profileMessage}</div>}
+                <button type="button" className="toolbar-logout-button" onClick={handleSignOut}>
+                  <LogOut size={16} /> Log out
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="app-workspace">
       {/* ── Mobile hamburger ── */}
       <button className="mob-hamburger" onClick={() => setSideOpen(o => !o)}>☰</button>
       {sideOpen && <div className="mob-overlay mob-overlay-show" onClick={() => setSideOpen(false)} />}
@@ -630,7 +776,7 @@ function AppShell() {
       <div
         className={isMobile ? (sideOpen ? 'mob-side-open' : 'mob-side-closed') : ''}
         style={{
-          width: 238, minHeight: '100vh',
+          width: 238, minHeight: 'calc(100vh - 68px)',
           background: 'linear-gradient(175deg,#071510 0%,#0c1f13 40%,#0f2516 100%)',
           borderRight: '1px solid rgba(74,222,128,.08)',
           padding: 0, display: 'flex', flexDirection: 'column', flexShrink: 0,
@@ -638,23 +784,6 @@ function AppShell() {
           overflowY: 'auto',
         }}
       >
-        {/* Logo */}
-        <div style={{ padding: '22px 20px 16px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,rgba(74,222,128,.22),rgba(22,163,74,.12))', border: '1.5px solid rgba(74,222,128,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>🐷</div>
-            <div>
-              <div style={{ color: '#fff', fontWeight: 800, fontSize: 15, letterSpacing: -0.3 }}>Farm<span style={{ color: '#4ade80' }}>IQ</span></div>
-              <div style={{ color: 'rgba(74,222,128,.5)', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', fontWeight: 700 }}>Rwanda</div>
-            </div>
-          </div>
-          {/* Sync status dot */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 10, color: syncStatus.online ? '#4ade80' : '#f87171' }}>
-            <div style={{ width: 6, height: 6, borderRadius: '50%', background: syncStatus.online ? '#4ade80' : '#f87171' }} />
-            {syncStatus.online ? (syncStatus.lastSync ? `Synced ${syncStatus.lastSync}` : 'Online') : 'Offline — changes saved locally'}
-          </div>
-        </div>
-
-        <div style={{ padding: '6px 14px' }}><NotificationBell user={user} /></div>
 {/* Nav items */}
         <nav style={{ flex: 1, padding: '8px 0' }}>
           {navItems.map(({ id, l }) => {
@@ -697,21 +826,6 @@ function AppShell() {
             <span>{theme === 'dark' ? '🌙' : '☀️'}</span>
             <span>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
             <span className="theme-toggle-track"><span /></span>
-          </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 9, background: isAdmin ? 'linear-gradient(135deg,#16a34a,#15803d)' : 'linear-gradient(135deg,#2563eb,#1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>
-              {isAdmin ? '👑' : '👷'}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: '#fff', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || user?.email}</div>
-              <div style={{ color: isAdmin ? '#4ade80' : '#93c5fd', fontSize: 9.5, textTransform: 'uppercase', letterSpacing: 1.5, fontWeight: 700 }}>{isAdmin ? 'Admin' : 'Worker'}</div>
-            </div>
-          </div>
-          <button
-            style={{ width: '100%', padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,.28)', background: 'rgba(239,68,68,.07)', color: '#f87171', fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .18s', letterSpacing: 0.1 }}
-            onClick={handleSignOut}
-          >
-            Sign Out →
           </button>
         </div>
       </div>
@@ -838,6 +952,7 @@ function AppShell() {
           {page === 'assessment'    && <WorkerPigAssessment {...commonProps} />}
         </div>
       </main></ErrorBoundary>
+      </div>
 
       {/* ── Mobile bottom nav ── */}
       <nav className="mob-bottom-nav">
