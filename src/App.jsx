@@ -151,6 +151,7 @@ function AppShell() {
 
   // ── UI states ─────────────────────────────────────────────────────────────
   const [page,           setPage]           = useState('home');
+  const [activeRibbonTab, setActiveRibbonTab] = useState('Home');
   const [sideOpen,       setSideOpen]       = useState(false);
   const [isMobile,       setIsMobile]       = useState(window.innerWidth <= 768);
   const [pageKey,        setPageKey]        = useState(0);
@@ -546,6 +547,46 @@ function AppShell() {
   ];
 
   const navItems = isAdmin ? adminNav : workerNav;
+  const ribbonTabs = [
+    { name: 'Home', icon: '⌂', groups: [{ name: 'Workspace', items: [{ id: isAdmin ? 'home' : 'whome', icon: '🏠', label: isAdmin ? 'Overview' : 'My Home' }, { id: 'alerts', icon: '🔔', label: 'Alerts' }] }] },
+    { name: 'Farm', icon: '🐖', groups: [
+      { name: 'Pigs', items: isAdmin ? [{ id: 'reproduction', icon: '🐣', label: 'Reproduction' }, { id: 'pigs', icon: '🐷', label: 'Pig Records' }, { id: 'health', icon: '🩺', label: 'Health' }] : [{ id: 'pigentry', icon: '🐷', label: 'Register Pig' }, { id: 'assessment', icon: '📐', label: 'Assessment' }] },
+      { name: 'Feed', items: [{ id: isAdmin ? 'feeding' : 'feedentry', icon: '🌾', label: 'Feeding' }, { id: 'stock', icon: '📦', label: 'Stock' }] },
+      { name: 'Records', items: [{ id: isAdmin ? 'sales' : 'saleentry', icon: '💵', label: 'Sales' }, { id: isAdmin ? 'daylogs' : 'dailyentry', icon: '📋', label: 'Daily Logs' }, ...(!isAdmin ? [{ id: 'buyentry', icon: '🛒', label: 'Purchases' }] : [])] },
+    ] },
+    { name: 'Approvals', icon: '✅', groups: [{ name: 'Review', items: [{ id: 'approvals', icon: '✅', label: 'Approvals' }] }] },
+    { name: 'Finance', icon: '💰', groups: [
+      { name: 'Accounts', items: [{ id: 'ledger', icon: '📒', label: 'Ledger' }, { id: 'capital', icon: '💰', label: 'Capital' }, { id: 'financials', icon: '📊', label: 'Financials' }, { id: 'pnl', icon: '💹', label: 'Profit & Loss' }] },
+      { name: 'Requests', items: [{ id: 'advances', icon: '🌱', label: isAdmin ? 'Advances' : 'Advance Request' }, ...(!isAdmin ? [{ id: 'bonus', icon: '🎁', label: 'Bonus Request' }] : [])] },
+    ] },
+    { name: 'People', icon: '👥', groups: [
+      { name: 'Team', items: [{ id: 'workers', icon: '👷', label: 'Workers' }, { id: 'performance', icon: '📈', label: 'Performance' }, { id: 'payroll', icon: '💵', label: 'Payroll' }] },
+      { name: 'My Account', items: [{ id: 'mycontract', icon: '📄', label: 'My Contract' }, { id: 'mysalary', icon: '💰', label: 'My Salary' }] },
+    ] },
+    { name: 'Reports', icon: '📊', groups: [
+      { name: 'Reports', items: [{ id: 'weeklyreport', icon: '📅', label: 'Weekly Report' }, { id: 'pdfreports', icon: '📄', label: 'PDF Reports' }, { id: 'kpi', icon: '📈', label: 'KPI' }] },
+      { name: 'Insights', items: [{ id: 'profitinsight', icon: '💡', label: 'Profit Insight' }, { id: 'feedefficiency', icon: '🌾', label: 'Feed Efficiency' }, { id: 'pigperformance', icon: '🧬', label: 'Herd Intelligence' }, { id: 'bigdata', icon: '🧠', label: 'Analytics' }] },
+    ] },
+    { name: 'Admin', icon: '⚙️', groups: [
+      { name: 'Management', items: [{ id: 'tasks', icon: '✅', label: 'Tasks' }, { id: 'settings', icon: '⚙️', label: 'Settings' }, { id: 'audit', icon: '🔐', label: 'Audit Log' }] },
+      { name: 'Market', items: [{ id: 'market', icon: '📈', label: 'RW Market' }] },
+    ] },
+  ].map(tab => ({
+    ...tab,
+    groups: tab.groups.map(group => ({
+      ...group,
+      items: group.items.filter(item => navItems.some(navItem => navItem.id === item.id) || (!isAdmin && item.id === 'whome')),
+    })),
+  }));
+  const pageRibbonTab = ribbonTabs.find(tab => tab.groups.some(group => group.items.some(item => item.id === page)))?.name;
+  useEffect(() => {
+    if (pageRibbonTab) setActiveRibbonTab(pageRibbonTab);
+  }, [pageRibbonTab]);
+  const activeRibbon = ribbonTabs.find(tab => tab.name === activeRibbonTab) || ribbonTabs[0];
+  function navigateFromRibbon(id) {
+    setPage(id);
+    setPageKey(key => key + 1);
+  }
 
   // ── Common props passed to all page components ────────────────────────────
   const commonProps = {
@@ -680,6 +721,46 @@ function AppShell() {
         className={`app-main${isMobile ? ' mob-main' : ''}`}
         style={{ flex: 1, padding: '22px 22px 22px 24px', overflowY: 'auto', background: 'transparent', minWidth: 0 }}
       >
+        <section className="app-ribbon" aria-label="Main navigation">
+          <nav className="ribbon-tabs" aria-label="Ribbon tabs">
+            {ribbonTabs.map(tab => (
+              <button
+                key={tab.name}
+                type="button"
+                className={`ribbon-tab${activeRibbonTab === tab.name ? ' ribbon-tab-active' : ''}`}
+                aria-selected={activeRibbonTab === tab.name}
+                onClick={() => setActiveRibbonTab(tab.name)}
+              >
+                <span aria-hidden="true">{tab.icon}</span>{tab.name}
+              </button>
+            ))}
+          </nav>
+          <div className="ribbon-tools" role="group" aria-label={`${activeRibbon.name} tools`}>
+            {activeRibbon.groups.map(group => (
+              <div className="ribbon-group" key={group.name}>
+                <div className="ribbon-group-tools">
+                  {group.items.map(item => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className={`ribbon-tool${page === item.id ? ' ribbon-tool-active' : ''}`}
+                      onClick={() => navigateFromRibbon(item.id)}
+                      title={item.label}
+                    >
+                      <span className="ribbon-tool-icon" aria-hidden="true">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <span className="ribbon-group-name">{group.name}</span>
+              </div>
+            ))}
+            {!activeRibbon.groups.some(group => group.items.length > 0) && (
+              <div className="ribbon-empty">No tools available for this account.</div>
+            )}
+          </div>
+        </section>
+
         {/* Pull-to-refresh indicator */}
         {pullRefreshing && (
           <div style={{ textAlign: 'center', padding: '8px 0', color: '#16a34a', fontSize: 13, fontWeight: 600 }}>

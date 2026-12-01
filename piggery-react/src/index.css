@@ -179,6 +179,54 @@ tr:hover td { background: rgba(22,163,74,.025); }
 .mob-nav-btn.mob-active { color: #4ade80; }
 .mob-nav-btn .mob-icon { font-size: 20px; line-height: 1; }
 
+/* ── Top navigation ribbon ───────────────────────────────────────── */
+.app-ribbon {
+  margin: -8px 0 18px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #d8e2da);
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(0,0,0,.06);
+  overflow: hidden;
+}
+.ribbon-tabs, .ribbon-tools { display: flex; overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.ribbon-tabs {
+  min-height: 42px;
+  background: var(--surface-elevated, #f7faf7);
+  border-bottom: 1px solid var(--border, #d8e2da);
+}
+.ribbon-tab {
+  display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
+  padding: 10px 16px; border: 0; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--text-muted, #4d5e51);
+  font: 650 12px var(--font); cursor: pointer; white-space: nowrap;
+}
+.ribbon-tab-active {
+  color: var(--green, #16803a);
+  border-bottom-color: var(--green, #16803a);
+  background: rgba(22,163,74,.08);
+}
+.ribbon-tools { align-items: stretch; min-height: 88px; padding: 6px 8px 0; }
+.ribbon-group {
+  display: flex; flex: 0 0 auto; flex-direction: column; justify-content: space-between;
+  min-width: max-content; padding: 0 10px; border-right: 1px solid var(--border, #d8e2da);
+}
+.ribbon-group:last-of-type { border-right: 0; }
+.ribbon-group-tools { display: flex; align-items: stretch; gap: 4px; }
+.ribbon-tool {
+  display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; min-width: 68px; min-height: 58px; padding: 5px 8px;
+  border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--text, #162018);
+  font: 550 10px var(--font); white-space: nowrap; cursor: pointer;
+}
+.ribbon-tool:hover, .ribbon-tool-active { background: rgba(22,163,74,.09); border-color: rgba(22,163,74,.22); }
+.ribbon-tool-icon { font-size: 21px; line-height: 1; }
+.ribbon-group-name {
+  align-self: center; padding: 3px 12px 5px; color: var(--text-muted, #4d5e51);
+  font: 600 9px var(--font); white-space: nowrap;
+}
+.ribbon-empty { align-self: center; padding: 14px; color: var(--text-muted, #4d5e51); font-size: 12px; }
+
 @media (max-width: 768px) {
   .mob-hamburger    { display: flex; }
   .mob-bottom-nav   { display: flex; }
@@ -188,6 +236,8 @@ tr:hover td { background: rgba(22,163,74,.025); }
   .mob-main         { padding-top: 60px !important; padding-bottom: 76px !important; }
   .mob-g1           { grid-template-columns: 1fr !important; }
   .mob-g2           { grid-template-columns: 1fr 1fr !important; }
+  .app-ribbon { margin: 0 0 14px; }
+  .ribbon-tab { padding-inline: 13px; }
 }
 
 /* ── Salary banner ────────────────────────────────────────────────── */
