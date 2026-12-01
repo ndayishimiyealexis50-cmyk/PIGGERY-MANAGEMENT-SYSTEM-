@@ -74,6 +74,7 @@ import Workers         from './pages/Workers';
 import WorkerPerformance from './pages/WorkerPerformance';
 import Fin             from './pages/Fin';
 import AIPrediction       from './pages/AIPrediction';
+import BigData            from './pages/BigData';
 // ── Sub-components used as pages ──────────────────────
 import ApprovalPanel      from './components/ApprovalPanel';
 import TaskManager        from './components/TaskManager';
@@ -840,7 +841,7 @@ function AppShell() {
           {page === 'pigperformance'&& <PigPerformance {...commonProps} />}
           {page === 'approvals'     && isAdmin && <ApprovalPanel {...commonProps} />}
           {page === 'ai'            && isAdmin && <AIAdvisor {...commonProps} />}
-          {page === 'bigdata'       && isAdmin && <KPI {...commonProps} />}
+          {page === 'bigdata'       && isAdmin && <BigData {...commonProps} />}
           {page === 'market'        && <RWMarket {...commonProps} />}
           {page === 'reproduction'  && isAdmin && <ReproductionModule {...commonProps} />}
           {page === 'stock'         && isAdmin && <StockManager {...commonProps} />}
