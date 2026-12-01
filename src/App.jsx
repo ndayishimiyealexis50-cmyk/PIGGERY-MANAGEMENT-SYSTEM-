@@ -37,7 +37,7 @@ import { setDoc } from 'firebase/firestore';
 import { db } from './lib/firebase';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
-import { Search, UserRound, KeyRound, LogOut } from 'lucide-react';
+import { Search, UserRound, KeyRound, LogOut, CalendarDays, Wifi, WifiOff } from 'lucide-react';
 
 // ── Page components ──────────────────────────────────
 import AHome              from './pages/AHome';
@@ -779,7 +779,7 @@ function AppShell() {
           width: 238, minHeight: 'calc(100vh - 68px)',
           background: 'linear-gradient(175deg,#071510 0%,#0c1f13 40%,#0f2516 100%)',
           borderRight: '1px solid rgba(74,222,128,.08)',
-          padding: 0, display: 'flex', flexDirection: 'column', flexShrink: 0,
+          padding: '0 0 30px', display: 'flex', flexDirection: 'column', flexShrink: 0,
           boxShadow: '6px 0 32px rgba(0,0,0,.28)',
           overflowY: 'auto',
         }}
@@ -833,7 +833,7 @@ function AppShell() {
       {/* ── Main content area ── */}
       <ErrorBoundary><main
         className={`app-main${isMobile ? ' mob-main' : ''}`}
-        style={{ flex: 1, padding: '22px 22px 22px 24px', overflowY: 'auto', background: 'transparent', minWidth: 0 }}
+        style={{ flex: 1, padding: '22px 22px 52px 24px', overflowY: 'auto', background: 'transparent', minWidth: 0 }}
       >
         <section className="app-ribbon" aria-label="Main navigation">
           <nav className="ribbon-tabs" aria-label="Ribbon tabs">
@@ -966,6 +966,23 @@ function AppShell() {
           </button>
         ))}
       </nav>
+
+      <footer className="app-statusbar" aria-label="Application status">
+        <span className="statusbar-item">
+          <span className={`toolbar-sync-dot${syncStatus.syncing ? ' is-syncing' : ''}${!syncStatus.online ? ' is-offline' : ''}`} />
+          <span>{syncStatus.syncing ? 'Syncing' : syncStatus.online ? 'Synced' : 'Saved locally'}</span>
+        </span>
+        <span className="statusbar-divider" aria-hidden="true" />
+        <span className="statusbar-item"><UserRound size={13} />{isAdmin ? 'Admin' : 'Worker'}</span>
+        <span className="statusbar-item">
+          <CalendarDays size={13} />
+          {new Intl.DateTimeFormat('en-RW', { dateStyle: 'medium', timeZone: 'Africa/Kigali' }).format(new Date())}
+        </span>
+        <span className="statusbar-item">
+          {syncStatus.online ? <Wifi size={13} /> : <WifiOff size={13} />}
+          {syncStatus.online ? 'Online' : 'Offline'}
+        </span>
+      </footer>
 
     </div>
   );

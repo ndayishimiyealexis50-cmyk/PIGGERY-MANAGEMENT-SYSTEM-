@@ -138,6 +138,15 @@ html, body, #root { min-height: 100%; }
 .toolbar-profile-heading span { color: var(--text-muted); font-size: 11px; text-transform: capitalize; }
 .toolbar-profile-menu > .toolbar-logout-button { color: #dc2626; }
 .toolbar-profile-message { padding: 5px 12px 9px; color: var(--text-muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.app-statusbar {
+  position: fixed; z-index: 999; right: 0; bottom: 0; left: 0; display: flex;
+  align-items: center; justify-content: flex-end; gap: 14px; height: 30px;
+  padding: 0 16px; background: var(--surface); color: var(--text-muted);
+  border-top: 1px solid var(--border); box-shadow: 0 -2px 8px rgba(0,0,0,.04);
+  font-size: 11px; white-space: nowrap;
+}
+.statusbar-item { display: inline-flex; align-items: center; gap: 5px; }
+.statusbar-divider { width: 1px; height: 14px; background: var(--border); }
 
 /* ── Inputs ───────────────────────────────────────────────────────── */
 input, select, textarea {
@@ -360,6 +369,13 @@ tr:hover td { background: rgba(22,163,74,.025); }
   .toolbar-profile-menu { right: 0; }
   .toolbar-notification-menu { right: -46px; }
   .app-workspace { min-height: calc(100vh - 58px); }
+  .app-statusbar {
+    z-index: 1001; bottom: calc(59px + env(safe-area-inset-bottom)); justify-content: space-between;
+    gap: 6px; height: 24px; padding: 0 8px; font-size: 9px;
+  }
+  .statusbar-item { gap: 3px; }
+  .statusbar-item svg { width: 11px; height: 11px; }
+  .statusbar-divider { height: 12px; }
   .mob-hamburger    { display: flex; }
   .mob-bottom-nav   { display: flex; }
   .mob-side-open    { display: flex !important; position: fixed !important; left: 0 !important; top: 0 !important; bottom: 0 !important; z-index: 1250 !important; width: 272px !important; animation: sidebarSlideIn .3s cubic-bezier(.22,1,.36,1) both !important; }
