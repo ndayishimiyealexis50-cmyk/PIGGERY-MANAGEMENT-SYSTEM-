@@ -4,6 +4,7 @@ import { useState } from "react";
 import { uid, toDay, fmtRWF } from "../utils/helpers";
 import { fsSet } from "../lib/firestore";
 import { capitalTx } from "../utils/capitalUtils";
+import { safeSubmit } from "../utils/safeSubmit";
 
 const ADVANCE_REASONS = ["Medical Emergency", "School Fees", "Rent", "Travel", "Family Emergency", "Other"];
 const ADVANCE_MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -32,7 +33,6 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
 
   async function submitRequest() {
     if (!form.amount || parseFloat(form.amount) <= 0) { showToast("Enter a valid advance amount.", "error"); return; }
-    setSaving(true);
     const rec = {
       id: uid(),
       workerId: user.uid || user.id,
@@ -46,13 +46,18 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
       requestedAt: new Date().toISOString(),
     };
     const updated = [...(advances || []), rec];
-    setAdvances(updated);
-    try { await fsSet("advances", updated); } catch (e) {}
-    showToast("✅ Advance request submitted! Admin will review it shortly.");
+    const result = await safeSubmit(async () => {
+      await fsSet("advances", updated, { throwOnError: true });
+      setAdvances(updated);
+    }, {
+      requestKey: `salary-advance:${JSON.stringify(rec)}`,
+      onSavingChange: setSaving,
+      successText: "Request sent",
+    });
+    if (!result.ok) return;
     window._addAuditLog?.("add", `Advance requested: ${fmtRWF(parseFloat(form.amount))} — ${form.reason || "no reason"}`);
     setForm(defForm);
     setTab("mylist");
-    setSaving(false);
   }
 
   async function approve(id) {

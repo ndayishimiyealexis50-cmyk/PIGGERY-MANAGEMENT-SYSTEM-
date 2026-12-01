@@ -1,0 +1,84 @@
+const inFlight = new Set();
+const recentRequests = new Map();
+const DUPLICATE_WINDOW = 10_000;
+const SUBMIT_TIMEOUT = 15_000;
+
+export function showMessage(text, type = 'success') {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('app-toast', {
+    detail: { type, text },
+  }));
+}
+
+function failureMessage(error) {
+  if (error?.name === 'SubmitTimeoutError') return 'Slow network. Please try again.';
+  if (error?.code === 'permission-denied' || error?.code === 'firestore/permission-denied') {
+    return 'No permission to save this record.';
+  }
+  if ((typeof navigator !== 'undefined' && !navigator.onLine)
+    || error?.code === 'offline'
+    || error?.code === 'unavailable'
+    || error?.code === 'network-request-failed') {
+    return 'Offline. Reconnect and try again.';
+  }
+  return error?.message ? `Save failed: ${error.message}` : 'Save failed. Please try again.';
+}
+
+export async function safeSubmit(action, {
+  requestKey,
+  onSavingChange,
+  successText = 'Saved',
+  timeout = SUBMIT_TIMEOUT,
+} = {}) {
+  if (typeof action !== 'function') throw new TypeError('safeSubmit requires an action.');
+  if (!requestKey) throw new TypeError('safeSubmit requires a requestKey.');
+
+  const now = Date.now();
+  for (const [key, submittedAt] of recentRequests) {
+    if (now - submittedAt >= DUPLICATE_WINDOW) recentRequests.delete(key);
+  }
+  const recentAt = recentRequests.get(requestKey);
+  if (inFlight.has(requestKey)) {
+    showMessage('This request is already being sent.', 'error');
+    return { ok: false, duplicate: true };
+  }
+  if (recentAt && now - recentAt < DUPLICATE_WINDOW) {
+    showMessage('This request was already sent. Wait before retrying.', 'error');
+    return { ok: false, duplicate: true };
+  }
+
+  inFlight.add(requestKey);
+  recentRequests.set(requestKey, now);
+  onSavingChange?.(true);
+
+  let timeoutId;
+  try {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const error = new Error('Offline');
+      error.code = 'offline';
+      throw error;
+    }
+
+    const result = await Promise.race([
+      Promise.resolve().then(action),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => {
+          const error = new Error('The request took too long.');
+          error.name = 'SubmitTimeoutError';
+          reject(error);
+        }, timeout);
+      }),
+    ]);
+
+    showMessage(successText, 'success');
+    return { ok: true, value: result };
+  } catch (error) {
+    console.error('[safeSubmit] Submission failed:', error);
+    showMessage(failureMessage(error), 'error');
+    return { ok: false, error };
+  } finally {
+    clearTimeout(timeoutId);
+    inFlight.delete(requestKey);
+    onSavingChange?.(false);
+  }
+}

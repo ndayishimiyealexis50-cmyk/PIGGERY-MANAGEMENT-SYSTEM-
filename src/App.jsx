@@ -38,6 +38,7 @@ import { db } from './lib/firebase';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
 import { Search, UserRound, KeyRound, LogOut, CalendarDays, Wifi, WifiOff, PanelLeft, PanelLeftClose, Pin, Link2, AlertTriangle, X, ChevronDown, ChevronUp, Download, Plus, ListFilter } from 'lucide-react';
+import SaveToast from './components/SaveToast';
 
 // ── Page components ──────────────────────────────────
 import AHome              from './pages/AHome';
@@ -512,7 +513,11 @@ function AppShell() {
       } catch (e) { /* offline — silently ignore */ }
     }, 4000);
 
-    return () => { clearInterval(pollUsers); clearInterval(pollFarm); };
+    return () => {
+      unsubscribe();
+      clearInterval(pollUsers);
+      clearInterval(pollFarm);
+    };
   }, []);
 
   // ── Persist capital to Firestore whenever it changes (after initial load) ─
@@ -790,6 +795,7 @@ function AppShell() {
       background: 'var(--background)', minHeight: '100vh', display: 'flex', flexDirection: 'column', color: 'var(--text)',
       backgroundImage: 'none',
     }}>
+      <SaveToast />
 
       {/* ── Session timeout warning ── */}
       {showTimeoutWarning && (

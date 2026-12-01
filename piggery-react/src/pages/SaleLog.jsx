@@ -6,11 +6,13 @@ import { C, S } from '../utils/constants';
 import { fmtRWF, isAdminUser, capitalTx } from '../utils/helpers';
 import AIPrediction from './AIPrediction';
 import PDFBtn from './PDFBtn';
+import { safeSubmit } from '../utils/safeSubmit';
 
 export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, incomes, allData, user, capital, setCapital }) {
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [addForm, setAddForm] = useState({ buyer: '', weight: '', priceKg: '', date: new Date().toISOString().slice(0, 10) });
   const isAdmin = isAdminUser(user);
 
@@ -31,11 +33,11 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
       date,
     };
     let payload = entry;
-    try {
+    const result = await safeSubmit(async () => {
       if (isAdmin) {
         const updated = [...sales, entry];
-        setSales(updated);
         await jbinAppend('sales', entry, { throwOnError: true });
+        setSales(updated);
       } else {
         const workerId = String(auth.currentUser?.uid || '').trim();
         if (!workerId) throw new Error('Authenticated worker UID is unavailable');
@@ -51,24 +53,31 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
         };
         await addDoc(collection(db, 'activities'), payload);
       }
-      window.dispatchEvent(new CustomEvent('app-saved', { detail: { type: 'saved', text: '✅ Saved successfully' } }));
-    } catch (err) {
-      console.error(err.code, err.message, JSON.stringify(payload));
-      window.dispatchEvent(new CustomEvent('app-saved', { detail: { type: 'error', text: `❌ Not saved. Try again (${err.code})` } }));
-    }
-    if (isAdmin && capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${buyer}`, date });
+      if (isAdmin && capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${buyer}`, date });
+    }, {
+      requestKey: `sale:${JSON.stringify({ buyer, weight, priceKg, date })}`,
+      onSavingChange: setSaving,
+      successText: isAdmin ? 'Saved' : 'Request sent',
+    });
+    if (!result.ok) return;
     setAddForm({ buyer: '', weight: '', priceKg: '', date: new Date().toISOString().slice(0, 10) });
     setShowForm(false);
   };
 
-  const handleEditSave = (s) => {
+  const handleEditSave = async (s) => {
     const weight = parseFloat(editForm.weight);
     const priceKg = parseFloat(editForm.priceKg);
     const total = weight * priceKg;
     const updated = sales.map(x => x.id === s.id ? { ...x, ...editForm, weight, priceKg, total } : x);
-    setSales(updated);
-    jbinAppend('sales', updated);
-    if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${addForm.buyer}`, date: addForm.date });
+    const result = await safeSubmit(async () => {
+      await fsSet('sales', updated, { throwOnError: true });
+      setSales(updated);
+      if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${editForm.buyer}`, date: editForm.date });
+    }, {
+      requestKey: `sale-edit:${JSON.stringify({ id: s.id, ...editForm })}`,
+      onSavingChange: setSaving,
+    });
+    if (!result.ok) return;
     setEditId(null);
     setEditForm(null);
   };

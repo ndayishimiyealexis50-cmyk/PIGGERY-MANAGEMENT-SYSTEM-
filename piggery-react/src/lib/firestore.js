@@ -131,7 +131,7 @@ export async function getOnlineFarmData() {
  * Merge data into the farm document, writing immediately to localStorage and
  * queueing a Firestore write.  Returns the save promise so callers can await it.
  */
-function _setOnlineFarmDataRaw(data) {
+function _setOnlineFarmDataRaw(data, { throwOnError = false } = {}) {
 
   _latestFarmData = {
     ...(_latestFarmData || {}),
@@ -143,7 +143,7 @@ function _setOnlineFarmDataRaw(data) {
 
   const toWrite = { ...data, updatedAt: _latestFarmData.updatedAt };
 
-  _saveQueue = _saveQueue.then(async () => {
+  _saveQueue = _saveQueue.catch(() => {}).then(async () => {
     try {
       await setDoc(FS_FARM_DOC, toWrite, { merge: true });
       _offlineStatus.lastSync = new Date().toLocaleTimeString('en-GB', {
@@ -152,6 +152,7 @@ function _setOnlineFarmDataRaw(data) {
       _notifySyncListeners();
     } catch (e) {
       console.warn('Firestore setFarm failed — data kept in localStorage', e);
+      if (throwOnError) throw e;
     } finally {
       _pendingWriteCount = Math.max(0, _pendingWriteCount - 1);
     }
@@ -161,8 +162,8 @@ function _setOnlineFarmDataRaw(data) {
 }
 
 /** Shorthand: persist a single keyed list to the farm document. */
-export function fsSet(key, list) {
-  return setOnlineFarmData({ [key]: list });
+export function fsSet(key, list, options = {}) {
+  return setOnlineFarmData({ [key]: list }, options);
 }
 
 /**
@@ -225,7 +226,7 @@ export function subscribeToFarmData(callback) {
   });
 }
 
-export function setOnlineFarmData(data) {
+export function setOnlineFarmData(data, options = {}) {
   try { diffNotify(_latestFarmData, data); } catch (e) { console.error(e); }
-  return _setOnlineFarmDataRaw(data);
+  return _setOnlineFarmDataRaw(data, options);
 }

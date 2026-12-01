@@ -131,7 +131,7 @@ export async function getOnlineFarmData() {
  * Merge data into the farm document, writing immediately to localStorage and
  * queueing a Firestore write.  Returns the save promise so callers can await it.
  */
-export function setOnlineFarmData(data) {
+export function setOnlineFarmData(data, { throwOnError = false } = {}) {
 
   _latestFarmData = {
     ...(_latestFarmData || {}),
@@ -143,7 +143,7 @@ export function setOnlineFarmData(data) {
 
   const toWrite = { ...data, updatedAt: _latestFarmData.updatedAt };
 
-  _saveQueue = _saveQueue.then(async () => {
+  _saveQueue = _saveQueue.catch(() => {}).then(async () => {
     try {
       await setDoc(FS_FARM_DOC, toWrite, { merge: true });
       _offlineStatus.lastSync = new Date().toLocaleTimeString('en-GB', {
@@ -152,6 +152,7 @@ export function setOnlineFarmData(data) {
       _notifySyncListeners();
     } catch (e) {
       console.warn('Firestore setFarm failed — data kept in localStorage', e);
+      if (throwOnError) throw e;
     } finally {
       _pendingWriteCount = Math.max(0, _pendingWriteCount - 1);
     }
@@ -161,10 +162,10 @@ export function setOnlineFarmData(data) {
 }
 
 /** Shorthand: persist a single keyed list to the farm document. */
-export async function fsSet(key, list) {
+export async function fsSet(key, list, options = {}) {
   const idOf = (x) => (x && typeof x === 'object' && x.id !== undefined ? String(x.id) : null);
   if (!Array.isArray(list) || !list.every((x) => idOf(x) !== null)) {
-    return setOnlineFarmData({ [key]: list });
+    return setOnlineFarmData({ [key]: list }, options);
   }
   const base = _latestFarmData && Array.isArray(_latestFarmData[key]) ? _latestFarmData[key] : [];
   const newIds = new Set(list.map(idOf));
@@ -183,6 +184,7 @@ export async function fsSet(key, list) {
     _notifySyncListeners();
   } catch (e) {
     console.error('[FarmIQ] fsSet failed:', key, e);
+    if (options.throwOnError) throw e;
     if (e && e.code === 'permission-denied') {
       alert('Sync blocked (permission-denied) for ' + key + '. Check Firestore rules.');
     }
@@ -194,7 +196,7 @@ export async function fsSet(key, list) {
  * Fetch-then-merge append — safe for concurrent writes from multiple workers.
  * Reads the latest server state, merges newItem (de-duped by id), then writes.
  */
-export async function jbinAppend(key, newItem) {
+export async function jbinAppend(key, newItem, { throwOnError = false } = {}) {
   try {
     const snap       = await getDoc(FS_FARM_DOC);
     const serverData = snap.exists() ? snap.data() : {};
@@ -230,7 +232,11 @@ export async function jbinAppend(key, newItem) {
     };
     lsSetFarm(_latestFarmData);
     notifyChange(key, action, newItem);
-    try { await setDoc(FS_FARM_DOC, _latestFarmData, { merge: true }); } catch (e2) { /* offline */ }
+    try {
+      await setDoc(FS_FARM_DOC, _latestFarmData, { merge: true });
+    } catch (e2) {
+      if (throwOnError) throw e2;
+    }
   }
 }
 

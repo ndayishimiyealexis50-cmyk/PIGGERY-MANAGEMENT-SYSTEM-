@@ -4,11 +4,13 @@ import { C, S } from '../utils/constants';
 import { fmtRWF, isAdminUser, capitalTx } from '../utils/helpers';
 import AIPrediction from './AIPrediction';
 import PDFBtn from './PDFBtn';
+import { safeSubmit } from '../utils/safeSubmit';
 
 export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, incomes, allData, user, capital, setCapital }) {
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [filterQuery, setFilterQuery] = useState('');
   const [addForm, setAddForm] = useState({ buyer: '', weight: '', priceKg: '', date: new Date().toISOString().slice(0, 10) });
   const isAdmin = isAdminUser(user);
@@ -26,7 +28,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
     return () => window.removeEventListener('farmiq:ribbon-action', handleRibbonAction);
   }, [isAdmin]);
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     const weight = parseFloat(addForm.weight);
     const priceKg = parseFloat(addForm.priceKg);
     if (!addForm.buyer || !weight || !priceKg || !addForm.date) return alert('Fill all fields.');
@@ -34,21 +36,33 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
     const id = 'sale_' + Date.now();
     const entry = { id, buyer: addForm.buyer, weight, priceKg, total, date: addForm.date };
     const updated = [...sales, entry];
-    setSales(updated);
-    jbinAppend('sales', updated);
-    if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${addForm.buyer}`, date: addForm.date });
+    const result = await safeSubmit(async () => {
+      await jbinAppend('sales', entry, { throwOnError: true });
+      setSales(updated);
+      if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${addForm.buyer}`, date: addForm.date });
+    }, {
+      requestKey: `sale:${JSON.stringify(addForm)}`,
+      onSavingChange: setSaving,
+    });
+    if (!result.ok) return;
     setAddForm({ buyer: '', weight: '', priceKg: '', date: new Date().toISOString().slice(0, 10) });
     setShowForm(false);
   };
 
-  const handleEditSave = (s) => {
+  const handleEditSave = async (s) => {
     const weight = parseFloat(editForm.weight);
     const priceKg = parseFloat(editForm.priceKg);
     const total = weight * priceKg;
     const updated = sales.map(x => x.id === s.id ? { ...x, ...editForm, weight, priceKg, total } : x);
-    setSales(updated);
-    jbinAppend('sales', updated);
-    if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${addForm.buyer}`, date: addForm.date });
+    const result = await safeSubmit(async () => {
+      await fsSet('sales', updated, { throwOnError: true });
+      setSales(updated);
+      if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${editForm.buyer}`, date: editForm.date });
+    }, {
+      requestKey: `sale-edit:${JSON.stringify({ id: s.id, ...editForm })}`,
+      onSavingChange: setSaving,
+    });
+    if (!result.ok) return;
     setEditId(null);
     setEditForm(null);
   };
@@ -102,7 +116,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
             </div>
           )}
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={handleAdd} style={{ flex: 1, padding: '7px 0', borderRadius: 6, border: 'none', background: C.accent, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>Save Sale</button>
+            <button onClick={handleAdd} disabled={saving} style={{ flex: 1, padding: '7px 0', borderRadius: 6, border: 'none', background: C.accent, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{saving ? 'Saving...' : 'Save Sale'}</button>
             <button onClick={() => setShowForm(false)} style={{ flex: 1, padding: '7px 0', borderRadius: 6, border: '1px solid ' + C.border, background: 'transparent', color: C.muted, cursor: 'pointer', fontFamily: 'inherit' }}>Cancel</button>
           </div>
         </div>
@@ -132,7 +146,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
                   </div>
                 ))}
                 <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                  <button onClick={() => handleEditSave(s)} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 5, border: 'none', background: C.accent, color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>Save</button>
+                  <button onClick={() => handleEditSave(s)} disabled={saving} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 5, border: 'none', background: C.accent, color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>{saving ? 'Saving...' : 'Save'}</button>
                   <button onClick={() => { setEditId(null); setEditForm(null); }} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 5, border: '1px solid ' + C.border, background: 'transparent', color: C.muted, cursor: 'pointer', fontFamily: 'inherit' }}>Cancel</button>
                 </div>
               </div>

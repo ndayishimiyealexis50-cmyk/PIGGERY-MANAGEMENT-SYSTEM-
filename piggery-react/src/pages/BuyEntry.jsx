@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { uid, toDay, capitalTx } from '../utils/helpers';
-import { fsSet, jbinAppend } from '../lib/firestore';
+import { fsSet } from '../lib/firestore';
+import { safeSubmit } from '../utils/safeSubmit';
 
 export default function BuyEntry({ stock, setStock, capital, setCapital, setPage, user }) {
   const [form, setForm] = useState({ name: '', category: 'Feed', quantity: '', unit: 'kg', costPerUnit: '', notes: '' });
@@ -11,7 +12,6 @@ export default function BuyEntry({ stock, setStock, capital, setCapital, setPage
 
   async function handleSave() {
     if (!form.name || !form.quantity || !form.costPerUnit) return alert('Fill all required fields.');
-    setSaving(true);
     const qty = parseFloat(form.quantity);
     const cpu = parseFloat(form.costPerUnit);
     const totalCost = qty * cpu;
@@ -25,21 +25,16 @@ export default function BuyEntry({ stock, setStock, capital, setCapital, setPage
     } else {
       updated = [...(stock || []), { id: uid(), name: form.name, category: form.category, quantity: qty, unit: form.unit, costPerUnit: cpu, minLevel: 0, notes: form.notes, lastUpdated: toDay() }];
     }
-    setStock(updated);
-    try {
-      await jbinAppend('stock', updated, { throwOnError: true });
-      window.dispatchEvent(new CustomEvent('app-saved', { detail: { type: 'saved', text: '✅ Saved successfully' } }));
-    } catch (e) {
-      window.dispatchEvent(new CustomEvent('app-saved', { detail: { type: 'error', text: '❌ Not saved. Try again' } }));
-      setSaving(false);
-      return;
-    }
-
     const cat = form.category === 'Medicine' ? 'Medicine' : form.category === 'Vaccine' ? 'Veterinary' : form.category === 'Feed' ? 'Feed Purchase' : 'Equipment';
-    if (capital && setCapital) capitalTx(capital, setCapital, { type: 'expense', category: cat, amount: totalCost, description: `Purchased ${qty}${form.unit} of ${form.name}`, date: toDay() });
-
-    setSaving(false);
-    alert(`✅ ${form.name} added to stock. Cost: ${totalCost.toLocaleString()} RWF deducted from capital.`);
+    const result = await safeSubmit(async () => {
+      await fsSet('stock', updated, { throwOnError: true });
+      setStock(updated);
+      if (capital && setCapital) capitalTx(capital, setCapital, { type: 'expense', category: cat, amount: totalCost, description: `Purchased ${qty}${form.unit} of ${form.name}`, date: toDay() });
+    }, {
+      requestKey: `buy-entry:${JSON.stringify(form)}`,
+      onSavingChange: setSaving,
+    });
+    if (!result.ok) return;
     setForm({ name: '', category: 'Feed', quantity: '', unit: 'kg', costPerUnit: '', notes: '' });
   }
 

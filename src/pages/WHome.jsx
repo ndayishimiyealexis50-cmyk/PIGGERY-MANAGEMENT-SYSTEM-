@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { uid } from '../utils/helpers';
 import { fsSet } from '../lib/firestore';
+import { safeSubmit } from '../utils/safeSubmit';
 
 export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout, advances }) {
   const [showForm, setShowForm] = useState(false);
@@ -14,7 +15,6 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
 
   async function submitAdvance() {
     if (!amount || parseFloat(amount) <= 0) return alert('Enter a valid amount.');
-    setSaving(true);
     const rec = {
       id: uid(),
       workerId: user?.uid || user?.id,
@@ -25,8 +25,13 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
       requestedAt: new Date().toISOString(),
     };
     const updated = [...(advances || []), rec];
-    try { await fsSet('advances', updated); } catch(e) { console.error(e); alert('Request failed to send. Check your connection and try again.'); }
-    setAmount(''); setReason(''); setShowForm(false); setSaving(false);
+    const result = await safeSubmit(() => fsSet('advances', updated, { throwOnError: true }), {
+      requestKey: `salary-advance:${JSON.stringify(rec)}`,
+      onSavingChange: setSaving,
+      successText: 'Request sent',
+    });
+    if (!result.ok) return;
+    setAmount(''); setReason(''); setShowForm(false);
   }
 
   const statusColor = s => s === 'approved' ? '#16a34a' : s === 'rejected' ? '#dc2626' : '#d97706';
