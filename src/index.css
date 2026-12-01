@@ -96,6 +96,23 @@ html, body, #root { min-height: 100%; }
 }
 .contents-resize-handle:hover::after, .contents-resize-handle:focus-visible::after { background: var(--primary); }
 .contents-overlay { display: none; }
+@media (max-width: 899px) {
+  .contents-pane-drawer {
+    position: fixed; z-index: 1245; top: 68px; bottom: 30px; left: 0;
+    display: flex; width: min(var(--contents-width), calc(100vw - 48px)); max-width: 320px;
+    padding-bottom: 30px; border-right: 1px solid var(--border);
+    box-shadow: 12px 0 32px rgba(0,0,0,.18);
+    transform: translateX(-105%); transition: transform .22s ease;
+  }
+  .contents-pane-drawer.contents-pane-open { transform: translateX(0); }
+  .contents-pane-drawer:not(.contents-pane-open) { display: flex; }
+  .contents-overlay {
+    position: fixed; z-index: 1240; inset: 68px 0 30px;
+    display: block; border: 0; background: rgba(0,0,0,.4);
+  }
+  .contents-toggle { flex: 0 0 auto; }
+  .contents-resize-handle { display: none; }
+}
 .farmiq-toolbar {
   position: relative; z-index: 1200; display: flex; align-items: center;
   justify-content: space-between; gap: 24px; min-height: 68px; padding: 10px 24px;
@@ -351,10 +368,12 @@ tr:hover td { background: rgba(22,163,74,.025); }
   overflow: hidden;
 }
 .ribbon-tabs, .ribbon-tools { display: flex; overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.ribbon-tab-row { display: flex; align-items: stretch; background: var(--surface-elevated, #f7faf7); border-bottom: 1px solid var(--border, #d8e2da); }
 .ribbon-tabs {
   min-height: 42px;
-  background: var(--surface-elevated, #f7faf7);
-  border-bottom: 1px solid var(--border, #d8e2da);
+  flex: 1 1 auto; min-width: 0;
+  background: transparent;
+  border-bottom: 0;
 }
 .ribbon-tab {
   display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
@@ -367,6 +386,14 @@ tr:hover td { background: rgba(22,163,74,.025); }
   border-bottom-color: var(--green, #16803a);
   background: rgba(22,163,74,.08);
 }
+.ribbon-collapse-button {
+  display: grid; flex: 0 0 38px; place-items: center; align-self: stretch;
+  margin: 0 5px 0 2px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.ribbon-collapse-button:hover { background: rgba(22,163,74,.09); color: var(--green); }
+.app-ribbon-collapsed .ribbon-tab-row { border-bottom: 0; }
+.ribbon-context-tool { min-width: 76px; }
 .ribbon-tools { align-items: stretch; min-height: 88px; padding: 6px 8px 0; }
 .ribbon-group {
   display: flex; flex: 0 0 auto; flex-direction: column; justify-content: space-between;
@@ -408,21 +435,6 @@ tr:hover td { background: rgba(22,163,74,.025); }
   .toolbar-profile-menu { right: 0; }
   .toolbar-notification-menu { right: -46px; }
   .app-workspace { min-height: calc(100vh - 58px); }
-  .contents-pane-drawer {
-    position: fixed; z-index: 1245; top: 68px; bottom: 30px; left: 0;
-    display: flex; width: min(var(--contents-width), calc(100vw - 48px)); max-width: 320px;
-    padding-bottom: 30px; border-right: 1px solid var(--border);
-    box-shadow: 12px 0 32px rgba(0,0,0,.18);
-    transform: translateX(-105%); transition: transform .22s ease;
-  }
-  .contents-pane-drawer.contents-pane-open { transform: translateX(0); }
-  .contents-pane-drawer:not(.contents-pane-open) { display: flex; }
-  .contents-overlay {
-    position: fixed; z-index: 1240; inset: 58px 0 calc(83px + env(safe-area-inset-bottom));
-    display: block; border: 0; background: rgba(0,0,0,.4);
-  }
-  .contents-toggle { flex: 0 0 auto; }
-  .contents-resize-handle { display: none; }
   .app-statusbar {
     z-index: 1001; bottom: calc(59px + env(safe-area-inset-bottom)); justify-content: space-between;
     gap: 6px; height: 24px; padding: 0 8px; font-size: 9px;
@@ -441,10 +453,12 @@ tr:hover td { background: rgba(22,163,74,.025); }
   .mob-g2           { grid-template-columns: 1fr 1fr !important; }
   .app-ribbon { margin: 0 0 14px; }
   .ribbon-tab { padding-inline: 13px; }
+  .ribbon-collapse-button { flex-basis: 34px; }
 }
 
 @media (max-width: 768px) {
   .contents-pane-drawer { top: 58px; bottom: calc(83px + env(safe-area-inset-bottom)); }
+  .contents-overlay { inset: 58px 0 calc(83px + env(safe-area-inset-bottom)); }
 }
 
 /* ── Salary banner ────────────────────────────────────────────────── */

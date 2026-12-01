@@ -1,5 +1,5 @@
 import { fsSet, jbinAppend } from '../lib/firestore';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { C, S } from '../utils/constants';
 import { fmtRWF, isAdminUser, capitalTx } from '../utils/helpers';
 import AIPrediction from './AIPrediction';
@@ -9,8 +9,22 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [filterQuery, setFilterQuery] = useState('');
   const [addForm, setAddForm] = useState({ buyer: '', weight: '', priceKg: '', date: new Date().toISOString().slice(0, 10) });
   const isAdmin = isAdminUser(user);
+  const visibleSales = (isAdmin ? sales : sales.filter(s => s.worker === user?.name))
+    .filter(s => `${s.buyer || ''} ${s.date || ''}`.toLowerCase().includes(filterQuery.trim().toLowerCase()));
+
+  useEffect(() => {
+    const handleRibbonAction = event => {
+      if (event.detail?.action === 'add' && isAdmin) setShowForm(true);
+      if (event.detail?.action === 'filter') {
+        document.querySelector('[data-ribbon-filter="sales"]')?.focus();
+      }
+    };
+    window.addEventListener('farmiq:ribbon-action', handleRibbonAction);
+    return () => window.removeEventListener('farmiq:ribbon-action', handleRibbonAction);
+  }, [isAdmin]);
 
   const handleAdd = () => {
     const weight = parseFloat(addForm.weight);
@@ -44,7 +58,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
         <div>
           <div style={S.h1}>Sales Records</div>
-            <div style={S.sub}>{(isAdmin ? sales : sales.filter(s => s.worker === user?.name)).length} sales · {fmtRWF((isAdmin ? sales : sales.filter(s => s.worker === user?.name)).reduce((s, l) => s + (l.total || 0), 0))}</div>
+            <div style={S.sub}>{visibleSales.length} sales · {fmtRWF(visibleSales.reduce((s, l) => s + (l.total || 0), 0))}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           {isAdmin && (
@@ -53,6 +67,15 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
           <PDFBtn label="Finance PDF" type="finance" getData={() => allData} icon="🧾" color="#374151" />
         </div>
       </div>
+
+      <input
+        data-ribbon-filter="sales"
+        value={filterQuery}
+        onChange={event => setFilterQuery(event.target.value)}
+        placeholder="Filter by buyer or date"
+        aria-label="Filter sales by buyer or date"
+        style={{ ...S.inp, marginBottom: 12 }}
+      />
 
       {showForm && (
         <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 10, padding: 14, marginBottom: 12 }}>
@@ -87,7 +110,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
 
       <div style={S.card}>
         {sales.length === 0 && <div style={{ color: C.faint, fontSize: 13 }}>No sales yet.</div>}
-        {(isAdmin ? sales : sales.filter(s => s.worker === user?.name)).slice().reverse().map((s, i) => (
+        {visibleSales.slice().reverse().map((s, i) => (
         
           <div key={s.id || i} style={{ borderBottom: '1px solid ' + C.border, paddingBottom: 8, marginBottom: 8 }}>
             {editId === s.id ? (

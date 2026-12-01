@@ -37,7 +37,7 @@ import { setDoc } from 'firebase/firestore';
 import { db } from './lib/firebase';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
-import { Search, UserRound, KeyRound, LogOut, CalendarDays, Wifi, WifiOff, PanelLeft, PanelLeftClose, Pin, Link2, AlertTriangle, X } from 'lucide-react';
+import { Search, UserRound, KeyRound, LogOut, CalendarDays, Wifi, WifiOff, PanelLeft, PanelLeftClose, Pin, Link2, AlertTriangle, X, ChevronDown, ChevronUp, Download, Plus, ListFilter } from 'lucide-react';
 
 // ── Page components ──────────────────────────────────
 import AHome              from './pages/AHome';
@@ -151,8 +151,11 @@ function AppShell() {
   const [auditLogs,      setAuditLogs]      = useState([]);
 
   // ── UI states ─────────────────────────────────────────────────────────────
-  const [page,           setPage]           = useState('home');
-  const [activeRibbonTab, setActiveRibbonTab] = useState('Home');
+  const [page,           setPage]           = useState(() => (
+    isAdminEmail(user?.email) || user?.role?.toLowerCase() === 'admin' ? 'home' : 'whome'
+  ));
+  const [activeRibbonTab, setActiveRibbonTab] = useState(() => localStorage.getItem('farmiq_ribbon_tab') || 'Home');
+  const [ribbonCollapsed, setRibbonCollapsed] = useState(() => localStorage.getItem('farmiq_ribbon_collapsed') === 'true');
   const [sideOpen,       setSideOpen]       = useState(false);
   const [isMobile,       setIsMobile]       = useState(window.innerWidth <= 768);
   const [isCompactLayout, setIsCompactLayout] = useState(window.innerWidth < 900);
@@ -208,6 +211,14 @@ function AppShell() {
   useEffect(() => {
     localStorage.setItem('farmiq_contents_width', String(contentsWidth));
   }, [contentsWidth]);
+
+  useEffect(() => {
+    localStorage.setItem('farmiq_ribbon_tab', activeRibbonTab);
+  }, [activeRibbonTab]);
+
+  useEffect(() => {
+    localStorage.setItem('farmiq_ribbon_collapsed', String(ribbonCollapsed));
+  }, [ribbonCollapsed]);
 
   useEffect(() => {
     const stopResizing = () => { contentsResizing.current = false; };
@@ -641,6 +652,32 @@ function AppShell() {
     setSearchQuery('');
     setSearchOpen(false);
   }
+  function runRibbonAction(action) {
+    if (action === 'export') {
+      const records = page === 'pigs' || page === 'pigentry'
+        ? pigs
+        : page === 'sales' || page === 'saleentry'
+          ? (isAdmin ? sales : sales.filter(item => item.worker === user?.name))
+          : (isAdmin ? feeds : feeds.filter(item => item.worker === user?.name));
+      if (!records.length) return;
+      const columns = [...new Set(records.flatMap(record => Object.keys(record)))];
+      const csv = [
+        columns,
+        ...records.map(record => columns.map(column => record[column])),
+      ].map(row => row.map(value => {
+        const cell = value && typeof value === 'object' ? JSON.stringify(value) : String(value ?? '');
+        return `"${cell.replace(/"/g, '""')}"`;
+      }).join(',')).join('\r\n');
+      const blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${page.replace(/entry$/, '')}-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(blobUrl);
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('farmiq:ribbon-action', { detail: { action } }));
+  }
   async function requestPasswordReset() {
     setProfileMessage('');
     try {
@@ -678,14 +715,50 @@ function AppShell() {
     ...tab,
     groups: tab.groups.map(group => ({
       ...group,
-      items: group.items.filter(item => navItems.some(navItem => navItem.id === item.id) || (!isAdmin && item.id === 'whome')),
+      items: group.items.filter(item => item.action || navItems.some(navItem => navItem.id === item.id) || (!isAdmin && item.id === 'whome')),
     })),
   }));
-  const pageRibbonTab = ribbonTabs.find(tab => tab.groups.some(group => group.items.some(item => item.id === page)))?.name;
+  const contextType = ['pigs', 'pigentry'].includes(page) ? 'pigs'
+    : ['sales', 'saleentry'].includes(page) ? 'sales'
+      : ['feeding', 'feedentry'].includes(page) ? 'feeding' : null;
+  const contextualTabs = {
+    pigs: {
+      name: 'Pig Tools', icon: '🐷', groups: [{ name: 'Pig Records', items: [
+        { id: 'pig-add', action: 'add', icon: '➕', label: 'Add Pig' },
+        { id: 'pig-export', action: 'export', icon: '⬇️', label: 'Export CSV' },
+        { id: 'pig-filter', action: 'filter', icon: '🔎', label: 'Filter' },
+      ] }],
+    },
+    sales: {
+      name: 'Sales Tools', icon: '💵', groups: [{ name: 'Sales Records', items: [
+        ...(isAdmin ? [{ id: 'sales-add', action: 'add', icon: '➕', label: 'Add Sale' }] : []),
+        { id: 'sales-export', action: 'export', icon: '⬇️', label: 'Export CSV' },
+        { id: 'sales-filter', action: 'filter', icon: '🔎', label: 'Filter' },
+      ] }],
+    },
+    feeding: {
+      name: 'Feeding Tools', icon: '🌾', groups: [{ name: 'Feed Records', items: [
+        { id: 'feeding-records', action: 'tab:records', icon: '📋', label: 'Records' },
+        { id: 'feeding-bytype', action: 'tab:bytype', icon: '🌾', label: 'By Feed Type' },
+        ...(isAdmin ? [{ id: 'feeding-byworker', action: 'tab:byworker', icon: '👷', label: 'By Worker' }] : []),
+        { id: 'feeding-monthly', action: 'tab:monthly', icon: '📅', label: 'Monthly' },
+        { id: 'feeding-export', action: 'export', icon: '⬇️', label: 'Export CSV' },
+        { id: 'feeding-filter', action: 'filter', icon: '🔎', label: 'Filter' },
+      ] }],
+    },
+  };
+  const activeContextTab = contextType ? contextualTabs[contextType] : null;
+  const visibleRibbonTabs = [...ribbonTabs, ...(activeContextTab ? [activeContextTab] : [])]
+    .filter(tab => tab.groups.some(group => group.items.length > 0));
+  const pageRibbonTab = activeContextTab?.name
+    || ribbonTabs.find(tab => tab.groups.some(group => group.items.some(item => item.id === page)))?.name;
+  const lastRibbonPage = useRef(page);
   useEffect(() => {
+    if (lastRibbonPage.current === page) return;
+    lastRibbonPage.current = page;
     if (pageRibbonTab) setActiveRibbonTab(pageRibbonTab);
-  }, [pageRibbonTab]);
-  const activeRibbon = ribbonTabs.find(tab => tab.name === activeRibbonTab) || ribbonTabs[0];
+  }, [page, pageRibbonTab]);
+  const activeRibbon = visibleRibbonTabs.find(tab => tab.name === activeRibbonTab) || visibleRibbonTabs[0];
   function navigateFromRibbon(id) {
     setPage(id);
     setPageKey(key => key + 1);
@@ -979,21 +1052,33 @@ function AppShell() {
         className={`app-main${isMobile ? ' mob-main' : ''}`}
         style={{ flex: 1, padding: '22px 22px 52px 24px', overflowY: 'auto', background: 'transparent', minWidth: 0 }}
       >
-        <section className="app-ribbon" aria-label="Main navigation">
-          <nav className="ribbon-tabs" aria-label="Ribbon tabs">
-            {ribbonTabs.map(tab => (
+        <section className={`app-ribbon${ribbonCollapsed ? ' app-ribbon-collapsed' : ''}`} aria-label="Main navigation">
+          <div className="ribbon-tab-row">
+            <nav className="ribbon-tabs" aria-label="Ribbon tabs">
+            {visibleRibbonTabs.map(tab => (
               <button
                 key={tab.name}
                 type="button"
-                className={`ribbon-tab${activeRibbonTab === tab.name ? ' ribbon-tab-active' : ''}`}
-                aria-selected={activeRibbonTab === tab.name}
+                className={`ribbon-tab${activeRibbon.name === tab.name ? ' ribbon-tab-active' : ''}`}
+                aria-selected={activeRibbon.name === tab.name}
                 onClick={() => setActiveRibbonTab(tab.name)}
               >
                 <span aria-hidden="true">{tab.icon}</span>{tab.name}
               </button>
             ))}
-          </nav>
-          <div className="ribbon-tools" role="group" aria-label={`${activeRibbon.name} tools`}>
+            </nav>
+            <button
+              type="button"
+              className="ribbon-collapse-button"
+              aria-label={ribbonCollapsed ? 'Expand ribbon' : 'Collapse ribbon'}
+              aria-expanded={!ribbonCollapsed}
+              title={ribbonCollapsed ? 'Expand ribbon' : 'Collapse ribbon'}
+              onClick={() => setRibbonCollapsed(collapsed => !collapsed)}
+            >
+              {ribbonCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+            </button>
+          </div>
+          {!ribbonCollapsed && <div className="ribbon-tools" role="group" aria-label={`${activeRibbon.name} tools`}>
             {activeRibbon.groups.map(group => (
               <div className="ribbon-group" key={group.name}>
                 <div className="ribbon-group-tools">
@@ -1001,8 +1086,8 @@ function AppShell() {
                     <button
                       type="button"
                       key={item.id}
-                      className={`ribbon-tool${page === item.id ? ' ribbon-tool-active' : ''}`}
-                      onClick={() => navigateFromRibbon(item.id)}
+                      className={`ribbon-tool${page === item.id ? ' ribbon-tool-active' : ''}${item.action ? ' ribbon-context-tool' : ''}`}
+                      onClick={() => item.action ? runRibbonAction(item.action) : navigateFromRibbon(item.id)}
                       title={item.label}
                     >
                       <span className="ribbon-tool-icon" aria-hidden="true">{item.icon}</span>
@@ -1016,7 +1101,7 @@ function AppShell() {
             {!activeRibbon.groups.some(group => group.items.length > 0) && (
               <div className="ribbon-empty">No tools available for this account.</div>
             )}
-          </div>
+          </div>}
         </section>
 
         {/* Pull-to-refresh indicator */}

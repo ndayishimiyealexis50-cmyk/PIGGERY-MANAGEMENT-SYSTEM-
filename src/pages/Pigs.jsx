@@ -1,5 +1,5 @@
 import { C, S } from '../utils/constants';
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { db } from '../lib/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { uid, toDay, fmtRWF, capitalTx } from "../utils/helpers";
@@ -208,6 +208,17 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
   const [editForm, setEditForm] = useState(null);
   const [longPressedPig, setLongPressedPig] = useState(null);
 
+  useEffect(() => {
+    const handleRibbonAction = event => {
+      if (event.detail?.action === 'add') setMode('single');
+      if (event.detail?.action === 'filter') {
+        document.querySelector('[data-ribbon-filter="pigs"]')?.focus();
+      }
+    };
+    window.addEventListener('farmiq:ribbon-action', handleRibbonAction);
+    return () => window.removeEventListener('farmiq:ribbon-action', handleRibbonAction);
+  }, []);
+
   function initBatch() {
     const n = parseInt(batchCount) || 5;
     const rows = Array.from({ length: n }, (_, i) => {
@@ -410,7 +421,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
       {/* SEARCH + FILTER */}
       {pigs.length > 0 && (
         <div style={{ display:"grid", gridTemplateColumns:"1fr auto", gap:10, marginBottom:14 }}>
-          <input placeholder="🔍 Search by tag, breed, source, batch…" value={searchQ} onChange={e => setSearchQ(e.target.value)} style={S.inp} />
+          <input data-ribbon-filter="pigs" placeholder="🔍 Search by tag, breed, source, batch…" value={searchQ} onChange={e => setSearchQ(e.target.value)} style={S.inp} />
           <select value={filterStage} onChange={e => setFilterStage(e.target.value)} style={{ ...S.inp, width:"auto" }}>
             <option value="">All Stages</option>
             {STAGES.map(s => <option key={s}>{s}</option>)}

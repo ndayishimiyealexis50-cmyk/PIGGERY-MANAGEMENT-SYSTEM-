@@ -1,5 +1,5 @@
 import { fsSet, jbinAppend } from '../lib/firestore';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { C, S } from '../utils/constants';
 import { fmtRWF, fmtNum, isAdminUser, capitalTx } from '../utils/helpers';
 import AIPrediction from './AIPrediction';
@@ -12,6 +12,19 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const isAdmin = isAdminUser(user);
+
+  useEffect(() => {
+    const handleRibbonAction = event => {
+      const action = event.detail?.action;
+      if (action?.startsWith('tab:')) setTab(action.slice(4));
+      if (action === 'filter') {
+        setTab('records');
+        requestAnimationFrame(() => document.querySelector('[data-ribbon-filter="feeding"]')?.focus());
+      }
+    };
+    window.addEventListener('farmiq:ribbon-action', handleRibbonAction);
+    return () => window.removeEventListener('farmiq:ribbon-action', handleRibbonAction);
+  }, []);
 
   // ── Core Calculations ──
   const totalKg = feeds.reduce((s, f) => s + (parseFloat(f.kg) || 0), 0);
@@ -143,7 +156,7 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
                 </select>
               </div>
               <div><label style={S.lbl}>Filter by Feed Type</label>
-                <select value={filterType} onChange={e => setFilterType(e.target.value)} style={S.inp}>
+                <select data-ribbon-filter="feeding" value={filterType} onChange={e => setFilterType(e.target.value)} style={S.inp}>
                   <option value="">All Types</option>
                   {allTypes.map(t => <option key={t}>{t}</option>)}
                 </select>
