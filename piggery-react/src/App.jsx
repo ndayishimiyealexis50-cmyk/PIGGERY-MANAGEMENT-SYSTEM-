@@ -16,6 +16,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Login from './pages/Login';
+import Settings from './pages/Settings';
 
 import {
   isAdminEmail,
@@ -815,8 +816,7 @@ function AppShell() {
             import PigRecords   from './pages/PigRecords';
             ...
 
-          Then in the router section below replace the <PlaceholderPage>
-          tags with <Dashboard {...commonProps} />, etc.
+          Wire each route to its page component with {...commonProps}.
 
           All the page components use these globals (still available via window):
             window._addAuditLog(action, detail, actor?)
@@ -864,7 +864,7 @@ function AppShell() {
           {page === 'health'        && <VaccinationTracker {...commonProps} />}
           {page === 'payroll'       && isAdmin && <SalaryManager {...commonProps} />}
           {page === 'tasks'         && <TaskManager {...commonProps} />}
-          {page === 'settings'      && <PlaceholderPage name="Settings" {...commonProps} />}
+          {page === 'settings'      && <Settings {...commonProps} />}
           {page === 'audit'         && isAdmin && <AuditLog {...commonProps} />}
           {/* Worker-only routes */}
           {page === 'dailyentry'    && <DLogs {...commonProps} />}
@@ -889,18 +889,6 @@ function AppShell() {
         ))}
       </nav>
 
-    </div>
-  );
-}
-
-// ── Temporary placeholder shown until you wire in your page components ────────
-function PlaceholderPage({ name }) {
-  return (
-    <div style={{ padding: 24, background: '#fff', borderRadius: 16, border: '1px solid #dde7dd', boxShadow: '0 1px 8px rgba(0,0,0,.05)' }}>
-      <div style={{ fontSize: 22, fontWeight: 800, color: '#111a11', marginBottom: 8 }}>{name}</div>
-      <div style={{ color: '#526b58', fontSize: 14 }}>
-        Import your existing <code>{name.replace(/\s/g, '')}</code> component from the HTML source and replace this placeholder in <code>App.jsx</code>.
-      </div>
     </div>
   );
 }

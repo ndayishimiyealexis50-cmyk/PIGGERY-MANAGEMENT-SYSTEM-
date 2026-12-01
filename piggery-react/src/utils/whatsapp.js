@@ -1,7 +1,7 @@
 // src/lib/whatsapp.js
 // Replaces: §3 WHATSAPP INTEGRATION (CallMeBot API) in index.html
 
-function getWAConfig() {
+export function getWAConfig() {
   try {
     return JSON.parse(localStorage.getItem('farmiq_wa_config') || '{}');
   } catch {
