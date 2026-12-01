@@ -10,20 +10,20 @@
 // ─── Color tokens ─────────────────────────────────────────────────────────────
 export const C = {
   // Brand
-  accent:   "#16a34a",   // green-600  — primary action / success
-  amber:    "#f59e0b",   // amber-400  — warnings / pending
-  red:      "#dc2626",   // red-600    — errors / negative change
+  accent:   "var(--primary)",
+  amber:    "var(--warning)",
+  red:      "var(--danger)",
 
   // Text
-  text:     "#111827",   // gray-900
-  muted:    "#6b7280",   // gray-500
-  faint:    "#9ca3af",   // gray-400
+  text:     "var(--text)",
+  muted:    "var(--text-muted)",
+  faint:    "var(--text-muted)",
 
   // Surfaces
-  bg:       "#f9fafb",   // gray-50
-  elevated: "#f3f4f6",   // gray-100  — cards, tabs background
-  border:   "#e5e7eb",   // gray-200
-  white:    "#ffffff",
+  bg:       "var(--background)",
+  elevated: "var(--surface-elevated)",
+  border:   "var(--border)",
+  white:    "var(--surface)",
 };
 
 // ─── Style helpers ─────────────────────────────────────────────────────────────
@@ -91,7 +91,7 @@ export const S = {
     borderRadius: 9,
     border: "none",
     background: bg,
-    color: "#fff",
+    color: "var(--primary-text)",
     fontWeight: 700,
     fontSize: 13,
     cursor: "pointer",

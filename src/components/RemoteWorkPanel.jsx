@@ -18,8 +18,8 @@ const uid  = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
 const setOnlineFarmData = async () => {};
 // ────────────────────────────────────────────────────────────────
 
-const STATUS_COLOR = { pending: "#f59e0b", active: "#16a34a", ended: "#6b7280", rejected: "#ef4444" };
-const STATUS_BG    = { pending: "rgba(245,158,11,.1)", active: "rgba(22,163,74,.1)", ended: "rgba(107,114,128,.08)", rejected: "rgba(239,68,68,.08)" };
+const STATUS_COLOR = { pending: "var(--warning)", active: "var(--primary)", ended: "#6b7280", rejected: "var(--danger)" };
+const STATUS_BG    = { pending: "var(--warning-soft)", active: "var(--primary-soft)", ended: "rgba(107,114,128,.08)", rejected: "var(--danger-soft)" };
 
 export default function RemoteWorkPanel({ user, sessions, setSessions, messages }) {
   const [tab, setTab] = useState("status");
@@ -65,7 +65,7 @@ export default function RemoteWorkPanel({ user, sessions, setSessions, messages 
           <div style={S.sub}>Register your computer &amp; get admin approval to work remotely</div>
         </div>
         {currentSession && (
-          <div style={{ padding: "7px 13px", borderRadius: 8, background: "rgba(22,163,74,.12)", border: "1px solid rgba(22,163,74,.3)", fontSize: 12, color: C.accent, fontWeight: 700 }}>
+          <div style={{ padding: "7px 13px", borderRadius: 8, background: C.accentSoft, border: "1px solid var(--primary)", fontSize: 12, color: C.accent, fontWeight: 700 }}>
             <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: C.accent, marginRight: 6 }} />
             ACTIVE SESSION
           </div>
@@ -74,7 +74,7 @@ export default function RemoteWorkPanel({ user, sessions, setSessions, messages 
 
       {/* Active session banner */}
       {currentSession && (
-        <div style={{ padding: "14px 16px", background: "rgba(22,163,74,.07)", border: "1px solid rgba(22,163,74,.25)", borderRadius: 10, marginBottom: 14 }}>
+        <div style={{ padding: "14px 16px", background: C.accentSoft, border: "1px solid var(--primary)", borderRadius: 10, marginBottom: 14 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 8 }}>✅ You are currently working remotely</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7, marginBottom: 10, fontSize: 12 }}>
             {[["🖥️ Computer", currentSession.computerName], ["📍 Location", currentSession.location], ["🎯 Purpose", currentSession.purpose], ["⏱️ Since", currentSession.approvedAt || currentSession.startedAt]].map(([l, v]) => (
@@ -98,7 +98,7 @@ export default function RemoteWorkPanel({ user, sessions, setSessions, messages 
       {/* ── New Request tab ── */}
       {tab === "request" && (
         <div style={{ maxWidth: 520 }}>
-          {saved && <div style={{ padding: "10px 14px", background: C.accentSoft, borderRadius: 8, marginBottom: 12, color: C.accent, fontSize: 13, border: "1px solid rgba(22,163,74,.3)" }}>✅ Request submitted! Waiting for admin approval.</div>}
+          {saved && <div style={{ padding: "10px 14px", background: "var(--success-soft)", borderRadius: 8, marginBottom: 12, color: "var(--success)", fontSize: 13, border: "1px solid var(--success)" }}>✅ Request submitted! Waiting for admin approval.</div>}
           {err  && <div style={{ padding: "10px 14px", background: "rgba(239,68,68,.08)", borderRadius: 8, marginBottom: 12, color: C.red, fontSize: 13, border: "1px solid rgba(239,68,68,.25)" }}>{err}</div>}
           {currentSession && <div style={{ padding: "10px 14px", background: "rgba(245,158,11,.08)", borderRadius: 8, marginBottom: 14, color: C.amber, fontSize: 13 }}>⚠️ You already have an active session. End it before requesting a new one.</div>}
 
@@ -149,7 +149,7 @@ export default function RemoteWorkPanel({ user, sessions, setSessions, messages 
             </div>
           )}
           {myAll.map((s, i) => (
-            <div key={i} style={{ ...S.card, marginBottom: 10, border: "1px solid " + (s.status === "active" ? "rgba(22,163,74,.3)" : C.border) }}>
+            <div key={i} style={{ ...S.card, marginBottom: 10, border: "1px solid " + (s.status === "active" ? "var(--primary)" : C.border) }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
                 <div>
                   <div style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>🖥️ {s.computerName}</div>

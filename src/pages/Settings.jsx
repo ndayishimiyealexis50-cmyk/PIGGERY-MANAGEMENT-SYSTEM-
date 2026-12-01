@@ -52,7 +52,7 @@ function WhatsAppSettings({pigs,feeds,logs,sales,expenses,incomes,reproductions,
     <div style={S.sub}>Get real-time farm alerts on WhatsApp via CallMeBot (free service)</div>
 
     {/* Setup guide */}
-    <div style={{...S.card,background:"linear-gradient(135deg,rgba(37,211,102,.07),rgba(22,163,74,.04))",border:"1px solid rgba(37,211,102,.3)",marginBottom:14}}>
+    <div style={{...S.card,background:C.surface,border:"1px solid " + C.border,marginBottom:14}}>
       <div style={{fontSize:13,fontWeight:700,color:"#128C7E",marginBottom:8}}>📋 How to Set Up (One-time)</div>
       <div style={{fontSize:12,color:C.muted,lineHeight:1.8}}>
         <b>1.</b> Open WhatsApp and send this message to <b>+34 644 65 00 63</b>:<br/>

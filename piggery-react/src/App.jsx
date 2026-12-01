@@ -631,8 +631,8 @@ function AppShell() {
   return (
     <div style={{
       fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif",
-      background: '#eef3ee', minHeight: '100vh', display: 'flex', color: '#111a11',
-      backgroundImage: 'radial-gradient(ellipse 90% 50% at 50% -8%,rgba(22,163,74,.07) 0%,transparent 60%)',
+      background: 'var(--background)', minHeight: '100vh', display: 'flex', color: 'var(--text)',
+      backgroundImage: 'none',
     }}>
       <SaveToast />
 
@@ -653,25 +653,25 @@ function AppShell() {
         className={isMobile ? (sideOpen ? 'mob-side-open' : 'mob-side-closed') : ''}
         style={{
           width: 238, minHeight: '100vh',
-          background: 'linear-gradient(175deg,#071510 0%,#0c1f13 40%,#0f2516 100%)',
-          borderRight: '1px solid rgba(74,222,128,.08)',
+          background: 'var(--surface)',
+          borderRight: '1px solid var(--border)',
           padding: 0, display: 'flex', flexDirection: 'column', flexShrink: 0,
-          boxShadow: '6px 0 32px rgba(0,0,0,.28)',
+          boxShadow: '2px 0 10px rgba(0,0,0,.035)',
           overflowY: 'auto',
         }}
       >
         {/* Logo */}
-        <div style={{ padding: '22px 20px 16px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+        <div style={{ padding: '22px 20px 16px', borderBottom: '1px solid var(--border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,rgba(74,222,128,.22),rgba(22,163,74,.12))', border: '1.5px solid rgba(74,222,128,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>🐷</div>
+            <div style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--primary-soft)', border: '1.5px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>🐷</div>
             <div>
-              <div style={{ color: '#fff', fontWeight: 800, fontSize: 15, letterSpacing: -0.3 }}>Farm<span style={{ color: '#4ade80' }}>IQ</span></div>
-              <div style={{ color: 'rgba(74,222,128,.5)', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', fontWeight: 700 }}>Rwanda</div>
+              <div style={{ color: 'var(--text)', fontWeight: 800, fontSize: 15, letterSpacing: -0.3 }}>Farm<span style={{ color: 'var(--primary)' }}>IQ</span></div>
+              <div style={{ color: 'var(--text-muted)', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', fontWeight: 700 }}>Rwanda</div>
             </div>
           </div>
           {/* Sync status dot */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 10, color: syncStatus.online ? '#4ade80' : '#f87171' }}>
-            <div style={{ width: 6, height: 6, borderRadius: '50%', background: syncStatus.online ? '#4ade80' : '#f87171' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 10, color: syncStatus.online ? 'var(--success)' : '#dc2626' }}>
+            <div style={{ width: 6, height: 6, borderRadius: '50%', background: syncStatus.online ? 'var(--success)' : '#dc2626' }} />
             {syncStatus.online ? (syncStatus.lastSync ? `Synced ${syncStatus.lastSync}` : 'Online') : 'Offline — changes saved locally'}
           </div>
         </div>
@@ -710,11 +710,11 @@ function AppShell() {
                       style={{
                         display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
                         padding: '9px 16px 9px 20px',
-                        background: active ? 'rgba(74,222,128,.14)' : 'transparent',
+                        background: active ? 'var(--primary-soft)' : 'transparent',
                         border: 'none',
-                        color: active ? '#c8f0d4' : 'rgba(255,255,255,.72)',
+                        color: active ? 'var(--primary)' : 'var(--text)',
                         fontSize: 12.5, cursor: 'pointer',
-                        borderLeft: active ? '3px solid #4ade80' : '3px solid transparent',
+                        borderLeft: active ? '3px solid var(--primary)' : '3px solid transparent',
                         marginBottom: 1, fontFamily: 'inherit',
                         fontWeight: active ? 650 : 420, letterSpacing: active ? 0.1 : 0,
                         borderRadius: '0 10px 10px 0', transition: 'all .16s',
@@ -732,14 +732,14 @@ function AppShell() {
         </nav>
 
         {/* User info + sign out */}
-        <div style={{ marginTop: 'auto', padding: '14px 16px', borderTop: '1px solid rgba(255,255,255,.09)' }}>
+        <div style={{ marginTop: 'auto', padding: '14px 16px', borderTop: '1px solid var(--border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 9, background: isAdmin ? 'linear-gradient(135deg,#16a34a,#15803d)' : 'linear-gradient(135deg,#2563eb,#1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>
+            <div style={{ width: 32, height: 32, borderRadius: 9, background: 'var(--primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>
               {isAdmin ? '👑' : '👷'}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: '#fff', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || user?.email}</div>
-              <div style={{ color: isAdmin ? '#4ade80' : '#93c5fd', fontSize: 9.5, textTransform: 'uppercase', letterSpacing: 1.5, fontWeight: 700 }}>{isAdmin ? 'Admin' : 'Worker'}</div>
+              <div style={{ color: 'var(--text)', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || user?.email}</div>
+              <div style={{ color: 'var(--primary)', fontSize: 9.5, textTransform: 'uppercase', letterSpacing: 1.5, fontWeight: 700 }}>{isAdmin ? 'Admin' : 'Worker'}</div>
             </div>
           </div>
           <button
@@ -798,7 +798,7 @@ function AppShell() {
 
         {/* Pull-to-refresh indicator */}
         {pullRefreshing && (
-          <div style={{ textAlign: 'center', padding: '8px 0', color: '#16a34a', fontSize: 13, fontWeight: 600 }}>
+          <div style={{ textAlign: 'center', padding: '8px 0', color: 'var(--primary)', fontSize: 13, fontWeight: 600 }}>
             <span className="pull-refresh-icon">🔄</span> Refreshing…
           </div>
         )}

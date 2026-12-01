@@ -67,7 +67,7 @@ export default function AIAdvisor({ pigs, feeds, sales, logs, expenses, incomes,
     <div>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-        <div style={{ width: 40, height: 40, borderRadius: 12, background: 'linear-gradient(135deg,rgba(22,163,74,.12),rgba(22,163,74,.06))', border: '1px solid rgba(22,163,74,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
+        <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--primary-soft)', border: '1px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
           🤖
         </div>
         <div>
@@ -83,7 +83,7 @@ export default function AIAdvisor({ pigs, feeds, sales, logs, expenses, incomes,
           {/* Empty state */}
           {chat.length === 0 && (
             <div style={{ textAlign: 'center', padding: '36px 16px' }}>
-              <div style={{ width: 64, height: 64, borderRadius: 18, background: 'linear-gradient(135deg,rgba(22,163,74,.1),rgba(22,163,74,.05))', border: '1px solid rgba(22,163,74,.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, marginBottom: 12, animation: 'float 3s ease-in-out infinite' }}>
+              <div style={{ width: 64, height: 64, borderRadius: 18, background: 'var(--primary-soft)', border: '1px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, marginBottom: 12, animation: 'float 3s ease-in-out infinite' }}>
                 🧠
               </div>
               <div style={{ color: C.muted, fontSize: 13, marginBottom: 6, fontWeight: 600 }}>Ask your AI farm advisor anything</div>
@@ -112,7 +112,7 @@ export default function AIAdvisor({ pigs, feeds, sales, logs, expenses, incomes,
                 {m.role === 'ai' && (
                   <div style={{ fontSize: 10, color: C.accent, marginBottom: 3, fontWeight: 600 }}>✦ AI Advisor · Live</div>
                 )}
-                <div style={{ padding: '11px 14px', borderRadius: 12, background: m.role === 'user' ? 'linear-gradient(135deg,#dbeafe,#bfdbfe)' : 'linear-gradient(135deg,#f7faf7,#f0fdf4)', border: '1px solid ' + (m.role === 'user' ? 'rgba(147,197,253,.6)' : 'rgba(22,163,74,.12)'), fontSize: 13, color: C.text, lineHeight: 1.75, whiteSpace: 'pre-wrap', boxShadow: '0 1px 4px rgba(0,0,0,.05)' }}>
+                <div style={{ padding: '11px 14px', borderRadius: 12, background: m.role === 'user' ? 'var(--primary-soft)' : C.surface, border: '1px solid ' + (m.role === 'user' ? 'var(--primary)' : C.border), fontSize: 13, color: C.text, lineHeight: 1.75, whiteSpace: 'pre-wrap', boxShadow: '0 1px 4px rgba(0,0,0,.05)' }}>
                   {m.text}
                 </div>
               </div>

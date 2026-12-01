@@ -135,7 +135,7 @@ await updateUserProfile(roleModal.uid, updateData);
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7, marginBottom: 16 }}>
               {FARM_ROLES.map(r => (
-                <div key={r.id} onClick={() => setRoleChoice(r.id)} style={{ padding: "10px 14px", borderRadius: 10, border: `1.5px solid ${roleChoice === r.id ? "rgba(34,197,94,.5)" : "rgba(255,255,255,.07)"}`, background: roleChoice === r.id ? "rgba(34,197,94,.08)" : "rgba(255,255,255,.02)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div key={r.id} onClick={() => setRoleChoice(r.id)} style={{ padding: "10px 14px", borderRadius: 10, border: `1.5px solid ${roleChoice === r.id ? "var(--primary)" : "var(--border)"}`, background: roleChoice === r.id ? "var(--primary-soft)" : "var(--surface)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{r.label}</div>
                     <div style={{ fontSize: 11, color: C.faint, marginTop: 1 }}>{r.desc}</div>
@@ -151,7 +151,7 @@ await updateUserProfile(roleModal.uid, updateData);
             )}
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
               <button onClick={() => setRoleModal(null)} style={{ flex: 1, padding: "10px", borderRadius: 9, border: "1px solid rgba(255,255,255,.12)", background: "transparent", color: C.faint, fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
-              <button onClick={saveRole} disabled={roleSaving} style={{ flex: 2, padding: "10px", borderRadius: 9, border: "none", background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+              <button onClick={saveRole} disabled={roleSaving} style={{ flex: 2, padding: "10px", borderRadius: 9, border: "none", background: C.accent, color: "var(--primary-text)", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
                 {roleSaving ? "Saving…" : roleModal._autoApprove ? "✓ Assign Role & Approve" : "✓ Save Role"}
               </button>
             </div>
@@ -162,7 +162,7 @@ await updateUserProfile(roleModal.uid, updateData);
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
         <div style={S.h1}>👷 Worker Management</div>
-        <button onClick={refresh} disabled={refreshing} style={{ padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer", background: "rgba(22,163,74,.12)", color: C.accent, fontWeight: 700, fontSize: 12, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}>
+        <button onClick={refresh} disabled={refreshing} style={{ padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer", background: C.accentSoft, color: C.accent, fontWeight: 700, fontSize: 12, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}>
           <span style={refreshing ? { display: "inline-block", animation: "spin .8s linear infinite" } : {}}>🔄</span>
           {refreshing ? "Checking…" : "Refresh"}
         </button>
@@ -196,7 +196,7 @@ await updateUserProfile(roleModal.uid, updateData);
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <button style={{ flex: 2, padding: "8px 14px", borderRadius: 8, border: "1px solid rgba(34,197,94,.4)", background: "rgba(34,197,94,.1)", color: "#4ade80", fontWeight: 700, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}
+                    <button style={{ flex: 2, padding: "8px 14px", borderRadius: 8, border: "1px solid var(--primary)", background: "var(--primary)", color: "var(--primary-text)", fontWeight: 700, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}
                       disabled={saving === id} onClick={() => openRoleModal(w, true)}>
                       🎭 Assign Role & Approve
                     </button>

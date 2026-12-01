@@ -31,7 +31,7 @@ const lbl = {
   fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 5,
   letterSpacing: 0.5, fontWeight: 600, textTransform: 'uppercase',
 };
-const focusIn  = e => { e.target.style.borderColor = '#16a34a'; e.target.style.boxShadow = '0 0 0 3px rgba(22,163,74,.1)'; };
+const focusIn  = e => { e.target.style.borderColor = 'var(--primary)'; e.target.style.boxShadow = '0 0 0 3px var(--primary-soft)'; };
 const focusOut = e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; };
 
 // ── Tiny helpers ──────────────────────────────────────────────────────────────
@@ -162,7 +162,7 @@ function ForgotPasswordModal({ initialEmail, onClose }) {
                     </div>
                   </div>
                 </button>
-                <button onClick={startOTPFlow} disabled={busy} style={{ padding: '13px 16px', borderRadius: 12, border: '2px solid rgba(34,197,94,.25)', background: 'rgba(34,197,94,.04)', color: '#1e293b', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+                <button onClick={startOTPFlow} disabled={busy} style={{ padding: '13px 16px', borderRadius: 12, border: '2px solid var(--primary)', background: 'var(--primary-soft)', color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <div style={{ fontSize: 26 }}>📱</div>
                     <div>
@@ -187,18 +187,18 @@ function ForgotPasswordModal({ initialEmail, onClose }) {
               {/* Digit display */}
               <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 16 }}>
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} style={{ width: 40, height: 50, borderRadius: 9, border: '2px solid ' + (i < otpInput.length ? '#16a34a' : '#e2e8f0'), background: i < otpInput.length ? 'rgba(22,163,74,.06)' : '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, color: '#1e293b', transition: 'all .15s' }}>
+                  <div key={i} style={{ width: 40, height: 50, borderRadius: 9, border: '2px solid ' + (i < otpInput.length ? 'var(--primary)' : 'var(--border)'), background: i < otpInput.length ? 'var(--primary-soft)' : 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, color: 'var(--text)', transition: 'all .15s' }}>
                     {otpInput[i] || ''}
                   </div>
                 ))}
               </div>
               <input type="text" inputMode="numeric" maxLength={6} value={otpInput} onChange={e => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))} onKeyDown={e => e.key === 'Enter' && otpInput.length === 6 && verifyAndSend()} placeholder="Tap to enter code" style={{ ...inp, letterSpacing: 8, fontSize: 20, textAlign: 'center', fontWeight: 700, marginBottom: 14 }} />
-              <button onClick={verifyAndSend} disabled={busy || otpInput.length < 6} style={{ width: '100%', padding: '12px', borderRadius: 11, border: 'none', background: otpInput.length === 6 ? 'linear-gradient(135deg,#16a34a,#15803d)' : '#cbd5e1', color: '#fff', fontWeight: 700, fontSize: 14, cursor: otpInput.length === 6 ? 'pointer' : 'default', fontFamily: 'inherit', marginBottom: 10 }}>
+              <button onClick={verifyAndSend} disabled={busy || otpInput.length < 6} style={{ width: '100%', padding: '12px', borderRadius: 11, border: 'none', background: otpInput.length === 6 ? 'var(--primary)' : 'var(--border)', color: otpInput.length === 6 ? 'var(--primary-text)' : 'var(--text-muted)', fontWeight: 700, fontSize: 14, cursor: otpInput.length === 6 ? 'pointer' : 'default', fontFamily: 'inherit', marginBottom: 10 }}>
                 {busy ? '⏳ Verifying…' : '✅ Verify Code & Send Reset Email'}
               </button>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <button onClick={() => { setStep('choose'); setOtpInput(''); setErr(''); setOk(''); }} style={{ background: 'none', border: 'none', color: '#64748b', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>← Back</button>
-                <button onClick={() => { if (countdown === 0) { setStep('choose'); setOtpInput(''); setErr(''); setOk(''); } else setErr(`Wait ${countdown}s before retrying.`); }} style={{ background: 'none', border: 'none', color: countdown > 0 ? '#94a3b8' : '#16a34a', fontSize: 12, cursor: countdown > 0 ? 'default' : 'pointer', fontFamily: 'inherit' }}>
+                <button onClick={() => { if (countdown === 0) { setStep('choose'); setOtpInput(''); setErr(''); setOk(''); } else setErr(`Wait ${countdown}s before retrying.`); }} style={{ background: 'none', border: 'none', color: countdown > 0 ? 'var(--text-muted)' : 'var(--primary)', fontSize: 12, cursor: countdown > 0 ? 'default' : 'pointer', fontFamily: 'inherit' }}>
                   {countdown > 0 ? `Resend in ${countdown}s` : 'Try again'}
                 </button>
               </div>
@@ -217,7 +217,7 @@ function ForgotPasswordModal({ initialEmail, onClose }) {
               <div style={{ padding: '12px 16px', background: 'rgba(59,130,246,.06)', border: '1px solid rgba(59,130,246,.15)', borderRadius: 10, fontSize: 12, color: '#3b82f6', textAlign: 'left', lineHeight: 1.7, marginBottom: 18 }}>
                 💡 <strong>Tips:</strong> Check your spam/junk folder. The link expires in 1 hour. Click it on the same device for best results.
               </div>
-              <button onClick={onClose} style={{ width: '100%', padding: '12px', borderRadius: 11, border: 'none', background: 'linear-gradient(135deg,#16a34a,#15803d)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>
+              <button onClick={onClose} style={{ width: '100%', padding: '12px', borderRadius: 11, border: 'none', background: 'var(--primary)', color: 'var(--primary-text)', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>
                 Done — Back to Sign In
               </button>
             </div>
@@ -398,7 +398,7 @@ export default function Login() {
             {/* Tab switcher */}
             <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: 10, padding: 3, marginBottom: 22, gap: 2 }}>
               {[['login', '🔐 Sign In'], ['register', '✏️ Register']].map(([t, l]) => (
-                <button key={t} onClick={() => { setTab(t); setErr(''); setOk(''); }} style={{ flex: 1, padding: '9px', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .2s', background: tab === t ? '#fff' : 'transparent', color: tab === t ? '#16a34a' : '#6b7280', boxShadow: tab === t ? '0 1px 4px rgba(0,0,0,.1)' : 'none' }}>{l}</button>
+                <button key={t} onClick={() => { setTab(t); setErr(''); setOk(''); }} style={{ flex: 1, padding: '9px', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .2s', background: tab === t ? 'var(--surface)' : 'transparent', color: tab === t ? 'var(--primary)' : 'var(--text-muted)', boxShadow: tab === t ? '0 1px 4px rgba(0,0,0,.1)' : 'none' }}>{l}</button>
               ))}
             </div>
 
@@ -438,7 +438,7 @@ export default function Login() {
                 </div>
                 {tab === 'login' && (
                   <div style={{ textAlign: 'right', marginTop: 6 }}>
-                    <button onClick={() => setShowForgot(true)} style={{ background: 'none', border: 'none', color: '#16a34a', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, padding: 0 }}>Forgot password?</button>
+                    <button onClick={() => setShowForgot(true)} style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, padding: 0 }}>Forgot password?</button>
                   </div>
                 )}
               </div>
@@ -450,7 +450,7 @@ export default function Login() {
                     <button type="button" onClick={() => setShowConfirmPwd(v => !v)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: 16, padding: 2 }} tabIndex={-1}>{showConfirmPwd ? '🙈' : '👁️'}</button>
                   </div>
                   {form.confirmPassword && form.confirmPassword !== form.password && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 4 }}>⚠️ Passwords don't match yet</div>}
-                  {form.confirmPassword && form.confirmPassword === form.password  && <div style={{ fontSize: 11, color: '#16a34a', marginTop: 4 }}>✅ Passwords match</div>}
+                  {form.confirmPassword && form.confirmPassword === form.password  && <div style={{ fontSize: 11, color: 'var(--success)', marginTop: 4 }}>✅ Passwords match</div>}
                 </div>
               )}
             </div>
@@ -460,7 +460,7 @@ export default function Login() {
             {ok  && <div style={{ marginTop: 16, padding: '11px 14px', background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: 10, color: '#15803d', fontSize: 13, display: 'flex', alignItems: 'flex-start', gap: 8, lineHeight: 1.5 }}><span style={{ flexShrink: 0, marginTop: 1 }}>✅</span><span>{ok}</span></div>}
 
             {/* Submit */}
-            <button onClick={tab === 'login' ? login : reg} disabled={loading || gLoading} style={{ marginTop: 20, width: '100%', padding: '13px', borderRadius: 11, border: 'none', background: (loading || gLoading) ? '#86efac' : 'linear-gradient(135deg,#16a34a,#15803d)', color: '#fff', fontWeight: 700, fontSize: 14.5, cursor: (loading || gLoading) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: (loading || gLoading) ? 'none' : '0 4px 18px rgba(22,163,74,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <button onClick={tab === 'login' ? login : reg} disabled={loading || gLoading} style={{ marginTop: 20, width: '100%', padding: '13px', borderRadius: 11, border: 'none', background: (loading || gLoading) ? 'var(--border)' : 'var(--primary)', color: (loading || gLoading) ? 'var(--text-muted)' : 'var(--primary-text)', fontWeight: 700, fontSize: 14.5, cursor: (loading || gLoading) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 18px rgba(0,0,0,.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               {loading ? <><span className="spin" style={{ width: 14, height: 14, border: '2px solid rgba(255,255,255,.4)', borderTop: '2px solid #fff', borderRadius: '50%', display: 'inline-block' }} />Processing…</> : tab === 'login' ? 'Sign In →' : 'Create Account →'}
             </button>
 

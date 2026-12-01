@@ -60,7 +60,7 @@ export function AdvanceAdminCard({ adv, onApprove, onReject, onDelete }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 7, flexShrink: 0 }}>
           {adv.status === "pending" && (
             <>
-              <button onClick={onApprove} style={{ ...S.btn("#16a34a"), fontSize: 12, padding: "7px 16px", borderRadius: 9 }}>✅ Approve</button>
+              <button onClick={onApprove} style={{ ...S.btn(C.accent), fontSize: 12, padding: "7px 16px", borderRadius: 9 }}>✅ Approve</button>
               <button onClick={() => setRejecting(r => !r)} style={{ padding: "7px 16px", borderRadius: 9, border: "1px solid rgba(239,68,68,.4)", background: "rgba(239,68,68,.06)", color: C.red, fontSize: 12, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>❌ Reject</button>
             </>
           )}

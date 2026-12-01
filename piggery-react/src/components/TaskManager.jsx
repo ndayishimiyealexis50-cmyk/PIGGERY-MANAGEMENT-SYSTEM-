@@ -99,7 +99,7 @@ export function WorkerTaskChart({ users, tasks }) {
             <div key={w.uid || w.id}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg,#16a34a,#10b981)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#fff", fontWeight: 700, flexShrink: 0 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "var(--primary-text)", fontWeight: 700, flexShrink: 0 }}>
                     {w.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
@@ -120,7 +120,7 @@ export function WorkerTaskChart({ users, tasks }) {
               <div style={{ height: 8, background: C.elevated, borderRadius: 4, overflow: "hidden" }}>
                 <div style={{
                   height: "100%", width: pct + "%",
-                  background: pct === 100 ? "linear-gradient(90deg,#22c55e,#16a34a)" : pct > 50 ? "linear-gradient(90deg,#f59e0b,#16a34a)" : "linear-gradient(90deg,#ef4444,#f59e0b)",
+                  background: pct === 100 ? "var(--success)" : pct > 50 ? "var(--primary)" : "#dc2626",
                   borderRadius: 4, transition: "width .5s",
                 }} />
               </div>
@@ -129,9 +129,9 @@ export function WorkerTaskChart({ users, tasks }) {
                   {tasks.filter(t => t.workerId === (w.uid || w.id) && t.status === "pending").slice(0, 4).map(t => (
                     <span key={t.id} style={{
                       fontSize: 9, padding: "2px 7px", borderRadius: 10,
-                      background: t.autoFeed ? "rgba(22,163,74,.1)" : "rgba(99,102,241,.1)",
+                      background: t.autoFeed ? C.accentSoft : "rgba(99,102,241,.1)",
                       color: t.autoFeed ? C.accent : "#6366f1", fontWeight: 600,
-                      border: "1px solid " + (t.autoFeed ? "rgba(22,163,74,.2)" : "rgba(99,102,241,.2)"),
+                      border: "1px solid " + (t.autoFeed ? "var(--primary)" : "rgba(99,102,241,.2)"),
                     }}>{t.autoFeed ? "🤖" : ""}{t.title.length > 22 ? t.title.slice(0, 22) + "…" : t.title}</span>
                   ))}
                   {pending > 4 && <span style={{ fontSize: 9, color: C.faint, padding: "2px 5px" }}>+{pending - 4} more</span>}
@@ -143,7 +143,7 @@ export function WorkerTaskChart({ users, tasks }) {
       </div>
 
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", paddingTop: 10, borderTop: "1px solid " + C.border }}>
-        {[["🤖 AI Auto Task", "rgba(22,163,74,.2)", C.accent], ["📋 Manual Task", "rgba(99,102,241,.2)", "#6366f1"], ["⚠️ Overdue", "rgba(239,68,68,.2)", C.red]].map(([l, bg, c]) => (
+        {[["🤖 AI Auto Task", C.accentSoft, C.accent], ["📋 Manual Task", "rgba(99,102,241,.2)", "#6366f1"], ["⚠️ Overdue", "rgba(239,68,68,.2)", C.red]].map(([l, bg, c]) => (
           <div key={l} style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10, color: c }}>
             <div style={{ width: 10, height: 10, borderRadius: 3, background: bg, border: "1px solid " + c }} />
             {l}
@@ -206,8 +206,8 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
             <button key={id} onClick={() => setTab(id)} style={{
               padding: "7px 14px", borderRadius: 9, border: "none", cursor: "pointer", fontFamily: "inherit",
               fontWeight: 700, fontSize: 12,
-              background: tab === id ? "linear-gradient(135deg,#16a34a,#10b981)" : "rgba(22,163,74,.08)",
-              color: tab === id ? "#fff" : C.accent,
+              background: tab === id ? "var(--primary)" : "var(--primary-soft)",
+              color: tab === id ? "var(--primary-text)" : C.accent,
             }}>{lbl}</button>
           ))}
         </div>
@@ -252,7 +252,7 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
             </div>
           )}
 
-          <div style={{ padding: "10px 14px", background: "rgba(22,163,74,.05)", border: "1px solid rgba(22,163,74,.2)", borderRadius: 9, marginBottom: 14, fontSize: 12, color: C.muted }}>
+          <div style={{ padding: "10px 14px", background: C.accentSoft, border: "1px solid var(--primary)", borderRadius: 9, marginBottom: 14, fontSize: 12, color: C.muted }}>
             🤖 <strong style={{ color: C.accent }}>AI Auto-Tasks:</strong> Two daily feeding tasks (07:00 &amp; 18:00) are automatically assigned to each worker every day. They are marked ✅ Done automatically when the worker logs a feed entry.
           </div>
 
@@ -266,11 +266,11 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
             const worker = users.find(u => u.id === t.workerId);
             const overdue = t.due && t.due < today;
             return (
-              <div key={t.id} style={{ ...S.card, marginBottom: 10, border: "1px solid " + (overdue ? "rgba(239,68,68,.3)" : t.autoFeed ? "rgba(22,163,74,.25)" : C.border) }}>
+              <div key={t.id} style={{ ...S.card, marginBottom: 10, border: "1px solid " + (overdue ? "rgba(239,68,68,.3)" : t.autoFeed ? "var(--primary)" : C.border) }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 700, color: C.text, fontSize: 14, display: "flex", alignItems: "center", gap: 6 }}>
-                      {t.autoFeed && <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 6, background: "rgba(22,163,74,.12)", color: C.accent, fontWeight: 700 }}>🤖 AUTO</span>}
+                      {t.autoFeed && <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 6, background: C.accentSoft, color: C.accent, fontWeight: 700 }}>🤖 AUTO</span>}
                       {t.title}
                     </div>
                     {t.desc && <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{t.desc}</div>}

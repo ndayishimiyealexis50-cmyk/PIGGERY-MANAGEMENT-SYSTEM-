@@ -185,7 +185,7 @@ export default function AHome({
 
       {/* ── Header ── */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 13, background: "linear-gradient(135deg,rgba(22,163,74,.15),rgba(22,163,74,.07))", border: "1px solid rgba(22,163,74,.22)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, boxShadow: "0 2px 12px rgba(22,163,74,.1)" }}>
+        <div style={{ width: 44, height: 44, borderRadius: 13, background: "var(--primary-soft)", border: "1px solid var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>
           📊
         </div>
         <div>
@@ -312,7 +312,7 @@ export default function AHome({
               return (
                 <div key={m} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, position: "relative", zIndex: 1 }}>
                   <div style={{ display: "flex", gap: 2, alignItems: "flex-end", height: 90 }}>
-                    <div style={{ width: "42%", height: Math.max(incH, 2), background: "linear-gradient(180deg,#4ade80,#16a34a)", borderRadius: "3px 3px 0 0", transition: "height .5s cubic-bezier(.22,1,.36,1)" }} title={`Income: ${fmtRWF(v.inc)}`} />
+                    <div style={{ width: "42%", height: Math.max(incH, 2), background: "var(--primary)", borderRadius: "3px 3px 0 0", transition: "height .5s cubic-bezier(.22,1,.36,1)" }} title={`Income: ${fmtRWF(v.inc)}`} />
                     <div style={{ width: "42%", height: Math.max(expH, 2), background: "linear-gradient(180deg,#f87171,#dc2626)", borderRadius: "3px 3px 0 0", transition: "height .5s cubic-bezier(.22,1,.36,1)" }} title={`Expenses: ${fmtRWF(v.exp)}`} />
                   </div>
                   <div style={{ fontSize: 9, color: C.faint, fontWeight: 600, position: "absolute", bottom: 2 }}>{lbl}</div>
@@ -425,7 +425,7 @@ export default function AHome({
           {totalInc > 0 && (
             <div style={{ marginTop: 8 }}>
               <div style={{ height: 8, background: C.elevated, borderRadius: 5, overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${Math.min(Math.max((profit / totalInc) * 100 + 50, 0), 100)}%`, background: profit >= 0 ? "linear-gradient(90deg,#22c55e,#16a34a)" : "linear-gradient(90deg,#f87171,#dc2626)", borderRadius: 5, transition: "width .5s" }} />
+                <div style={{ height: "100%", width: `${Math.min(Math.max((profit / totalInc) * 100 + 50, 0), 100)}%`, background: profit >= 0 ? "var(--primary)" : "#dc2626", borderRadius: 5, transition: "width .5s" }} />
               </div>
               <div style={{ fontSize: 10, color: C.faint, marginTop: 3, textAlign: "center" }}>
                 Profit margin: {totalInc > 0 ? ((profit / totalInc) * 100).toFixed(1) : 0}%

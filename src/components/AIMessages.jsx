@@ -205,7 +205,7 @@ export default function AIMessages({
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="🔍 Search messages…" style={{ ...S.inp, flex: 1, minWidth: 160, fontSize: 12 }} />
             <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
               {[['all', 'All'], ['today', 'Today'], ['week', 'This Week']].map(([v, l]) => (
-                <button key={v} onClick={() => setFilterDate(v)} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 11, background: filterDate === v ? 'linear-gradient(135deg,#16a34a,#10b981)' : 'rgba(22,163,74,.08)', color: filterDate === v ? '#fff' : '#16a34a' }}>{l}</button>
+                <button key={v} onClick={() => setFilterDate(v)} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 11, background: filterDate === v ? C.accent : C.accentSoft, color: filterDate === v ? 'var(--primary-text)' : C.accent }}>{l}</button>
               ))}
             </div>
           </div>

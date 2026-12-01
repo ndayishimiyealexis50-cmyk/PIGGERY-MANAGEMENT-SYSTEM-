@@ -117,7 +117,7 @@ function PayslipCard({ sal, onClose }) {
           <div style={{ borderTop: "2px dashed #e2e8f0", margin: "12px 0" }} />
 
           {/* Net Pay */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", background: "linear-gradient(135deg,rgba(22,163,74,.08),rgba(16,185,129,.04))", borderRadius: 10, border: "2px solid rgba(22,163,74,.25)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", background: C.surface, borderRadius: 10, border: "1px solid " + C.border }}>
             <div>
               <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>💵 Net Pay</div>
               <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 2 }}>What worker receives</div>
@@ -528,7 +528,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
                 <label style={S.lbl}>Payment Method</label>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {SALARY_METHODS.map(m => (
-                    <button key={m} onClick={() => setForm({ ...form, method: m })} style={{ padding: "6px 12px", borderRadius: 20, border: "1.5px solid " + (form.method === m ? C.accent : C.border), background: form.method === m ? "rgba(22,163,74,.1)" : "transparent", color: form.method === m ? C.accent : C.muted, fontSize: 11, cursor: "pointer", fontFamily: "inherit", fontWeight: form.method === m ? 700 : 400 }}>{m}</button>
+                    <button key={m} onClick={() => setForm({ ...form, method: m })} style={{ padding: "6px 12px", borderRadius: 20, border: "1.5px solid " + (form.method === m ? C.accent : C.border), background: form.method === m ? C.accentSoft : "transparent", color: form.method === m ? C.accent : C.muted, fontSize: 11, cursor: "pointer", fontFamily: "inherit", fontWeight: form.method === m ? 700 : 400 }}>{m}</button>
                   ))}
                 </div>
               </div>
@@ -544,7 +544,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
 
             {/* Live preview */}
             {form.amount && parseFloat(form.amount) > 0 && (
-              <div style={{ padding: "14px 16px", background: "linear-gradient(135deg,rgba(22,163,74,.06),rgba(16,185,129,.03))", border: "1.5px solid rgba(22,163,74,.2)", borderRadius: 10, marginBottom: 14 }}>
+              <div style={{ padding: "14px 16px", background: C.surface, border: "1px solid " + C.border, borderRadius: 10, marginBottom: 14 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: C.accent, marginBottom: 8 }}>📄 Payslip Preview</div>
                 {[["Base Salary", fmtRWF(preview.gross), C.text], ...(preview.totalBonus > 0 ? [["+ Total Bonuses", "+ " + fmtRWF(preview.totalBonus), C.accent]] : []), ...(preview.totalDeduct > 0 ? [["− Total Deductions", "− " + fmtRWF(preview.totalDeduct), C.red]] : [])].map(([l, v, c]) => (
                   <div key={l} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.muted, marginBottom: 3 }}>
@@ -640,7 +640,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
                 </div>
               </div>
               <div style={{ height: 6, background: C.elevated, borderRadius: 4, overflow: "hidden", marginBottom: 8 }}>
-                <div style={{ height: "100%", width: data.totalNet > 0 ? (data.paid / data.totalNet * 100) + "%" : "0%", background: "linear-gradient(90deg,#22c55e,#16a34a)", borderRadius: 4, transition: "width .5s" }} />
+                <div style={{ height: "100%", width: data.totalNet > 0 ? (data.paid / data.totalNet * 100) + "%" : "0%", background: "var(--primary)", borderRadius: 4, transition: "width .5s" }} />
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
                 {data.records.slice(-5).map(r => (
@@ -671,7 +671,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={() => paySalary(sal)} disabled={saving} style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+                <button onClick={() => paySalary(sal)} disabled={saving} style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: C.accent, color: "var(--primary-text)", fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
                   {saving ? "⏳ Processing…" : "✅ Confirm Payment"}
                 </button>
                 <button onClick={() => setConfirmId(null)} style={{ padding: "12px 16px", borderRadius: 10, border: "1px solid " + C.border, background: C.elevated, color: C.muted, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>

@@ -137,7 +137,7 @@ export default function ApprovalPanel({
   function TabBtn({ id, label, count }) {
     const active = tab === id;
     return (
-      <button onClick={() => setTab(id)} style={{ padding: '6px 13px', borderRadius: 9, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 12, background: active ? 'linear-gradient(135deg,#16a34a,#10b981)' : 'rgba(22,163,74,.08)', color: active ? '#fff' : C.accent, position: 'relative' }}>
+      <button onClick={() => setTab(id)} style={{ padding: '6px 13px', borderRadius: 9, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 12, background: active ? C.accent : C.accentSoft, color: active ? 'var(--primary-text)' : C.accent, position: 'relative' }}>
         {label}
         {count > 0 && <span style={{ marginLeft: 5, background: active ? 'rgba(255,255,255,.3)' : C.accent, color: active ? '#fff' : '#fff', borderRadius: 10, padding: '1px 6px', fontSize: 10 }}>{count}</span>}
       </button>
@@ -202,7 +202,7 @@ export default function ApprovalPanel({
               <div style={{ fontSize: 12, color: C.red, fontWeight: 600, marginTop: 2 }}>Cost: {fmtRWF(f.cost)}</div>
             </div>
             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-              <button onClick={() => approveItem('feed', f.id)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
+              <button onClick={() => approveItem('feed', f.id)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: C.accent, color: 'var(--primary-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
               <button onClick={() => rejectItem('feed', f.id)} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,.4)', background: 'rgba(239,68,68,.06)', color: C.red, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>✗ Reject</button>
             </div>
           </div>
@@ -223,7 +223,7 @@ export default function ApprovalPanel({
               {l.notes && <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>{l.notes}</div>}
             </div>
             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-              <button onClick={() => approveItem('log', l.id)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
+              <button onClick={() => approveItem('log', l.id)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: C.accent, color: 'var(--primary-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
               <button onClick={() => rejectItem('log', l.id)} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,.4)', background: 'rgba(239,68,68,.06)', color: C.red, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>✗ Reject</button>
             </div>
           </div>
@@ -244,7 +244,7 @@ export default function ApprovalPanel({
               <div style={{ fontSize: 11, color: C.faint }}>📅 {s.date} · {s.weight}kg @ RWF {s.priceKg}/kg → {s.buyer || 'buyer'}</div>
             </div>
             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-              <button onClick={() => approveItem('sale', s.id)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
+              <button onClick={() => approveItem('sale', s.id)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: C.accent, color: 'var(--primary-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
               <button onClick={() => rejectItem('sale', s.id)} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,.4)', background: 'rgba(239,68,68,.06)', color: C.red, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>✗ Reject</button>
             </div>
           </div>
@@ -265,7 +265,7 @@ export default function ApprovalPanel({
               <div style={{ fontSize: 11, color: C.faint }}>📅 {e.date}{e.supplier ? ` · ${e.supplier}` : ''}{e.quantity ? ` · ${e.quantity} ${e.unit || ''}` : ''}</div>
             </div>
             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-              <button onClick={() => approveItem('expense', e.id)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
+              <button onClick={() => approveItem('expense', e.id)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: C.accent, color: 'var(--primary-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
               <button onClick={() => rejectItem('expense', e.id)} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,.4)', background: 'rgba(239,68,68,.06)', color: C.red, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>✗ Reject</button>
             </div>
           </div>
@@ -313,7 +313,7 @@ export default function ApprovalPanel({
                     <div style={{ fontSize: 10, color: C.faint, marginTop: 3 }}>📅 Submitted: {(p.submittedAt || '').slice(0, 10)}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap' }}>
-                    <button onClick={() => approvePig(p.id, null)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
+                    <button onClick={() => approvePig(p.id, null)} style={{ padding: '6px 13px', borderRadius: 8, border: 'none', background: C.accent, color: 'var(--primary-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✓ Approve</button>
                     <button onClick={() => { setEditPigId(p.id); setEditPigForm({ ...p }); }} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(99,102,241,.4)', background: 'rgba(99,102,241,.06)', color: '#6366f1', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>✏️ Edit</button>
                     <button onClick={() => { const n = prompt('Rejection reason (optional):'); rejectPig(p.id, n || ''); }} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,.4)', background: 'rgba(239,68,68,.06)', color: C.red, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>✗ Reject</button>
                   </div>

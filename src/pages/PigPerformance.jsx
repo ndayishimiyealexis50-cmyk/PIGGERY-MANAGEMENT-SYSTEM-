@@ -219,7 +219,7 @@ export default function PigPerformance({ pigs, feeds, sales, logs, expenses, inc
                     <span style={{ color: scoreColor, fontWeight: 800 }}>{score.total}/100</span>
                   </div>
                   <div style={{ height: 10, background: C.elevated, borderRadius: 6, overflow: 'hidden', marginBottom: 4 }}>
-                    <div style={{ height: '100%', width: score.total + '%', background: score.total >= 75 ? 'linear-gradient(90deg,#22c55e,#16a34a)' : score.total >= 50 ? 'linear-gradient(90deg,#f59e0b,#d97706)' : 'linear-gradient(90deg,#ef4444,#dc2626)', borderRadius: 6, transition: 'width .6s' }} />
+                    <div style={{ height: '100%', width: score.total + '%', background: score.total >= 75 ? 'var(--primary)' : score.total >= 50 ? '#d97706' : '#dc2626', borderRadius: 6, transition: 'width .6s' }} />
                   </div>
                   <div style={{ display: 'flex', gap: 6, fontSize: 10, color: C.faint }}>
                     <span style={{ color: C.blue }}>Weight: {score.wtScore}/40</span>

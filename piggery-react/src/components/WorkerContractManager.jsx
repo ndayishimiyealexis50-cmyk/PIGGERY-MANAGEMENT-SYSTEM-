@@ -18,7 +18,7 @@ const DUTY_DEFAULTS = {
 }
 
 const roleLabels = { farm_manager:'Farm Manager', pig_caretaker:'Pig Caretaker', feed_officer:'Feed Officer', sales_officer:'Sales Officer', health_officer:'Health Officer', field_worker:'Field Worker', data_entry:'Data Entry', other:'Other' }
-const ctypeCol   = { permanent:'#16a34a', fixed:'#2563eb', probation:'#d97706' }
+const ctypeCol   = { permanent:'var(--primary)', fixed:'var(--primary)', probation:'var(--warning)' }
 const ctypeLabel = { permanent:'Permanent', fixed:'Fixed-Term', probation:'Probation' }
 
 const BLANK = { workerId:'', nationalId:'', contractType:'permanent', startDate:toDay(), endDate:'', probationWeeks:'12', salary:'', workHours:'Monday – Saturday, 07:00 – 17:00', leaveDays:'18', noticePeriod:'30', duties:'', specialTerms:'' }
@@ -110,7 +110,7 @@ export default function WorkerContractManager({ users }) {
 
       {/* New contract form */}
       {showForm && (
-        <div style={{ ...S.card, border: '1.5px solid rgba(22,163,74,.3)', marginBottom: 16 }}>
+        <div style={{ ...S.card, border: '1.5px solid var(--primary)', marginBottom: 16 }}>
           <div style={{ fontSize: 14, fontWeight: 800, color: C.text, marginBottom: 14 }}>📝 New Employment Contract</div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
@@ -184,7 +184,7 @@ export default function WorkerContractManager({ users }) {
                 <button onClick={() => {
                   const w = approved.find(u => (u.uid || u.id) === form.workerId)
                   if (w?.jobTitle && DUTY_DEFAULTS[w.jobTitle]) fSet('duties', DUTY_DEFAULTS[w.jobTitle])
-                }} style={{ fontSize: 10, padding: '3px 9px', borderRadius: 6, border: '1px solid rgba(22,163,74,.4)', background: 'rgba(22,163,74,.07)', color: C.accent, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>↺ Auto-fill from role</button>
+                }} style={{ fontSize: 10, padding: '3px 9px', borderRadius: 6, border: '1px solid var(--primary)', background: 'var(--primary-soft)', color: C.accent, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>↺ Auto-fill from role</button>
               )}
             </div>
             <textarea value={form.duties} onChange={e => fSet('duties', e.target.value)} rows={5} placeholder={'• Duty one\n• Duty two\n• Duty three'} style={taStyle} />
@@ -195,13 +195,13 @@ export default function WorkerContractManager({ users }) {
             <textarea value={form.specialTerms} onChange={e => fSet('specialTerms', e.target.value)} rows={3} placeholder="Housing allowance, performance targets, equipment provided, etc." style={taStyle} />
           </div>
 
-          <div style={{ background: 'rgba(22,163,74,.06)', border: '1px solid rgba(22,163,74,.18)', borderRadius: 8, padding: '10px 13px', marginBottom: 14, fontSize: 11, color: C.muted, lineHeight: 1.6 }}>
+          <div style={{ background: 'var(--primary-soft)', border: '1px solid var(--primary)', borderRadius: 8, padding: '10px 13px', marginBottom: 14, fontSize: 11, color: C.muted, lineHeight: 1.6 }}>
             💡 <strong>Tip:</strong> Select a worker first to auto-fill role-specific duties. The PDF will use your farm letterhead from Business Profile settings.
           </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => { setShowForm(false); setForm({ ...BLANK }) }} style={{ flex: 1, padding: '10px', borderRadius: 9, border: '1px solid ' + C.border, background: 'transparent', color: C.muted, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Cancel</button>
-            <button onClick={saveContract} disabled={saving} style={{ flex: 2, padding: '10px', borderRadius: 9, border: 'none', background: 'linear-gradient(135deg,#16a34a,#15803d)', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button onClick={saveContract} disabled={saving} style={{ flex: 2, padding: '10px', borderRadius: 9, border: 'none', background: C.accent, color: 'var(--primary-text)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
               {saving ? 'Saving…' : '💾 Save Contract'}
             </button>
           </div>
@@ -259,7 +259,7 @@ export default function WorkerContractManager({ users }) {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <div>
                     {popupBlocked && <div style={{ padding: '9px 12px', background: 'rgba(22,163,74,.08)', border: '1px solid rgba(22,163,74,.25)', borderRadius: 8, marginBottom: 8, fontSize: 12, color: C.accent }}>✅ Contract is downloading. Open in Chrome → Print → Save as PDF.</div>}
-                    <button onClick={() => printContract(c)} disabled={printing === c.id} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid rgba(22,163,74,.4)', background: 'rgba(22,163,74,.08)', color: C.accent, fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <button onClick={() => printContract(c)} disabled={printing === c.id} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid var(--primary)', background: 'var(--primary-soft)', color: C.accent, fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6 }}>
                       {printing === c.id ? '⏳ Opening…' : '📄 Print Contract PDF'}
                     </button>
                     <div style={{ fontSize: 11, color: C.faint, marginTop: 5 }}>Opens print preview · tap <strong>Save as PDF</strong></div>

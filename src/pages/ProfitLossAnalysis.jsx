@@ -394,7 +394,7 @@ export default function ProfitLossAnalysis({
                       <span style={{ color: '#10b981' }}>Income</span><span style={{ color: '#10b981' }}>{fmtRWF(inc)}</span>
                     </div>
                     <div style={{ height: 7, background: C.elevated, borderRadius: 4, overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: (maxMonthly > 0 ? (inc / maxMonthly) * 100 : 0) + '%', background: 'linear-gradient(90deg,#10b981,#059669)', borderRadius: 4, transition: 'width .5s' }} />
+                      <div style={{ height: '100%', width: (maxMonthly > 0 ? (inc / maxMonthly) * 100 : 0) + '%', background: 'var(--primary)', borderRadius: 4, transition: 'width .5s' }} />
                     </div>
                   </div>
                   <div>

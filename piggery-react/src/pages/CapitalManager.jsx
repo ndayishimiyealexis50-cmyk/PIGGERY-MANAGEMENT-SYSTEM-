@@ -62,22 +62,22 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
       <div style={S.sub}>Track your business capital · Admin only</div>
 
       {/* Balance Banner */}
-      <div style={{ background: "linear-gradient(145deg,#071410 0%,#0e2213 55%,#102616 100%)", borderRadius: 14, padding: "18px 20px", marginBottom: 16, position: "relative" }}>
-        <div style={{ fontSize: 11, color: "rgba(74,222,128,.7)", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Current Capital Balance</div>
-        <div style={{ fontSize: 34, fontWeight: 800, color: balance >= 0 ? "#4ade80" : "#f87171", marginBottom: 8 }}>{fmtRWF(balance)}</div>
+      <div style={{ background: "var(--primary-dark)", borderRadius: 14, padding: "18px 20px", marginBottom: 16, position: "relative", color: "#fff" }}>
+        <div style={{ fontSize: 11, color: "rgba(255,255,255,.9)", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Current Capital Balance</div>
+        <div style={{ fontSize: 34, fontWeight: 800, color: balance >= 0 ? "var(--success-on-balance)" : "var(--danger-on-balance)", marginBottom: 8 }}>{fmtRWF(balance)}</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
-          {[["💰 Initial Capital", fmtRWF(capital.initial || 0), "rgba(74,222,128,.6)"], ["📥 Total Income", fmtRWF(incomeTotal), "#34d399"], ["📤 Total Expenses", fmtRWF(expenseTotal), "#f87171"]].map(([l, v, c]) => (
+          {[["💰 Initial Capital", fmtRWF(capital.initial || 0), "rgba(255,255,255,.9)"], ["📥 Total Income", fmtRWF(incomeTotal), "#fff"], ["📤 Total Expenses", fmtRWF(expenseTotal), "#f87171"]].map(([l, v, c]) => (
             <div key={l} style={{ background: "rgba(255,255,255,.06)", borderRadius: 9, padding: "8px 11px" }}>
-              <div style={{ fontSize: 9, color: "rgba(255,255,255,.45)", marginBottom: 3 }}>{l}</div>
+              <div style={{ fontSize: 9, color: "rgba(255,255,255,.9)", marginBottom: 3 }}>{l}</div>
               <div style={{ fontSize: 14, fontWeight: 700, color: c }}>{v}</div>
             </div>
           ))}
         </div>
-        {isAdmin && <button onClick={() => { setEditInitial(!editInitial); setNewInitial(String(capital.initial || "")); }} style={{ position: "absolute", top: 16, right: 16, padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(74,222,128,.35)", background: "rgba(74,222,128,.1)", color: "#4ade80", fontSize: 11, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>⚙️ Edit Initial</button>}
+        {isAdmin && <button onClick={() => { setEditInitial(!editInitial); setNewInitial(String(capital.initial || "")); }} style={{ position: "absolute", top: 16, right: 16, padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,.65)", background: "rgba(255,255,255,.12)", color: "#fff", fontSize: 11, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>⚙️ Edit Initial</button>}
       </div>
 
       {isAdmin && editInitial && (
-        <div style={{ ...S.card, marginBottom: 14, border: "1px solid rgba(74,222,128,.3)" }}>
+        <div style={{ ...S.card, marginBottom: 14, border: "1px solid " + C.border }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 10 }}>Set Initial Capital (before any transactions)</div>
           <div style={{ display: "flex", gap: 9 }}>
             <input type="number" value={newInitial} onChange={e => setNewInitial(e.target.value)} placeholder="e.g. 1000000" style={{ ...S.inp, flex: 1 }} />
@@ -89,7 +89,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
 
       {/* Tabs */}
       <div style={{ display: "flex", gap: 6, marginBottom: 16, overflowX: "auto" }}>
-        {tabs.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: "8px 14px", borderRadius: 9, border: "none", background: tab === t.id ? C.accent : "transparent", color: tab === t.id ? "#fff" : C.muted, fontWeight: tab === t.id ? 700 : 400, fontSize: 12, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>{t.l}</button>)}
+        {tabs.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: "8px 14px", borderRadius: 9, border: "none", background: tab === t.id ? C.accent : "transparent", color: tab === t.id ? "var(--primary-text)" : C.muted, fontWeight: tab === t.id ? 700 : 400, fontSize: 12, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>{t.l}</button>)}
       </div>
 
       {/* Overview */}
@@ -97,7 +97,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
         <div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))", gap: 12, marginBottom: 16 }}>
             <KPI icon="💵" label="Net Capital" value={fmtRWF(balance)} color={balance >= 0 ? C.accent : C.red} />
-            <KPI icon="📥" label="Total Income" value={fmtRWF(incomeTotal)} color="#10b981" />
+            <KPI icon="📥" label="Total Income" value={fmtRWF(incomeTotal)} color={C.accent} />
             <KPI icon="📤" label="Total Expenses" value={fmtRWF(expenseTotal)} color={C.red} />
             <KPI icon="🔢" label="Transactions" value={txs.length} color={C.blue} />
             <KPI icon="💰" label="Initial Capital" value={fmtRWF(capital.initial || 0)} color={C.purple} />
@@ -111,7 +111,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
                 <span style={{ fontWeight: 700, color: C.text }}>Capital Flow</span>
                 <span style={{ color: balance >= 0 ? C.accent : C.red, fontWeight: 700 }}>{balance >= 0 ? "Positive" : "Negative"} balance</span>
               </div>
-              {[["Income", incomeTotal, "#10b981", "linear-gradient(90deg,#10b981,#059669)"], ["Expenses", expenseTotal, C.red, "linear-gradient(90deg,#ef4444,#dc2626)"]].map(([label, val, color, grad]) => (
+              {[["Income", incomeTotal, C.accent, "var(--primary)"], ["Expenses", expenseTotal, C.red, "linear-gradient(90deg,#ef4444,#dc2626)"]].map(([label, val, color, grad]) => (
                 <div key={label} style={{ marginBottom: 8 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color, marginBottom: 3 }}>
                     <span>{label}</span><span>{fmtRWF(val)}</span>
@@ -150,14 +150,14 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
       {/* Add Capital (Inject) */}
       {tab === "inject" && (
         <div style={{ maxWidth: 500 }}>
-          {capSaved && <div style={{ padding: 12, background: "rgba(74,222,128,.12)", border: "1px solid rgba(74,222,128,.35)", borderRadius: 9, marginBottom: 14, color: "#4ade80", fontSize: 13, fontWeight: 700 }}>✅ Capital added successfully! Balance updated.</div>}
-          <div style={{ background: "linear-gradient(145deg,#071410 0%,#0e2213 55%,#102616 100%)", borderRadius: 14, padding: "16px 18px", marginBottom: 14 }}>
-            <div style={{ fontSize: 11, color: "rgba(74,222,128,.7)", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Current Balance Before Injection</div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: balance >= 0 ? "#4ade80" : "#f87171" }}>{fmtRWF(balance)}</div>
-            {capForm.amount && parseFloat(capForm.amount) > 0 && <div style={{ fontSize: 13, color: "rgba(74,222,128,.8)", marginTop: 6 }}>After injection → <strong style={{ color: "#4ade80" }}>{fmtRWF(balance + parseFloat(capForm.amount))}</strong></div>}
+          {capSaved && <div style={{ padding: 12, background: "var(--success-soft)", border: "1px solid var(--success)", borderRadius: 9, marginBottom: 14, color: "var(--success)", fontSize: 13, fontWeight: 700 }}>✅ Capital added successfully! Balance updated.</div>}
+          <div style={{ background: "var(--primary-dark)", borderRadius: 14, padding: "16px 18px", marginBottom: 14, color: "#fff" }}>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,.9)", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Current Balance Before Injection</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: balance >= 0 ? "var(--success-on-balance)" : "var(--danger-on-balance)" }}>{fmtRWF(balance)}</div>
+            {capForm.amount && parseFloat(capForm.amount) > 0 && <div style={{ fontSize: 13, color: "#fff", marginTop: 6 }}>After injection → <strong style={{ color: "var(--success-on-balance)" }}>{fmtRWF(balance + parseFloat(capForm.amount))}</strong></div>}
           </div>
           <div style={S.card}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#4ade80", marginBottom: 4 }}>💵 Inject Capital</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--primary)", marginBottom: 4 }}>💵 Inject Capital</div>
             <div style={{ fontSize: 12, color: C.muted, marginBottom: 14 }}>Add funds to your business capital — investment, loan, owner contribution, etc.</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
               <div style={{ gridColumn: "1/-1" }}>
@@ -180,12 +180,12 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
               </div>
             </div>
             {capForm.amount && parseFloat(capForm.amount) > 0 && (
-              <div style={{ padding: "10px 14px", background: "rgba(74,222,128,.08)", border: "1px solid rgba(74,222,128,.25)", borderRadius: 9, marginBottom: 14, fontSize: 13, color: "#4ade80", fontWeight: 600 }}>
+              <div style={{ padding: "10px 14px", background: "var(--primary-soft)", border: "1px solid var(--primary)", borderRadius: 9, marginBottom: 14, fontSize: 13, color: "var(--text)", fontWeight: 600 }}>
                 💰 Capital will increase by {fmtRWF(parseFloat(capForm.amount))} → New balance: {fmtRWF(balance + parseFloat(capForm.amount))}
               </div>
             )}
             <button onClick={addCapital} disabled={!capForm.amount || parseFloat(capForm.amount) <= 0}
-              style={{ background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", border: "none", borderRadius: 10, padding: "13px", width: "100%", fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", opacity: (!capForm.amount || parseFloat(capForm.amount) <= 0) ? 0.5 : 1 }}>
+              style={{ background: "var(--primary)", color: "var(--primary-text)", border: "none", borderRadius: 10, padding: "13px", width: "100%", fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", opacity: (!capForm.amount || parseFloat(capForm.amount) <= 0) ? 0.5 : 1 }}>
               💵 Add Capital to Farm →
             </button>
           </div>
@@ -238,11 +238,11 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
       {/* History */}
       {tab === "history" && (
         <div>
-          <div style={{ background: "linear-gradient(145deg,#071410 0%,#0e2213 55%,#102616 100%)", borderRadius: 12, padding: "14px 18px", marginBottom: 12 }}>
-            <div style={{ fontSize: 10, color: "rgba(74,222,128,.6)", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1, marginBottom: 3 }}>Current Balance</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: balance >= 0 ? "#4ade80" : "#f87171" }}>{fmtRWF(balance)}</div>
+          <div style={{ background: "var(--primary-dark)", borderRadius: 12, padding: "14px 18px", marginBottom: 12, color: "#fff" }}>
+            <div style={{ fontSize: 10, color: "rgba(255,255,255,.9)", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1, marginBottom: 3 }}>Current Balance</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: balance >= 0 ? "var(--success-on-balance)" : "var(--danger-on-balance)" }}>{fmtRWF(balance)}</div>
             <div style={{ display: "flex", gap: 14, marginTop: 5, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 11, color: "rgba(74,222,128,.6)" }}>↑ In: <b style={{ color: "#4ade80" }}>{fmtRWF(incomeTotal)}</b></span>
+              <span style={{ fontSize: 11, color: "rgba(255,255,255,.9)" }}>↑ In: <b style={{ color: "#fff" }}>{fmtRWF(incomeTotal)}</b></span>
               <span style={{ fontSize: 11, color: "rgba(248,113,113,.6)" }}>↓ Out: <b style={{ color: "#f87171" }}>{fmtRWF(expenseTotal)}</b></span>
               <span style={{ fontSize: 11, color: "rgba(255,255,255,.35)" }}>📋 {txs.length} tx</span>
             </div>

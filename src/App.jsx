@@ -787,7 +787,7 @@ function AppShell() {
     <div className="app-shell" style={{
       fontFamily: "var(--font)",
       background: 'var(--background)', minHeight: '100vh', display: 'flex', flexDirection: 'column', color: 'var(--text)',
-      backgroundImage: 'radial-gradient(ellipse 90% 50% at 50% -8%,rgba(34,197,94,.10) 0%,transparent 60%)',
+      backgroundImage: 'none',
     }}>
 
       {/* ── Session timeout warning ── */}
@@ -917,10 +917,10 @@ function AppShell() {
         className={isMobile ? (sideOpen ? 'mob-side-open' : 'mob-side-closed') : ''}
         style={{
           width: 238, minHeight: 'calc(100vh - 68px)',
-          background: 'linear-gradient(175deg,#071510 0%,#0c1f13 40%,#0f2516 100%)',
-          borderRight: '1px solid rgba(74,222,128,.08)',
+          background: 'var(--surface)',
+          borderRight: '1px solid var(--border)',
           padding: '0 0 30px', display: 'flex', flexDirection: 'column', flexShrink: 0,
-          boxShadow: '6px 0 32px rgba(0,0,0,.28)',
+          boxShadow: '2px 0 10px rgba(0,0,0,.035)',
           overflowY: 'auto',
         }}
       >
@@ -936,11 +936,11 @@ function AppShell() {
                 style={{
                   display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
                   padding: '9px 16px 9px 20px',
-                  background: active ? 'rgba(74,222,128,.14)' : 'transparent',
+                  background: active ? 'var(--primary-soft)' : 'transparent',
                   border: 'none',
-                  color: active ? '#c8f0d4' : 'rgba(255,255,255,.72)',
+                  color: active ? 'var(--primary)' : 'var(--text)',
                   fontSize: 12.5, cursor: 'pointer',
-                  borderLeft: active ? '3px solid #4ade80' : '3px solid transparent',
+                  borderLeft: active ? '3px solid var(--primary)' : '3px solid transparent',
                   marginBottom: 1, fontFamily: 'inherit',
                   fontWeight: active ? 650 : 420, letterSpacing: active ? 0.1 : 0,
                   borderRadius: '0 10px 10px 0', transition: 'all .16s',
@@ -1106,7 +1106,7 @@ function AppShell() {
 
         {/* Pull-to-refresh indicator */}
         {pullRefreshing && (
-          <div style={{ textAlign: 'center', padding: '8px 0', color: '#16a34a', fontSize: 13, fontWeight: 600 }}>
+          <div style={{ textAlign: 'center', padding: '8px 0', color: 'var(--primary)', fontSize: 13, fontWeight: 600 }}>
             <span className="pull-refresh-icon">🔄</span> Refreshing…
           </div>
         )}

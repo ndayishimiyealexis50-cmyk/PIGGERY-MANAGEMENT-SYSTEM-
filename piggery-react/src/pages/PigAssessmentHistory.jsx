@@ -301,7 +301,7 @@ export default function PigAssessmentHistory({ pigs, setPigs, assessments, setAs
                         return (
                           <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                             <div style={{ fontSize: 8, color: C.faint }}>{h.weight}</div>
-                            <div style={{ width: '100%', height: ht, background: i === hist.length - 1 ? 'linear-gradient(180deg,' + C.accent + ',#10b981)' : 'linear-gradient(180deg,#93c5fd,#60a5fa)', borderRadius: 3, transition: 'height .4s' }} />
+                            <div style={{ width: '100%', height: ht, background: i === hist.length - 1 ? 'var(--primary)' : 'var(--primary-soft)', borderRadius: 3, transition: 'height .4s' }} />
                             <div style={{ fontSize: 7, color: C.faint, textAlign: 'center' }}>{(h.date || '').slice(5)}</div>
                           </div>
                         );

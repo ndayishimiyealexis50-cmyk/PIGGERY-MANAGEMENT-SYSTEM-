@@ -38,7 +38,7 @@ export default function WorkerNotifPanel({
   // Messages from admin (newest first)
   ;[...(messages || [])].reverse().forEach(m => {
     const id = 'msg_' + (m.id || m.date + m.time)
-    notifs.push({ id, icon: '📢', label: 'Message from ' + m.from, sub: m.text, time: m.date + (m.time ? ' · ' + m.time : ''), color: '#22c55e', read: readIds.has(id) })
+    notifs.push({ id, icon: '📢', label: 'Message from ' + m.from, sub: m.text, time: m.date + (m.time ? ' · ' + m.time : ''), color: 'var(--primary)', read: readIds.has(id) })
   })
 
   // Salary updates

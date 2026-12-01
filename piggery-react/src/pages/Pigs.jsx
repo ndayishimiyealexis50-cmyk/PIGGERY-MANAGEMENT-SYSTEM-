@@ -344,7 +344,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
               <label style={S.lbl}>Auto-Generated Tag</label>
               <div style={{ display:"flex", gap:5 }}>
                 <input value={form.tag} onChange={e => setForm({...form, tag:e.target.value})} style={{ ...S.inp, fontWeight:700, fontFamily:"monospace", fontSize:12, flex:1 }} />
-                <button onClick={() => setForm(f => ({...f, tag:genPigTag(f.breed, f.stage, pigs)}))} style={{ padding:"6px 9px", borderRadius:7, border:"1px solid rgba(22,163,74,.4)", background:"rgba(22,163,74,.07)", color:C.accent, cursor:"pointer", fontSize:13, flexShrink:0 }}>🔄</button>
+                <button onClick={() => setForm(f => ({...f, tag:genPigTag(f.breed, f.stage, pigs)}))} style={{ padding:"6px 9px", borderRadius:7, border:"1px solid var(--primary)", background:"var(--primary-soft)", color:C.accent, cursor:"pointer", fontSize:13, flexShrink:0 }}>🔄</button>
               </div>
             </div>
             <div><label style={S.lbl}>Weight (kg)</label><input type="number" step="0.1" value={form.weight} onChange={e => setForm({...form, weight:e.target.value})} style={S.inp} /></div>

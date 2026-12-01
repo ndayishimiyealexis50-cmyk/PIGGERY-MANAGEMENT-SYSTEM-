@@ -99,21 +99,21 @@ export default function ProfitInsight({ pigs, feeds, sales, logs, expenses, inco
       {/* P&L banner */}
       <div style={{
         ...S.card,
-        background: profit >= 0 ? 'linear-gradient(135deg,rgba(22,163,74,.08),rgba(16,185,129,.04))' : 'linear-gradient(135deg,rgba(239,68,68,.08),rgba(220,38,38,.04))',
+        background: C.surface,
         border: '2px solid ' + (profit >= 0 ? 'rgba(22,163,74,.25)' : 'rgba(239,68,68,.25)'),
         marginBottom: 14,
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <div style={{ fontSize: 11, color: C.faint, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>Net Profit / Loss</div>
-            <div style={{ fontSize: 32, fontWeight: 800, color: profit >= 0 ? C.accent : C.red }}>{profit >= 0 ? '+' : ''}{fmtRWF(profit)}</div>
+            <div style={{ fontSize: 32, fontWeight: 800, color: profit >= 0 ? 'var(--success)' : C.red }}>{profit >= 0 ? '+' : ''}{fmtRWF(profit)}</div>
             <div style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>
               {profit >= 0 ? '✅ Profitable' : '⚠️ Loss'} · {margin}% margin · {fSales.length} sale{fSales.length !== 1 ? 's' : ''}
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 160 }}>
             {[
-              ['Income',         fmtRWF(totalInc),  '#10b981'],
+              ['Income',         fmtRWF(totalInc),  C.accent],
               ['Expenses',       fmtRWF(totalExp),  C.red],
             ].map(([l, v, c]) => (
               <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}>
@@ -127,7 +127,7 @@ export default function ProfitInsight({ pigs, feeds, sales, logs, expenses, inco
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}>
               <span style={{ fontSize: 12, color: C.muted }}>All-time Profit</span>
-              <span style={{ fontWeight: 700, color: allProfit >= 0 ? C.accent : C.red }}>{fmtRWF(allProfit)}</span>
+              <span style={{ fontWeight: 700, color: allProfit >= 0 ? 'var(--success)' : C.red }}>{fmtRWF(allProfit)}</span>
             </div>
           </div>
         </div>
@@ -143,7 +143,7 @@ export default function ProfitInsight({ pigs, feeds, sales, logs, expenses, inco
             </span>
           </div>
           <div style={{ height: 10, background: C.elevated, borderRadius: 6, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: Math.min((totalExp / totalInc) * 100, 100) + '%', background: totalExp > totalInc ? 'linear-gradient(90deg,#ef4444,#f87171)' : 'linear-gradient(90deg,#f59e0b,#22c55e)', borderRadius: 6, transition: 'width .6s cubic-bezier(.22,1,.36,1)' }} />
+            <div style={{ height: '100%', width: Math.min((totalExp / totalInc) * 100, 100) + '%', background: totalExp > totalInc ? '#dc2626' : 'var(--primary)', borderRadius: 6, transition: 'width .6s cubic-bezier(.22,1,.36,1)' }} />
           </div>
           <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 11, color: C.faint, flexWrap: 'wrap' }}>
             <span>💚 Income: {fmtRWF(totalInc)}</span>
@@ -178,7 +178,7 @@ export default function ProfitInsight({ pigs, feeds, sales, logs, expenses, inco
 
         {/* Top sales */}
         <div style={S.card}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#10b981', marginBottom: 12 }}>💚 Top Sales</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 12 }}>💚 Top Sales</div>
           {salePigs.length === 0
             ? <div style={{ color: C.faint, fontSize: 12 }}>No sales recorded yet.</div>
             : salePigs.map((s, i) => (
@@ -187,7 +187,7 @@ export default function ProfitInsight({ pigs, feeds, sales, logs, expenses, inco
                     <div style={{ fontWeight: 600, fontSize: 12, color: C.text }}>🐷 {s.pigTag}</div>
                     <div style={{ fontSize: 10, color: C.faint }}>{s.buyer || '—'} · {s.date}</div>
                   </div>
-                  <div style={{ fontWeight: 700, color: '#10b981', fontSize: 13 }}>{fmtRWF(s.total)}</div>
+                  <div style={{ fontWeight: 700, color: C.accent, fontSize: 13 }}>{fmtRWF(s.total)}</div>
                 </div>
               ))
           }
@@ -205,8 +205,8 @@ export default function ProfitInsight({ pigs, feeds, sales, logs, expenses, inco
               const label = MONTH_LABELS[parseInt(m.split('-')[1]) - 1];
               return (
                 <div key={m} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                  <div style={{ fontSize: 9, color: p >= 0 ? C.accent : C.red, fontWeight: 700 }}>{p >= 0 ? '+' : ''}{Math.round(p / 1000)}k</div>
-                  <div style={{ width: '100%', height: h, background: p >= 0 ? 'linear-gradient(180deg,#22c55e,#16a34a)' : 'linear-gradient(180deg,#f87171,#dc2626)', borderRadius: 4, transition: 'height .55s cubic-bezier(.22,1,.36,1)' }} />
+                  <div style={{ fontSize: 9, color: p >= 0 ? 'var(--success)' : C.red, fontWeight: 700 }}>{p >= 0 ? '+' : ''}{Math.round(p / 1000)}k</div>
+                  <div style={{ width: '100%', height: h, background: p >= 0 ? 'var(--primary)' : '#dc2626', borderRadius: 4, transition: 'height .55s cubic-bezier(.22,1,.36,1)' }} />
                   <div style={{ fontSize: 9, color: C.faint }}>{label}</div>
                 </div>
               );
@@ -232,7 +232,7 @@ export default function ProfitInsight({ pigs, feeds, sales, logs, expenses, inco
             ))}
           </div>
           {fSales.length >= breakEven
-            ? <div style={{ marginTop: 10, fontSize: 12, color: C.accent }}>✅ Break-even reached! ({fSales.length} sales)</div>
+            ? <div style={{ marginTop: 10, fontSize: 12, color: 'var(--success)' }}>✅ Break-even reached! ({fSales.length} sales)</div>
             : <div style={{ marginTop: 10, fontSize: 12, color: C.amber }}>⏳ {fSales.length}/{breakEven} sales to break even</div>
           }
         </div>
