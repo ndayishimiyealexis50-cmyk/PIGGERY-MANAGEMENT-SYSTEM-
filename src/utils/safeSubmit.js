@@ -12,6 +12,12 @@ export function showMessage(text, type = 'success') {
 
 function failureMessage(error) {
   if (error?.name === 'SubmitTimeoutError') return 'Slow network. Please try again.';
+  if (error?.code === 'auth/wrong-password' || error?.code === 'auth/invalid-credential') {
+    return 'Current password is incorrect.';
+  }
+  if (error?.code === 'auth/too-many-requests') return 'Too many attempts. Try again later.';
+  if (error?.code === 'auth/user-not-found') return 'No account found with that email.';
+  if (error?.code === 'auth/invalid-email') return 'Invalid email address.';
   if (error?.code === 'permission-denied' || error?.code === 'firestore/permission-denied') {
     return 'No permission to save this record.';
   }
@@ -52,6 +58,8 @@ export async function safeSubmit(action, {
   onSavingChange?.(true);
 
   let timeoutId;
+  let actionPromise;
+  let timedOut = false;
   try {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       const error = new Error('Offline');
@@ -59,10 +67,12 @@ export async function safeSubmit(action, {
       throw error;
     }
 
+    actionPromise = Promise.resolve().then(action);
     const result = await Promise.race([
-      Promise.resolve().then(action),
+      actionPromise,
       new Promise((_, reject) => {
         timeoutId = setTimeout(() => {
+          timedOut = true;
           const error = new Error('The request took too long.');
           error.name = 'SubmitTimeoutError';
           reject(error);
@@ -78,7 +88,14 @@ export async function safeSubmit(action, {
     return { ok: false, error };
   } finally {
     clearTimeout(timeoutId);
-    inFlight.delete(requestKey);
+    if (timedOut && actionPromise) {
+      actionPromise.then(
+        () => inFlight.delete(requestKey),
+        () => inFlight.delete(requestKey),
+      );
+    } else {
+      inFlight.delete(requestKey);
+    }
     onSavingChange?.(false);
   }
 }

@@ -426,7 +426,11 @@ function AppShell() {
       } catch (e) { /* offline — silently ignore */ }
     }, 4000);
 
-    return () => { clearInterval(pollUsers); clearInterval(pollFarm); };
+    return () => {
+      unsubscribe();
+      clearInterval(pollUsers);
+      clearInterval(pollFarm);
+    };
   }, []);
 
   // ── Persist capital to Firestore whenever it changes (after initial load) ─

@@ -8,6 +8,7 @@ import {
   
 } from '../utils/helpers';
 import AIPrediction from './AIPrediction';
+import { safeSubmit } from '../utils/safeSubmit';
 
 export default function ReproductionModule({
   pigs, reproductions, setReproductions,
@@ -16,6 +17,7 @@ export default function ReproductionModule({
   const [tab, setTab] = useState('overview');
   const [form, setForm] = useState({ sowId: '', boarId: '', matingDate: toDay(), notes: '', method: 'Natural Service' });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [farrowingId, setFarrowingId] = useState(null);
   const [farrowingConfirm, setFarrowingConfirm] = useState(null);
   const [pigletCount, setPigletCount] = useState('10');
@@ -45,10 +47,20 @@ export default function ReproductionModule({
       method: form.method, status: 'pregnant', piglets: 0,
       notes: form.notes, loggedDate: toDay()
     };
-    setReproductions(r => { const updated = [...r, newRecord]; fsSet('reproductions', updated); return updated; });
+    const updated = [newRecord, ...reproductions];
+    const result = await safeSubmit(
+      () => fsSet('reproductions', updated, { throwOnError: true }),
+      {
+        requestKey: `reproduction:${JSON.stringify(form)}`,
+        onSavingChange: setSaving,
+      },
+    );
+    if (!result.ok) return;
+    setReproductions(updated);
     window._addAuditLog && window._addAuditLog('add', `Breeding record added: sow ${newRecord.sowId} (${newRecord.method || 'Natural'})`);
     setSaved(true);
-    setTimeout(() => { setSaved(false); setForm({ sowId: '', boarId: '', matingDate: toDay(), notes: '', method: 'Natural Service' }); }, 2500);
+    setForm({ sowId: '', boarId: '', matingDate: toDay(), notes: '', method: 'Natural Service' });
+    setTimeout(() => setSaved(false), 2500);
   }
 
   async function updateStatus(id, status, piglets, stillborn) {
@@ -463,8 +475,8 @@ export default function ReproductionModule({
               const alreadyPreg = sow && reproductions.find(r => r.sowId === sow.id && r.status === 'pregnant');
               const blocked = !!alreadyPreg;
               return (
-                <button style={{ ...S.btn(blocked ? '#9ca3af' : C.pink), width: '100%', padding: 13, fontSize: 14, fontWeight: 700, cursor: blocked ? 'not-allowed' : 'pointer' }} onClick={blocked ? null : logMating} disabled={blocked}>
-                  {blocked ? '⛔ Mating Blocked — Sow Already Pregnant' : '🐖 Record Mating & Generate Timeline →'}
+                <button style={{ ...S.btn(blocked ? '#9ca3af' : C.pink), width: '100%', padding: 13, fontSize: 14, fontWeight: 700, cursor: blocked || saving ? 'not-allowed' : 'pointer' }} onClick={blocked || saving ? null : logMating} disabled={blocked || saving}>
+                  {saving ? 'Saving...' : blocked ? '⛔ Mating Blocked — Sow Already Pregnant' : '🐖 Record Mating & Generate Timeline →'}
                 </button>
               );
             })()}

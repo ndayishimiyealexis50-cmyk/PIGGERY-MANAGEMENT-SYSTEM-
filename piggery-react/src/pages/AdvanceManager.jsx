@@ -45,16 +45,17 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
       status: "pending",
       requestedAt: new Date().toISOString(),
     };
-    const updated = [...(advances || []), rec];
-    const result = await safeSubmit(async () => {
-      await fsSet("advances", updated, { throwOnError: true });
-      setAdvances(updated);
-    }, {
-      requestKey: `salary-advance:${JSON.stringify(rec)}`,
+    const updated = [rec, ...(advances || [])];
+    const result = await safeSubmit(
+      () => fsSet("advances", updated, { throwOnError: true }),
+      {
+      requestKey: `salary-advance:${JSON.stringify({ workerId: rec.workerId, amount: rec.amount, reason: rec.reason, notes: rec.notes, repayMonth: rec.repayMonth, repayYear: rec.repayYear })}`,
       onSavingChange: setSaving,
       successText: "Request sent",
-    });
+      },
+    );
     if (!result.ok) return;
+    setAdvances(updated);
     window._addAuditLog?.("add", `Advance requested: ${fmtRWF(parseFloat(form.amount))} — ${form.reason || "no reason"}`);
     setForm(defForm);
     setTab("mylist");

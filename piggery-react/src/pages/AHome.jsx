@@ -11,8 +11,9 @@ import {
 } from "../utils/helpers";
 
 import { getDoc, setDoc, collection, onSnapshot, orderBy, query } from "firebase/firestore";
-import { FS_FARM_DOC } from "../lib/firestore";
+import { FS_FARM_DOC, getLatestFarmData, setLatestFarmData, setOnlineFarmData } from "../lib/firestore";
 import { db } from "../lib/firebase";
+import { safeSubmit } from "../utils/safeSubmit";
 
 // ─── Design Tokens ─────────────────────────────────────────────────────────
 const C = {
@@ -88,6 +89,7 @@ export default function AHome({
   const [newInitial,     setNewInitial]     = useState("");
   const [fixDone,        setFixDone]        = useState(false);
   const [fixing,         setFixing]         = useState(false);
+  const [savingCapital,  setSavingCapital]  = useState(false);
   const [liveMarket,     setLiveMarket]     = useState([]);
 
   // ── Live market survey listener ──────────────────────────────────────────
@@ -161,22 +163,39 @@ export default function AHome({
 
   // ── Fix capital handler ───────────────────────────────────────────────────
   async function fixCapital() {
-    setFixing(true);
-    try {
+    if (!window.confirm("Are you sure you want to fix the capital balance? This clears stored capital transactions.")) return;
+    let cleanedCapital;
+    const result = await safeSubmit(async () => {
       const freshSnap = await getDoc(FS_FARM_DOC);
       const freshAll = freshSnap.exists() ? freshSnap.data() : {};
-      const cleanedCapital = { ...(freshAll.capital || safeCapital), transactions: [], _wiped: true };
+      cleanedCapital = { ...(freshAll.capital || safeCapital), transactions: [], _wiped: true };
       await setDoc(FS_FARM_DOC, {
         capital: cleanedCapital,
         updatedAt: new Date().toISOString(),
       }, { merge: true });
-      setFixDone(true);
-      setTimeout(() => setFixDone(false), 5000);
-    } catch (e) {
-      alert("Fix failed: " + (e?.message || String(e)));
-    } finally {
-      setFixing(false);
-    }
+    }, {
+      requestKey: 'fix-capital-balance',
+      onSavingChange: setFixing,
+    });
+    if (!result.ok) return;
+    setLatestFarmData({ ...(getLatestFarmData() || {}), capital: cleanedCapital });
+    setCapital?.(cleanedCapital);
+    setFixDone(true);
+    setTimeout(() => setFixDone(false), 5000);
+  }
+
+  async function saveInitialCapital() {
+    const updated = { ...safeCapital, initial: parseFloat(newInitial) || 0 };
+    const result = await safeSubmit(
+      () => setOnlineFarmData({ capital: updated }, { throwOnError: true }),
+      {
+        requestKey: `set-capital:${updated.initial}`,
+        onSavingChange: setSavingCapital,
+      },
+    );
+    if (!result.ok) return;
+    setCapital?.(updated);
+    setShowCapitalSet(false);
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -250,9 +269,9 @@ export default function AHome({
           <div style={{ display: "flex", gap: 9 }}>
             <input type="number" value={newInitial} onChange={e => setNewInitial(e.target.value)}
               placeholder="e.g. 500000" style={{ ...S.inp, flex: 1 }} />
-            <button onClick={() => { setCapital(prev => ({ ...prev, initial: parseFloat(newInitial) || 0 })); setShowCapitalSet(false); }}
+            <button onClick={saveInitialCapital} disabled={savingCapital}
               style={{ ...S.btn(C.accent), padding: "9px 16px", whiteSpace: "nowrap" }}>
-              Save
+              {savingCapital ? "Saving..." : "Save"}
             </button>
           </div>
           <div style={{ fontSize: 11, color: C.faint, marginTop: 6 }}>This sets your starting business capital before any transactions.</div>

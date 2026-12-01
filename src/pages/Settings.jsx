@@ -8,6 +8,7 @@ import {
   setWAConfig,
   setWorkerWAContacts,
 } from "../utils/whatsapp";
+import { safeSubmit } from "../utils/safeSubmit";
 
 const toDay = () => new Date().toISOString().slice(0,10);
 function Settings({ pigs = [] }){
@@ -23,14 +24,16 @@ function Settings({ pigs = [] }){
     onFarrowingSoon: saved.onFarrowingSoon!==false,
     onLoss:       saved.onLoss       !==false,
   });
-  const [saveFeedback,setSaveFeedback]=useState("");
+  const [saving,setSaving]=useState(false);
   const [testStatus,setTestStatus]=useState("");
   const [testing,setTesting]=useState(false);
 
-  function save(){
-    setWAConfig({phone:phone.trim(),apikey:apikey.trim(),enabled,...prefs});
-    setSaveFeedback("✅ Settings saved!");
-    setTimeout(()=>setSaveFeedback(""),3000);
+  async function save(){
+    const config={phone:phone.trim(),apikey:apikey.trim(),enabled,...prefs};
+    await safeSubmit(()=>setWAConfig(config),{
+      requestKey:`settings:${JSON.stringify(config)}`,
+      onSavingChange:setSaving,
+    });
   }
 
   async function test(){
@@ -99,12 +102,11 @@ function Settings({ pigs = [] }){
         </div>
       </div>
       <div style={{display:"flex",gap:9}}>
-        <button onClick={save} style={{...S.btn(C.accent),flex:1}}>💾 Save Settings</button>
+        <button onClick={save} disabled={saving} style={{...S.btn(C.accent),flex:1}}>{saving?"Saving...":"💾 Save Settings"}</button>
         <button onClick={test} disabled={testing} style={{...S.btn("#128C7E")}}>
           {testing?<><span className="spin" style={{...S.loader,borderTopColor:"#fff"}}/>Testing…</>:"📨 Send Test Message"}
         </button>
       </div>
-      {saveFeedback&&<div style={{marginTop:10,padding:"8px 12px",background:C.accentSoft,border:"1px solid rgba(22,163,74,.3)",borderRadius:7,fontSize:13,color:C.accent}}>{saveFeedback}</div>}
       {testStatus&&<div style={{marginTop:10,padding:"8px 12px",background:"rgba(37,211,102,.07)",border:"1px solid rgba(37,211,102,.3)",borderRadius:7,fontSize:12,color:C.muted,lineHeight:1.6}}>{testStatus}</div>}
     </div>
 
@@ -120,7 +122,7 @@ function Settings({ pigs = [] }){
           </div>
         </div>
       ))}
-      <button onClick={save} style={{...S.btn(C.accent),marginTop:4,width:"100%"}}>💾 Save Preferences</button>
+      <button onClick={save} disabled={saving} style={{...S.btn(C.accent),marginTop:4,width:"100%"}}>{saving?"Saving...":"💾 Save Preferences"}</button>
     </div>
 
     {/* Status */}

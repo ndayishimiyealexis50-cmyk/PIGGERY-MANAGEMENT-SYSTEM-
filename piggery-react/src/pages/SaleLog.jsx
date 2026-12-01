@@ -37,7 +37,6 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
       if (isAdmin) {
         const updated = [...sales, entry];
         await jbinAppend('sales', entry, { throwOnError: true });
-        setSales(updated);
       } else {
         const workerId = String(auth.currentUser?.uid || '').trim();
         if (!workerId) throw new Error('Authenticated worker UID is unavailable');
@@ -53,13 +52,16 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
         };
         await addDoc(collection(db, 'activities'), payload);
       }
-      if (isAdmin && capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${buyer}`, date });
     }, {
       requestKey: `sale:${JSON.stringify({ buyer, weight, priceKg, date })}`,
       onSavingChange: setSaving,
       successText: isAdmin ? 'Saved' : 'Request sent',
     });
     if (!result.ok) return;
+    if (isAdmin) {
+      setSales([...sales, entry]);
+      if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${buyer}`, date });
+    }
     setAddForm({ buyer: '', weight: '', priceKg: '', date: new Date().toISOString().slice(0, 10) });
     setShowForm(false);
   };
@@ -69,15 +71,16 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
     const priceKg = parseFloat(editForm.priceKg);
     const total = weight * priceKg;
     const updated = sales.map(x => x.id === s.id ? { ...x, ...editForm, weight, priceKg, total } : x);
-    const result = await safeSubmit(async () => {
-      await fsSet('sales', updated, { throwOnError: true });
-      setSales(updated);
-      if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${editForm.buyer}`, date: editForm.date });
-    }, {
-      requestKey: `sale-edit:${JSON.stringify({ id: s.id, ...editForm })}`,
-      onSavingChange: setSaving,
-    });
+    const result = await safeSubmit(
+      () => fsSet('sales', updated, { throwOnError: true }),
+      {
+        requestKey: `sale-edit:${JSON.stringify({ id: s.id, ...editForm })}`,
+        onSavingChange: setSaving,
+      },
+    );
     if (!result.ok) return;
+    setSales(updated);
+    if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${editForm.buyer}`, date: editForm.date });
     setEditId(null);
     setEditForm(null);
   };

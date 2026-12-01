@@ -7,6 +7,7 @@ import { C, S } from '../utils/constants'
 import { isWAEnabled, sendWhatsApp } from '../utils/farm'
 import { auth as _auth } from '../lib/firebase'
 import { generateOTP, storeOTP, verifyOTP } from '../utils/otp'
+import { safeSubmit } from '../utils/safeSubmit'
 
 export default function ChangePassword({ user }) {
   const [mode, setMode] = useState('password')
@@ -41,20 +42,18 @@ export default function ChangePassword({ user }) {
     if (form.newPass.length < 6) return setErr('New password must be at least 6 characters.')
     if (form.newPass !== form.confirm) return setErr('New passwords do not match.')
     if (form.newPass === form.current) return setErr('New password must be different from current.')
-    setSaving(true)
-    try {
+    const result = await safeSubmit(async () => {
       const cred = window.firebase.auth.EmailAuthProvider.credential(fbUser.email, form.current)
       await fbUser.reauthenticateWithCredential(cred)
       await fbUser.updatePassword(form.newPass)
-      setOk('✅ Password changed successfully!')
       window._addAuditLog?.('edit', 'Password changed successfully')
-      setForm({ current: '', newPass: '', confirm: '' })
-    } catch (e) {
-      setErr(e.code === 'auth/wrong-password' ? '❌ Current password is incorrect.'
-        : e.code === 'auth/too-many-requests' ? 'Too many attempts. Try again later.'
-        : 'Failed: ' + e.message)
-    }
-    setSaving(false)
+    }, {
+      requestKey: `change-password:${fbUser.uid}`,
+      onSavingChange: setSaving,
+    })
+    if (!result.ok) return
+    setOk('✅ Password changed successfully!')
+    setForm({ current: '', newPass: '', confirm: '' })
   }
 
   // ── Tab 2: OTP via WhatsApp ──
@@ -62,34 +61,41 @@ export default function ChangePassword({ user }) {
     reset()
     if (!waOk) return setErr('WhatsApp (CallMeBot) is not configured. Go to Settings → WhatsApp Notifications to set it up first.')
     if (otpCountdown > 0) return setErr(`Please wait ${otpCountdown}s before requesting a new code.`)
-    setSaving(true)
-    try {
+    const result = await safeSubmit(async () => {
       const code = generateOTP()
       await storeOTP(fbUser.uid, code)
       const msg = `🔐 FarmIQ Password OTP\n\nYour one-time code: *${code}*\n\nThis code expires in 10 minutes.\nDo NOT share it with anyone.`
       const res = await sendWhatsApp(msg)
       if (res.ok === false && res.reason === 'not_configured') {
-        setErr('WhatsApp not configured. Set it up in Settings → WhatsApp Notifications.')
-      } else {
-        setOtpStep(2); setOtpCountdown(60)
-        setOk('📱 OTP sent to your WhatsApp! Enter the 6-digit code below.')
+        throw new Error('WhatsApp not configured. Set it up in Settings → WhatsApp Notifications.')
       }
-    } catch (e) { setErr('Failed to send OTP: ' + e.message) }
-    setSaving(false)
+    }, {
+      requestKey: `password-otp:${fbUser.uid}`,
+      onSavingChange: setSaving,
+      successText: 'Request sent',
+    })
+    if (result.ok) {
+      setOtpStep(2); setOtpCountdown(60)
+      setOk('📱 OTP sent to your WhatsApp! Enter the 6-digit code below.')
+    }
   }
 
   async function verifyOTPAndReset() {
     reset()
     if (otpInput.length !== 6) return setErr('Please enter the full 6-digit OTP code.')
-    setSaving(true)
-    try {
+    const result = await safeSubmit(async () => {
       const result = await verifyOTP(fbUser.uid, otpInput)
-      if (!result.ok) { setErr('❌ ' + result.reason); setSaving(false); return }
+      if (!result.ok) throw new Error(result.reason)
       await _auth.sendPasswordResetEmail(fbUser.email)
+    }, {
+      requestKey: `password-verify:${fbUser.uid}`,
+      onSavingChange: setSaving,
+      successText: 'Request sent',
+    })
+    if (result.ok) {
       setOtpStep(1); setOtpInput('')
       setOk('✅ OTP verified! A secure password reset link has been sent to ' + fbUser.email + '. Click it to set your new password.')
-    } catch (e) { setErr('Verification failed: ' + e.message) }
-    setSaving(false)
+    }
   }
 
   // ── Tab 3: Email recovery ──
@@ -97,16 +103,17 @@ export default function ChangePassword({ user }) {
     reset()
     const email = (recoveryEmail || '').trim()
     if (!email) return setErr('Please enter your email address.')
-    setSaving(true)
-    try {
-      await _auth.sendPasswordResetEmail(email)
+    const result = await safeSubmit(
+      () => _auth.sendPasswordResetEmail(email),
+      {
+        requestKey: `password-recovery:${email}`,
+        onSavingChange: setSaving,
+        successText: 'Request sent',
+      },
+    )
+    if (result.ok) {
       setOk('✅ Password reset link sent to ' + email + '. Check your inbox and spam folder.')
-    } catch (e) {
-      setErr(e.code === 'auth/user-not-found' ? 'No account found with that email.'
-        : e.code === 'auth/invalid-email' ? 'Invalid email address.'
-        : 'Failed: ' + e.message)
     }
-    setSaving(false)
   }
 
   const Spinner = () => (
@@ -169,7 +176,7 @@ export default function ChangePassword({ user }) {
                   {form.confirm && form.confirm !== form.newPass && <div style={{ fontSize: 11, color: C.red, marginTop: 3 }}>Passwords don't match</div>}
                 </div>
                 <button onClick={savePassword} disabled={saving} style={{ ...S.btn(), width: '100%', padding: 12, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-                  {saving ? <><Spinner />Saving…</> : '🔒 Change Password'}
+                  {saving ? <><Spinner />Saving...</> : '🔒 Change Password'}
                 </button>
                 <div style={{ textAlign: 'center', marginTop: 12 }}>
                   <button onClick={() => switchMode('recovery')} style={{ background: 'none', border: 'none', color: C.accent, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>Forgot current password? Use Recovery →</button>
@@ -212,7 +219,7 @@ export default function ChangePassword({ user }) {
                 </div>
                 <button onClick={sendOTP} disabled={saving || !waOk || otpCountdown > 0}
                   style={{ ...S.btn(waOk ? '#6366f1' : '#94a3b8'), width: '100%', padding: 12, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-                  {saving ? <><Spinner />Sending…</> : otpCountdown > 0 ? `⏳ Resend in ${otpCountdown}s` : '📱 Send OTP via WhatsApp'}
+                  {saving ? <><Spinner />Saving...</> : otpCountdown > 0 ? `⏳ Resend in ${otpCountdown}s` : '📱 Send OTP via WhatsApp'}
                 </button>
               </div>
             )}
@@ -241,7 +248,7 @@ export default function ChangePassword({ user }) {
                   <button onClick={() => { setOtpStep(1); setOtpInput(''); reset() }} style={{ ...S.btn(C.elevated), color: C.muted, border: '1px solid ' + C.border, padding: '10px 14px', fontSize: 13 }}>← Back</button>
                   <button onClick={verifyOTPAndReset} disabled={saving || otpInput.length < 6}
                     style={{ ...S.btn(), flex: 1, padding: 10, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    {saving ? <><Spinner />Verifying…</> : '✅ Verify & Send Reset Email'}
+                    {saving ? <><Spinner />Saving...</> : '✅ Verify & Send Reset Email'}
                   </button>
                 </div>
                 <div style={{ textAlign: 'center', marginTop: 10 }}>
@@ -268,7 +275,7 @@ export default function ChangePassword({ user }) {
               <input type="email" value={recoveryEmail} onChange={e => setRecoveryEmail(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendRecovery()} placeholder="you@example.com" style={S.inp} autoCapitalize="none" />
             </div>
             <button onClick={sendRecovery} disabled={saving} style={{ ...S.btn('#2563eb'), width: '100%', padding: 12, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-              {saving ? <><Spinner />Sending…</> : '📧 Send Password Reset Email'}
+              {saving ? <><Spinner />Saving...</> : '📧 Send Password Reset Email'}
             </button>
             <div style={{ marginTop: 14, padding: '10px 14px', background: 'rgba(59,130,246,.05)', border: '1px solid rgba(59,130,246,.15)', borderRadius: 9, fontSize: 12, color: '#3b82f6', lineHeight: 1.7 }}>
               💡 <strong>Tips:</strong> Check your spam/junk folder. The link expires in 1 hour. Click it on the same device/browser for best results.

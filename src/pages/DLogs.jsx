@@ -1,12 +1,64 @@
 import { fsSet, jbinAppend } from '../lib/firestore';
-import React from 'react';
+import React, { useState } from 'react';
 import { C, S } from '../utils/constants';
-import { isAdminUser } from '../utils/helpers';
+import { isAdminUser, uid } from '../utils/helpers';
+import { safeSubmit, showMessage } from '../utils/safeSubmit';
 import AIPrediction from './AIPrediction';
 import PDFBtn from './PDFBtn';
 
 export default function DLogs({ logs, setLogs, pigs, feeds, sales, expenses, incomes, allData, user }) {
   const isAdmin = isAdminUser(user);
+  const [form, setForm] = useState(() => ({
+    date: new Date().toISOString().slice(0, 10),
+    checked: String(pigs.filter(p => p.status === 'active').length),
+    sick: '0',
+    deaths: '0',
+    births: '0',
+    water: false,
+    cleaned: false,
+    notes: '',
+  }));
+  const [saving, setSaving] = useState(false);
+
+  async function submitLog(event) {
+    event.preventDefault();
+    if (!form.date || ['checked', 'sick', 'deaths', 'births'].some(key => !Number.isFinite(Number(form[key])) || Number(form[key]) < 0)) {
+      showMessage('Enter a valid date and non-negative pig counts.', 'error');
+      return;
+    }
+    const record = {
+      ...form,
+      id: uid(),
+      checked: Number(form.checked) || 0,
+      sick: Number(form.sick) || 0,
+      deaths: Number(form.deaths) || 0,
+      births: Number(form.births) || 0,
+      worker: user?.name || user?.email || 'Farm worker',
+      workerId: user?.uid || user?.id || '',
+      approved: isAdmin,
+    };
+    const updated = [...logs, record];
+    const result = await safeSubmit(
+      () => fsSet('logs', updated, { throwOnError: true }),
+      {
+        requestKey: `daily-log:${JSON.stringify({ ...form, workerId: record.workerId })}`,
+        onSavingChange: setSaving,
+        successText: isAdmin ? 'Saved' : 'Request sent',
+      },
+    );
+    if (!result.ok) return;
+    setLogs(updated);
+    setForm({
+      date: new Date().toISOString().slice(0, 10),
+      checked: String(pigs.filter(p => p.status === 'active').length),
+      sick: '0',
+      deaths: '0',
+      births: '0',
+      water: false,
+      cleaned: false,
+      notes: '',
+    });
+  }
 
   return (
     <div>
@@ -17,6 +69,48 @@ export default function DLogs({ logs, setLogs, pigs, feeds, sales, expenses, inc
         </div>
         <PDFBtn label="Health PDF" type="health" getData={() => allData} icon="📋" color="#374151" />
       </div>
+
+      <form onSubmit={submitLog} style={{ ...S.card, marginBottom: 14 }}>
+        <div style={{ fontWeight: 700, marginBottom: 10 }}>Submit Daily Report</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
+          {[
+            ['date', 'Date', 'date'],
+            ['checked', 'Pigs checked', 'number'],
+            ['sick', 'Sick pigs', 'number'],
+            ['deaths', 'Deaths', 'number'],
+            ['births', 'Births', 'number'],
+          ].map(([key, label, type]) => (
+            <label key={key} style={{ ...S.lbl, minWidth: 0 }}>
+              {label}
+              <input
+                type={type}
+                min={type === 'number' ? 0 : undefined}
+                value={form[key]}
+                onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))}
+                style={{ ...S.inp, marginTop: 4 }}
+                required
+              />
+            </label>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, margin: '10px 0' }}>
+          {[['water', 'Water checked'], ['cleaned', 'Pens cleaned']].map(([key, label]) => (
+            <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: C.text }}>
+              <input type="checkbox" checked={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.checked }))} />
+              {label}
+            </label>
+          ))}
+        </div>
+        <textarea
+          value={form.notes}
+          onChange={event => setForm(current => ({ ...current, notes: event.target.value }))}
+          placeholder="Notes (optional)"
+          style={{ ...S.inp, minHeight: 72, resize: 'vertical', marginBottom: 9 }}
+        />
+        <button type="submit" disabled={saving} style={{ ...S.btn(C.accent), width: '100%' }}>
+          {saving ? 'Saving...' : 'Submit Daily Report'}
+        </button>
+      </form>
 
       {logs.length === 0 && <div style={{ ...S.card, color: C.faint, fontSize: 13 }}>No logs yet.</div>}
 

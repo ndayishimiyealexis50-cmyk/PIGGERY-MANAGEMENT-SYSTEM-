@@ -4,6 +4,7 @@ import { db } from '../lib/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { uid, toDay, fmtRWF, capitalTx } from "../utils/helpers";
 import { getMarketPrice } from "../utils/market";
+import { safeSubmit } from "../utils/safeSubmit";
 
 // ── Constants ──
 const STAGE_CODE = { Piglet:"P", Weaner:"W", Grower:"G", Finisher:"F", Gilt:"GL", Sow:"S", Boar:"B" };
@@ -207,6 +208,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
   const [editPigId, setEditPigId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [longPressedPig, setLongPressedPig] = useState(null);
+  const [savingPig, setSavingPig] = useState(false);
 
   useEffect(() => {
     const handleRibbonAction = event => {
@@ -228,31 +230,41 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
     setBatchRows(rows);
   }
 
-  function addSingle() {
+  async function addSingle() {
     if (!form.tag.trim()) { alert("Tag is required"); return; }
     const price = parseFloat(form.purchasePrice) || 0;
     const newPig = { ...form, id:uid(), weight:parseFloat(form.weight)||0, length:parseFloat(form.length)||null, status:"active", measurements:[] };
-    setPigs(p => {
-      const updated = [...p, newPig];
-      savePigs(updated);
-      return updated;
-    });
+    const updated = [...pigs, newPig];
+    const result = await safeSubmit(
+      () => updateDoc(farmRef, { pigs: updated }),
+      {
+        requestKey: `pig-add:${newPig.id}`,
+        onSavingChange: setSavingPig,
+      },
+    );
+    if (!result.ok) return;
+    setPigs(updated);
     if (setCapital && price > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:price, description:`Pig ${form.tag} (${form.stage}, ${form.weight||0}kg) from ${form.source||"unknown source"}`, date:form.arrivalDate||toDay() });
     }
     setForm(makeBlankForm()); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
   }
 
-  function addBatch() {
+  async function addBatch() {
     const valid = batchRows.filter(r => r.tag.trim());
     if (!valid.length) { alert("Fill in at least one tag"); return; }
     const totalPrice = valid.reduce((s, r) => s + (parseFloat(r.purchasePrice)||0), 0);
     const newPigs = valid.map(r => ({ ...r, weight:parseFloat(r.weight)||0, length:parseFloat(r.length)||null, status:"active", measurements:[] }));
-    setPigs(p => {
-      const updated = [...p, ...newPigs];
-      savePigs(updated);
-      return updated;
-    });
+    const updated = [...pigs, ...newPigs];
+    const result = await safeSubmit(
+      () => updateDoc(farmRef, { pigs: updated }),
+      {
+        requestKey: `pig-batch:${JSON.stringify(valid.map(pig => pig.tag))}`,
+        onSavingChange: setSavingPig,
+      },
+    );
+    if (!result.ok) return;
+    setPigs(updated);
     if (setCapital && totalPrice > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:totalPrice, description:`Batch registration: ${valid.length} pigs (${valid[0].batchName||"no batch name"})`, date:valid[0].arrivalDate||toDay() });
     }
@@ -363,7 +375,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
             </div>
           </div>
           <div style={{ display:"flex", gap:8 }}>
-            <button style={{ ...S.btn(), flex:1, padding:11 }} onClick={addSingle}>✅ Register Pig</button>
+            <button disabled={savingPig} style={{ ...S.btn(), flex:1, padding:11 }} onClick={addSingle}>{savingPig ? "Saving..." : "✅ Register Pig"}</button>
             <button style={S.btn("#374151")} onClick={() => setMode(null)}>Cancel</button>
           </div>
         </div>
@@ -412,7 +424,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
             </div>
           )}
           <div style={{ display:"flex", gap:8 }}>
-            <button style={{ ...S.btn("#1d4ed8"), flex:1, padding:11 }} onClick={addBatch} disabled={!batchRows.length}>✅ Register {batchRows.filter(r => r.tag.trim()).length} Pig(s)</button>
+            <button style={{ ...S.btn("#1d4ed8"), flex:1, padding:11 }} onClick={addBatch} disabled={!batchRows.length || savingPig}>{savingPig ? "Saving..." : `✅ Register ${batchRows.filter(r => r.tag.trim()).length} Pig(s)`}</button>
             <button style={S.btn("#374151")} onClick={() => setMode(null)}>Cancel</button>
           </div>
         </div>

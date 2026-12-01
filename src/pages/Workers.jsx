@@ -3,6 +3,7 @@ import { C, S } from '../utils/constants';
 import React, { useState, useEffect } from "react";
 import { fsSet } from "../lib/firestore";
 import { updateUserProfile } from "../lib/authHelpers";
+import { safeSubmit } from "../utils/safeSubmit";
 
 // Farm role definitions — same list as original index.html (FARM_ROLES)
 const FARM_ROLES = [
@@ -55,19 +56,20 @@ export default function Workers({ users, setUsers, tasks = [] }) {
     const finalRole = roleChoice === "other" ? customRole.trim() : roleChoice;
     if (!finalRole) { alert("Please choose a role."); return; }
     const shouldApprove = roleModal._autoApprove;
-    setRoleSaving(true);
-    try {
+    const result = await safeSubmit(async () => {
       const updateData = { jobTitle: finalRole };
       if (shouldApprove) updateData.approved = true;
-      await fsSet("users", users.map(u => (u.uid||u.id)===roleModal.uid ? {...u,...updateData} : u));
-await updateUserProfile(roleModal.uid, updateData);
-      
-      setUsers(prev => prev.map(u => (u.uid || u.id) === roleModal.uid ? { ...u, jobTitle: finalRole, ...(shouldApprove ? { approved: true } : {}) } : u));
-      const rw = users.find(u => (u.uid || u.id) === roleModal.uid);
-      window._addAuditLog?.("edit", `Worker ${rw ? rw.name : roleModal.uid} role set to ${finalRole}${shouldApprove ? " and approved" : ""}`);
-      setRoleModal(null);
-    } catch (e) { console.error("role save error", e); alert("Failed to save. Try again."); }
-    setRoleSaving(false);
+      await fsSet("users", users.map(u => (u.uid||u.id)===roleModal.uid ? {...u,...updateData} : u), { throwOnError: true });
+      await updateUserProfile(roleModal.uid, updateData);
+    }, {
+      requestKey: `worker-role:${roleModal.uid}:${finalRole}:${shouldApprove}`,
+      onSavingChange: setRoleSaving,
+    });
+    if (!result.ok) return;
+    setUsers(prev => prev.map(u => (u.uid || u.id) === roleModal.uid ? { ...u, jobTitle: finalRole, ...(shouldApprove ? { approved: true } : {}) } : u));
+    const rw = users.find(u => (u.uid || u.id) === roleModal.uid);
+    window._addAuditLog?.("edit", `Worker ${rw ? rw.name : roleModal.uid} role set to ${finalRole}${shouldApprove ? " and approved" : ""}`);
+    setRoleModal(null);
   }
 
   async function restoreWorker(uid) {
@@ -152,7 +154,7 @@ await updateUserProfile(roleModal.uid, updateData);
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
               <button onClick={() => setRoleModal(null)} style={{ flex: 1, padding: "10px", borderRadius: 9, border: "1px solid rgba(255,255,255,.12)", background: "transparent", color: C.faint, fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
               <button onClick={saveRole} disabled={roleSaving} style={{ flex: 2, padding: "10px", borderRadius: 9, border: "none", background: C.accent, color: "var(--primary-text)", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-                {roleSaving ? "Saving…" : roleModal._autoApprove ? "✓ Assign Role & Approve" : "✓ Save Role"}
+                {roleSaving ? "Saving..." : roleModal._autoApprove ? "✓ Assign Role & Approve" : "✓ Save Role"}
               </button>
             </div>
           </div>

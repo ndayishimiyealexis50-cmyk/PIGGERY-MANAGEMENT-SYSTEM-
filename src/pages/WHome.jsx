@@ -3,7 +3,7 @@ import { uid } from '../utils/helpers';
 import { fsSet } from '../lib/firestore';
 import { safeSubmit } from '../utils/safeSubmit';
 
-export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout, advances }) {
+export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout, advances, setAdvances }) {
   const [showForm, setShowForm] = useState(false);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -24,13 +24,14 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
       status: 'pending',
       requestedAt: new Date().toISOString(),
     };
-    const updated = [...(advances || []), rec];
+    const updated = [rec, ...(advances || [])];
     const result = await safeSubmit(() => fsSet('advances', updated, { throwOnError: true }), {
-      requestKey: `salary-advance:${JSON.stringify(rec)}`,
+      requestKey: `salary-advance:${JSON.stringify({ workerId: rec.workerId, amount: rec.amount, reason: rec.reason })}`,
       onSavingChange: setSaving,
       successText: 'Request sent',
     });
     if (!result.ok) return;
+    setAdvances?.(updated);
     setAmount(''); setReason(''); setShowForm(false);
   }
 
@@ -70,7 +71,7 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
             style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ddd', marginBottom: 8, boxSizing: 'border-box' }} />
           <button onClick={submitAdvance} disabled={saving}
             style={{ ...btn, background: '#0f3d1e', color: '#fff', width: '100%' }}>
-            {saving ? 'Submitting...' : '✅ Submit Request'}
+            {saving ? 'Saving...' : '✅ Submit Request'}
           </button>
         </div>
       )}

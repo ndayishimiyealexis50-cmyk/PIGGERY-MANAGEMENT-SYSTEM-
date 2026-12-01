@@ -15,6 +15,7 @@ import { C, S } from '../styles/theme';
 import { uid, toDay, fmtNum, addDays, daysDiff } from '../lib/utils';
 import { fsSet, jbinAppend } from '../lib/firestore';
 import { capitalTx } from '../utils/capitalUtils';
+import { safeSubmit } from '../utils/safeSubmit';
 
 const isAdminUser = (u) => u?.role === 'admin' || u?.isAdmin === true;
 
@@ -31,6 +32,7 @@ export default function VaccinationTracker({
     nextDue: '', notes: '', givenBy: user.name, cost: '',
   });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   async function save() {
     if (!form.pigId || !form.date) return;
@@ -38,12 +40,16 @@ export default function VaccinationTracker({
     const cost    = parseFloat(form.cost) || 0;
     const newVac  = { ...form, id: uid(), nextDue, createdAt: toDay() };
 
-    setVaccinations(p => {
-      const updated = [...p, newVac];
-      fsSet('vaccinations', updated);
-      return updated;
-    });
-
+    const updated = [newVac, ...vaccinations];
+    const result = await safeSubmit(
+      () => jbinAppend('vaccinations', newVac, { throwOnError: true }),
+      {
+        requestKey: `vaccination:${JSON.stringify(form)}`,
+        onSavingChange: setSaving,
+      },
+    );
+    if (!result.ok) return;
+    setVaccinations(updated);
     if (setCapital && cost > 0) {
       const pig = pigs.find(p => p.id === form.pigId);
       capitalTx(capital, setCapital, {
@@ -52,16 +58,10 @@ export default function VaccinationTracker({
         date: form.date,
       });
     }
-
-    try {
-      await jbinAppend('vaccinations', newVac);
-      window._addAuditLog?.('add', `Vaccination: ${newVac.vaccine} given to pig ${(pigs || []).find(p => p.id === newVac.pigId)?.tag || newVac.pigId} by ${newVac.givenBy}`);
-      setSaved(true);
-      setTimeout(() => {
-        setSaved(false);
-        setForm({ pigId: '', vaccine: 'CSF Vaccine', date: toDay(), nextDue: '', notes: '', givenBy: user.name, cost: '' });
-      }, 2000);
-    } catch (e) { alert('❌ Failed to save.'); }
+    window._addAuditLog?.('add', `Vaccination: ${newVac.vaccine} given to pig ${(pigs || []).find(p => p.id === newVac.pigId)?.tag || newVac.pigId} by ${newVac.givenBy}`);
+    setSaved(true);
+    setForm({ pigId: '', vaccine: 'CSF Vaccine', date: toDay(), nextDue: '', notes: '', givenBy: user.name, cost: '' });
+    setTimeout(() => setSaved(false), 2000);
   }
 
   const due     = vaccinations.filter(v => { const d = daysDiff(v.nextDue); return d >= 0 && d <= 14; });
@@ -138,7 +138,7 @@ export default function VaccinationTracker({
             <input placeholder="Any observations..." value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} style={S.inp} />
           </div>
         </div>
-        <button onClick={save} style={{ ...S.btn(C.accent), width: '100%', padding: 11, fontSize: 14 }}>💉 Save Vaccination →</button>
+        <button onClick={save} disabled={saving} style={{ ...S.btn(C.accent), width: '100%', padding: 11, fontSize: 14 }}>{saving ? 'Saving...' : '💉 Save Vaccination →'}</button>
       </div>
 
       {/* History */}

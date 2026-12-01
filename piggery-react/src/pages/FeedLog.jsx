@@ -1,7 +1,8 @@
 import { fsSet, jbinAppend } from '../lib/firestore';
 import React, { useState } from 'react';
 import { C, S } from '../utils/constants';
-import { fmtRWF, fmtNum, isAdminUser, capitalTx } from '../utils/helpers';
+import { fmtRWF, fmtNum, isAdminUser, capitalTx, uid } from '../utils/helpers';
+import { safeSubmit, showMessage } from '../utils/safeSubmit';
 import AIPrediction from './AIPrediction';
 import PDFBtn from './PDFBtn';
 
@@ -11,7 +12,75 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
   const [filterType, setFilterType] = useState('');
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(null);
+  const [form, setForm] = useState(() => ({
+    feedType: '',
+    kg: '',
+    cost: '',
+    date: new Date().toISOString().slice(0, 10),
+    pigId: '',
+    notes: '',
+  }));
+  const [saving, setSaving] = useState(false);
   const isAdmin = isAdminUser(user);
+
+  async function submitFeed(event) {
+    event.preventDefault();
+    const kg = Number(form.kg);
+    const cost = Number(form.cost);
+    if (!form.feedType.trim() || !Number.isFinite(kg) || kg <= 0 || !Number.isFinite(cost) || cost < 0 || !form.date) {
+      showMessage('Enter a feed type, positive amount, valid cost, and date.', 'error');
+      return;
+    }
+    const record = {
+      ...form,
+      id: uid(),
+      feedType: form.feedType.trim(),
+      kg,
+      cost,
+      worker: user?.name || user?.email || 'Farm worker',
+      workerId: user?.uid || user?.id || '',
+      approved: isAdmin,
+    };
+    const updated = [...feeds, record];
+    const result = await safeSubmit(
+      () => fsSet('feeds', updated, { throwOnError: true }),
+      {
+        requestKey: `feed-entry:${JSON.stringify({ ...form, workerId: record.workerId })}`,
+        onSavingChange: setSaving,
+        successText: isAdmin ? 'Saved' : 'Request sent',
+      },
+    );
+    if (!result.ok) return;
+    setFeeds(updated);
+    setForm({
+      feedType: '',
+      kg: '',
+      cost: '',
+      date: new Date().toISOString().slice(0, 10),
+      pigId: '',
+      notes: '',
+    });
+  }
+
+  async function saveFeedEdit(feed) {
+    const updated = feeds.map(item => item.id === feed.id ? {
+      ...item,
+      ...editForm,
+      kg: Number(editForm.kg) || item.kg,
+      cost: Number(editForm.cost) || item.cost,
+    } : item);
+    const result = await safeSubmit(
+      () => fsSet('feeds', updated, { throwOnError: true }),
+      {
+        requestKey: `feed-edit:${feed.id}:${JSON.stringify(editForm)}`,
+        onSavingChange: setSaving,
+      },
+    );
+    if (!result.ok) return;
+    setFeeds(updated);
+    setEditId(null);
+    setEditForm(null);
+  }
 
   // ── Core Calculations ──
   const totalKg = feeds.reduce((s, f) => s + (parseFloat(f.kg) || 0), 0);
@@ -74,6 +143,42 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
         </div>
         <PDFBtn label="Health PDF" type="health" getData={() => allData} icon="🌾" color="#374151" />
       </div>
+
+      <form onSubmit={submitFeed} style={{ ...S.card, marginBottom: 14 }}>
+        <div style={{ fontWeight: 700, marginBottom: 10 }}>Add Feeding Record</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
+          <label style={{ ...S.lbl, minWidth: 0 }}>
+            Feed type
+            <input value={form.feedType} onChange={event => setForm(current => ({ ...current, feedType: event.target.value }))} style={{ ...S.inp, marginTop: 4 }} required />
+          </label>
+          <label style={{ ...S.lbl, minWidth: 0 }}>
+            Amount (kg)
+            <input type="number" min="0.01" step="any" value={form.kg} onChange={event => setForm(current => ({ ...current, kg: event.target.value }))} style={{ ...S.inp, marginTop: 4 }} required />
+          </label>
+          <label style={{ ...S.lbl, minWidth: 0 }}>
+            Cost (RWF)
+            <input type="number" min="0" step="any" value={form.cost} onChange={event => setForm(current => ({ ...current, cost: event.target.value }))} style={{ ...S.inp, marginTop: 4 }} required />
+          </label>
+          <label style={{ ...S.lbl, minWidth: 0 }}>
+            Date
+            <input type="date" value={form.date} onChange={event => setForm(current => ({ ...current, date: event.target.value }))} style={{ ...S.inp, marginTop: 4 }} required />
+          </label>
+          <label style={{ ...S.lbl, minWidth: 0 }}>
+            Pig (optional)
+            <select value={form.pigId} onChange={event => setForm(current => ({ ...current, pigId: event.target.value }))} style={{ ...S.inp, marginTop: 4 }}>
+              <option value="">All pigs</option>
+              {active.map(pig => <option key={pig.id} value={pig.id}>{pig.tag}</option>)}
+            </select>
+          </label>
+          <label style={{ ...S.lbl, minWidth: 0 }}>
+            Notes (optional)
+            <input value={form.notes} onChange={event => setForm(current => ({ ...current, notes: event.target.value }))} style={{ ...S.inp, marginTop: 4 }} />
+          </label>
+        </div>
+        <button type="submit" disabled={saving} style={{ ...S.btn(C.accent), width: '100%', marginTop: 10 }}>
+          {saving ? 'Saving...' : 'Save Feeding Record'}
+        </button>
+      </form>
 
       {/* Summary Stats */}
       <div style={S.g4}>
@@ -166,7 +271,7 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
                       <div><label style={S.lbl}>Date</label><input type="date" value={editForm.date} onChange={e => setEditForm({ ...editForm, date: e.target.value })} style={S.inp} /></div>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button onClick={() => { setFeeds(p => { const updated = p.map(x => x.id === f.id ? { ...x, ...editForm, kg: parseFloat(editForm.kg) || x.kg, cost: parseFloat(editForm.cost) || x.cost } : x); jbinAppend('feeds', updated); return updated; }); setEditId(null); setEditForm(null); }} style={{ ...S.btn(C.accent), flex: 1, padding: '7px', fontSize: 12 }}>✓ Save</button>
+                      <button onClick={() => saveFeedEdit(f)} disabled={saving} style={{ ...S.btn(C.accent), flex: 1, padding: '7px', fontSize: 12 }}>{saving ? 'Saving...' : '✓ Save'}</button>
                       <button onClick={() => { setEditId(null); setEditForm(null); }} style={{ ...S.btn('#374151'), flex: 1, padding: '7px', fontSize: 12 }}>Cancel</button>
                     </div>
                   </div>

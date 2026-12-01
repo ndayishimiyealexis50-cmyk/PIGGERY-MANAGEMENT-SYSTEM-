@@ -26,15 +26,16 @@ export default function BuyEntry({ stock, setStock, capital, setCapital, setPage
       updated = [...(stock || []), { id: uid(), name: form.name, category: form.category, quantity: qty, unit: form.unit, costPerUnit: cpu, minLevel: 0, notes: form.notes, lastUpdated: toDay() }];
     }
     const cat = form.category === 'Medicine' ? 'Medicine' : form.category === 'Vaccine' ? 'Veterinary' : form.category === 'Feed' ? 'Feed Purchase' : 'Equipment';
-    const result = await safeSubmit(async () => {
-      await fsSet('stock', updated, { throwOnError: true });
-      setStock(updated);
-      if (capital && setCapital) capitalTx(capital, setCapital, { type: 'expense', category: cat, amount: totalCost, description: `Purchased ${qty}${form.unit} of ${form.name}`, date: toDay() });
-    }, {
+    const result = await safeSubmit(
+      () => fsSet('stock', updated, { throwOnError: true }),
+      {
       requestKey: `buy-entry:${JSON.stringify(form)}`,
       onSavingChange: setSaving,
-    });
+      },
+    );
     if (!result.ok) return;
+    setStock(updated);
+    if (capital && setCapital) capitalTx(capital, setCapital, { type: 'expense', category: cat, amount: totalCost, description: `Purchased ${qty}${form.unit} of ${form.name}`, date: toDay() });
     setForm({ name: '', category: 'Feed', quantity: '', unit: 'kg', costPerUnit: '', notes: '' });
   }
 

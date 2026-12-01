@@ -3,6 +3,8 @@ import { C, S } from "../utils/constants";
 import { uid, toDay, fmtRWF } from "../utils/helpers";
 import { calcCapitalBalance } from "../utils/capitalUtils";
 import KPI from "./KPI";
+import { setOnlineFarmData } from "../lib/firestore";
+import { safeSubmit } from "../utils/safeSubmit";
 
 export default function CapitalManager({ capital, setCapital, feeds, sales, expenses, incomes, pigs, user }) {
   const isAdmin = user?.role?.toLowerCase() === "admin";
@@ -13,6 +15,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
   const [newInitial, setNewInitial] = useState(String(capital.initial || ""));
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   const txs = capital.transactions || [];
   const balance = calcCapitalBalance(capital, feeds, sales, expenses, incomes);
@@ -22,10 +25,19 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
   const INCOME_CATS = ["Pig Sale", "Piglet Sale", "Manure Sale", "Investment", "Loan", "Gift", "Other Income"];
   const EXPENSE_CATS = ["Feed Purchase", "Pig Purchase", "Veterinary", "Medicine", "Equipment", "Labour", "Transport", "Utilities", "Maintenance", "Pig Death Loss", "Salary", "Salary Advance", "Other"];
 
-  function addTx() {
+  async function addTx() {
     if (!form.amount || parseFloat(form.amount) <= 0) return;
     const tx = { id: uid(), type: form.type, category: form.category, amount: parseFloat(form.amount), description: form.description, date: form.date, createdAt: new Date().toISOString(), manual: true };
-    setCapital(prev => ({ ...prev, transactions: [...(prev.transactions || []), tx] }));
+    const updated = { ...capital, transactions: [...(capital.transactions || []), tx] };
+    const result = await safeSubmit(
+      () => setOnlineFarmData({ capital: updated }, { throwOnError: true }),
+      {
+      requestKey: `capital-transaction:${JSON.stringify(form)}`,
+      onSavingChange: setSaving,
+      },
+    );
+    if (!result.ok) return;
+    setCapital(updated);
     setSaved(true);
     setForm({ type: "income", category: "Other Income", amount: "", description: "", date: toDay() });
     setTimeout(() => setSaved(false), 2000);
@@ -35,8 +47,20 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
     setCapital(prev => ({ ...prev, transactions: (prev.transactions || []).filter(t => t.id !== id) }));
   }
 
-  function saveEdit(id) {
-    setCapital(prev => ({ ...prev, transactions: (prev.transactions || []).map(t => t.id === id ? { ...t, ...editForm, amount: parseFloat(editForm.amount) || t.amount } : t) }));
+  async function saveEdit(id) {
+    const updated = {
+      ...capital,
+      transactions: (capital.transactions || []).map(t => t.id === id ? { ...t, ...editForm, amount: parseFloat(editForm.amount) || t.amount } : t),
+    };
+    const result = await safeSubmit(
+      () => setOnlineFarmData({ capital: updated }, { throwOnError: true }),
+      {
+      requestKey: `capital-edit:${JSON.stringify({ id, ...editForm })}`,
+      onSavingChange: setSaving,
+      },
+    );
+    if (!result.ok) return;
+    setCapital(updated);
     setEditId(null); setEditForm(null);
   }
 
@@ -44,14 +68,37 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
   const [capSaved, setCapSaved] = useState(false);
   const CAP_SOURCES = ["Owner Investment", "Bank Loan", "External Investor", "Grant/Subsidy", "Personal Savings", "Other"];
 
-  function addCapital() {
+  async function addCapital() {
     if (!capForm.amount || parseFloat(capForm.amount) <= 0) return;
     const amt = parseFloat(capForm.amount);
     const tx = { id: uid(), type: "income", category: "Capital Injection", amount: amt, description: (capForm.description || capForm.source) + " — added by admin", date: capForm.date, source: capForm.source, createdAt: new Date().toISOString(), manual: true };
-    setCapital(prev => ({ ...prev, initial: (prev.initial || 0) + amt, transactions: [...(prev.transactions || []), tx] }));
+    const updated = { ...capital, initial: (capital.initial || 0) + amt, transactions: [...(capital.transactions || []), tx] };
+    const result = await safeSubmit(
+      () => setOnlineFarmData({ capital: updated }, { throwOnError: true }),
+      {
+      requestKey: `capital-injection:${JSON.stringify(capForm)}`,
+      onSavingChange: setSaving,
+      },
+    );
+    if (!result.ok) return;
+    setCapital(updated);
     setCapSaved(true);
     setCapForm({ amount: "", description: "", date: toDay(), source: "Owner Investment" });
     setTimeout(() => setCapSaved(false), 2500);
+  }
+
+  async function saveInitial() {
+    const updated = { ...capital, initial: parseFloat(newInitial) || 0 };
+    const result = await safeSubmit(
+      () => setOnlineFarmData({ capital: updated }, { throwOnError: true }),
+      {
+      requestKey: `set-capital:${updated.initial}`,
+      onSavingChange: setSaving,
+      },
+    );
+    if (!result.ok) return;
+    setCapital(updated);
+    setEditInitial(false);
   }
 
   const tabs = [{ id: "overview", l: "📊 Overview" }, { id: "inject", l: "💵 Add Capital" }, { id: "add", l: "➕ Transaction" }, { id: "history", l: "📋 History" }];
@@ -81,7 +128,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
           <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 10 }}>Set Initial Capital (before any transactions)</div>
           <div style={{ display: "flex", gap: 9 }}>
             <input type="number" value={newInitial} onChange={e => setNewInitial(e.target.value)} placeholder="e.g. 1000000" style={{ ...S.inp, flex: 1 }} />
-            <button onClick={() => { setCapital(prev => ({ ...prev, initial: parseFloat(newInitial) || 0 })); setEditInitial(false); }} style={{ ...S.btn(C.accent), padding: "9px 16px" }}>Save</button>
+            <button onClick={saveInitial} disabled={saving} style={{ ...S.btn(C.accent), padding: "9px 16px" }}>{saving ? "Saving..." : "Save"}</button>
             <button onClick={() => setEditInitial(false)} style={{ ...S.btn("#374151"), padding: "9px 16px" }}>Cancel</button>
           </div>
         </div>
@@ -186,7 +233,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
             )}
             <button onClick={addCapital} disabled={!capForm.amount || parseFloat(capForm.amount) <= 0}
               style={{ background: "var(--primary)", color: "var(--primary-text)", border: "none", borderRadius: 10, padding: "13px", width: "100%", fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", opacity: (!capForm.amount || parseFloat(capForm.amount) <= 0) ? 0.5 : 1 }}>
-              💵 Add Capital to Farm →
+              {saving ? "Saving..." : "💵 Add Capital to Farm →"}
             </button>
           </div>
         </div>
@@ -229,7 +276,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
               </div>
             )}
             <button onClick={addTx} disabled={!form.amount || parseFloat(form.amount) <= 0} style={{ ...S.btn(form.type === "income" ? C.accent : C.red), width: "100%", padding: 12, fontSize: 14, opacity: !form.amount ? 0.5 : 1 }}>
-              {form.type === "income" ? "📥 Record Income →" : "📤 Record Expense →"}
+              {saving ? "Saving..." : form.type === "income" ? "📥 Record Income →" : "📤 Record Expense →"}
             </button>
           </div>
         </div>
@@ -264,7 +311,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
                       <div style={{ gridColumn: "1/-1" }}><label style={S.lbl}>Description</label><input value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} style={S.inp} /></div>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <button onClick={() => saveEdit(tx.id)} style={{ ...S.btn(C.accent), flex: 1, padding: "8px", fontSize: 12 }}>✓ Save</button>
+                      <button onClick={() => saveEdit(tx.id)} disabled={saving} style={{ ...S.btn(C.accent), flex: 1, padding: "8px", fontSize: 12 }}>{saving ? "Saving..." : "✓ Save"}</button>
                       <button onClick={() => { setEditId(null); setEditForm(null); }} style={{ ...S.btn("#374151"), flex: 1, padding: "8px", fontSize: 12 }}>Cancel</button>
                     </div>
                   </div>

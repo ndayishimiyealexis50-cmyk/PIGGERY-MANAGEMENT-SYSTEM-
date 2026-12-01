@@ -4,6 +4,7 @@ import { fsSet } from '../lib/firestore';
 import { uid, toDay, fmtRWF } from "../lib/utils.js";
 import { db } from "../lib/firebase.js";
 import { capitalTx } from "../utils/capitalUtils.js";
+import { safeSubmit } from "../utils/safeSubmit";
 
 const SALARY_METHODS  = ["Mobile Money (MoMo)", "Cash", "Bank Transfer", "Cheque"];
 const SALARY_PERIODS  = ["Monthly", "Bi-Weekly", "Weekly"];
@@ -59,18 +60,23 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     if (!configForm.workerId || !configForm.grossSalary || parseFloat(configForm.grossSalary) <= 0) {
       showToast("Select a worker and enter their monthly gross salary.", "error"); return;
     }
-    setConfigSaving(true);
     const worker   = workers.find(w => w.uid === configForm.workerId || w.id === configForm.workerId);
     const existing = (salaryConfigs || []).find(c => c.workerId === configForm.workerId);
     const updated  = existing
       ? (salaryConfigs || []).map(c => c.workerId === configForm.workerId ? { ...c, grossSalary: parseFloat(configForm.grossSalary), notes: configForm.notes, updatedAt: new Date().toISOString(), updatedBy: user.name } : c)
       : [...(salaryConfigs || []), { id: uid(), workerId: configForm.workerId, workerName: worker?.name || "", grossSalary: parseFloat(configForm.grossSalary), notes: configForm.notes, createdAt: new Date().toISOString(), createdBy: user.name, updatedAt: new Date().toISOString(), updatedBy: user.name }];
+    const result = await safeSubmit(
+      () => fsSet("salaryConfigs", updated, { throwOnError: true }),
+      {
+        requestKey: `salary-config:${configForm.workerId}:${configForm.grossSalary}`,
+        onSavingChange: setConfigSaving,
+      },
+    );
+    if (!result.ok) return;
     if (setSalaryConfigs) setSalaryConfigs(updated);
-    await fsSet("salaryConfigs", updated);
     setConfigForm({ workerId: "", grossSalary: "", notes: "" });
     showToast(`✅ Monthly salary of ${fmtRWF(parseFloat(configForm.grossSalary))} set for ${worker?.name || "worker"}.`);
     window._addAuditLog?.("edit", `Salary config set: ${fmtRWF(parseFloat(configForm.grossSalary))}/month for ${worker?.name || "worker"}`);
-    setConfigSaving(false);
   }
 
   /* ── Auto-generate on 25th ── */
@@ -197,7 +203,6 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
 
   async function scheduleSalary() {
     if (!form.workerId || !form.amount || parseFloat(form.amount) <= 0) { showToast("Select a worker and enter base salary.", "error"); return; }
-    setSaving(true);
     const { gross, totalBonus, totalDeduct, subtotal, net } = calcNetPay(form.amount, form.deductions, form.bonuses);
     const rec = {
       id: uid(), workerId: form.workerId, workerName: form.workerName, gross,
@@ -211,7 +216,12 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
       approvedBonusIds:  form.bonuses.filter(b => b.bonusRequestId).map(b => b.bonusRequestId),
     };
     const updated = [...(salaries || []), rec];
-    setSalaries(updated); await fsSet("salaries", updated);
+    const result = await safeSubmit(() => fsSet("salaries", updated, { throwOnError: true }), {
+      requestKey: `salary-schedule:${rec.workerId}:${rec.month}:${rec.year}`,
+      onSavingChange: setSaving,
+    });
+    if (!result.ok) return;
+    setSalaries(updated);
     const usedBonusIds = rec.approvedBonusIds || [];
     if (usedBonusIds.length > 0 && setBonusRequests) {
       const updBonuses = (bonusRequests || []).map(r => usedBonusIds.includes(r.id) ? { ...r, addedToSalaryId: rec.id } : r);
@@ -224,7 +234,6 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
 
   async function saveEdit() {
     if (!form.amount || parseFloat(form.amount) <= 0) { showToast("Enter base salary.", "error"); return; }
-    setSaving(true);
     const { gross, totalBonus, totalDeduct, subtotal, net } = calcNetPay(form.amount, form.deductions, form.bonuses);
     const updated = (salaries || []).map(s => s.id === editId ? {
       ...s, gross,
@@ -235,7 +244,12 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
       dueDate: form.dueDate, method: form.method, notes: form.notes,
       editedAt: new Date().toISOString(), editedBy: user.name,
     } : s);
-    setSalaries(updated); await fsSet("salaries", updated);
+    const result = await safeSubmit(() => fsSet("salaries", updated, { throwOnError: true }), {
+      requestKey: `salary-edit:${editId}:${JSON.stringify(form)}`,
+      onSavingChange: setSaving,
+    });
+    if (!result.ok) return;
+    setSalaries(updated);
     window._addAuditLog?.("edit", "Salary record updated manually");
     showToast("✅ Salary updated successfully!");
     setEditId(null); setForm(defForm); setSaving(false);
