@@ -51,7 +51,7 @@ import ProfitInsight      from './pages/ProfitInsight';
 import FeedEfficiency     from './pages/FeedEfficiency';
 import PigPerformance     from './pages/PigPerformance';
 import AIAdvisor          from './pages/AIAdvisor';
-import KPI                from './pages/KPI';
+import KPIDashboard       from './pages/KPIDashboard';
 import ProfitLossAnalysis from './pages/ProfitLossAnalysis';
 import ReproductionModule from './pages/ReproductionModule';
 import StockManager       from './pages/StockManager';
@@ -859,7 +859,7 @@ function AppShell() {
                 {page === 'mycontract' && <WorkerMyContract {...commonProps} />}
                 {page === 'mysalary' && <MySalary {...commonProps} />}
                 {page === 'pdfreports' && <ProfessionalPDFGenerator {...commonProps} />}
-              {page === 'kpi'         && isAdmin && <KPI {...commonProps} />}
+              {page === 'kpi'         && isAdmin && <KPIDashboard {...commonProps} />}
           {page === 'sales'         && <SaleLog {...commonProps} />}
           {page === 'daylogs'       && <DLogs {...commonProps} />}
           {page === 'health'        && <VaccinationTracker {...commonProps} />}
