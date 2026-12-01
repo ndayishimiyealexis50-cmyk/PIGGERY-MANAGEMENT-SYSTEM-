@@ -5,6 +5,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { uid, toDay, fmtRWF, capitalTx } from "../utils/helpers";
 import { getMarketPrice } from "../utils/market";
 import { safeSubmit } from "../utils/safeSubmit";
+import { fsSet } from "../lib/firestore";
 
 // ── Constants ──
 const STAGE_CODE = { Piglet:"P", Weaner:"W", Grower:"G", Finisher:"F", Gilt:"GL", Sow:"S", Boar:"B" };
@@ -190,7 +191,7 @@ function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, 
 }
 
 // ── Main Pigs Component ──
-export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital }) {
+export default function Pigs({ pigs, setPigs, pendingPigs, setPendingPigs, logs, allData, capital, setCapital, user, isAdmin: isAdminProp }) {
   function makeBlankForm(breed = "Landrace", stage = "Piglet", existingPigs) {
     return { tag:genPigTag(breed, stage, existingPigs||pigs), breed, gender:"Female", stage, weight:"", length:"", dob:"", arrivalDate:toDay(), source:"", batchName:"", purchasePrice:"" };
   }
@@ -233,7 +234,34 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
   async function addSingle() {
     if (!form.tag.trim()) { alert("Tag is required"); return; }
     const price = parseFloat(form.purchasePrice) || 0;
-    const newPig = { ...form, id:uid(), weight:parseFloat(form.weight)||0, length:parseFloat(form.length)||null, status:"active", measurements:[] };
+    const isAdmin = isAdminProp || user?.role?.toLowerCase() === "admin";
+    const newPig = {
+      ...form,
+      id: uid(),
+      weight: parseFloat(form.weight) || 0,
+      length: parseFloat(form.length) || null,
+      status: "active",
+      measurements: [],
+      submittedByName: user?.name || user?.email || "Farm worker",
+      submittedById: user?.uid || user?.id || "",
+      submittedAt: new Date().toISOString(),
+      approved: isAdmin,
+    };
+    if (!isAdmin) {
+      const updatedPending = [...(pendingPigs || []), newPig];
+      const result = await safeSubmit(
+        () => fsSet("pendingPigs", updatedPending, { throwOnError: true }),
+        {
+          requestKey: `pig-submission:${newPig.id}`,
+          onSavingChange: setSavingPig,
+          successText: "Pig registration submitted for approval",
+        },
+      );
+      if (!result.ok) return;
+      setPendingPigs?.(updatedPending);
+      setForm(makeBlankForm()); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
+      return;
+    }
     const updated = [...pigs, newPig];
     const result = await safeSubmit(
       () => updateDoc(farmRef, { pigs: updated }),
@@ -254,7 +282,33 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
     const valid = batchRows.filter(r => r.tag.trim());
     if (!valid.length) { alert("Fill in at least one tag"); return; }
     const totalPrice = valid.reduce((s, r) => s + (parseFloat(r.purchasePrice)||0), 0);
-    const newPigs = valid.map(r => ({ ...r, weight:parseFloat(r.weight)||0, length:parseFloat(r.length)||null, status:"active", measurements:[] }));
+    const isAdmin = isAdminProp || user?.role?.toLowerCase() === "admin";
+    const newPigs = valid.map(r => ({
+      ...r,
+      weight: parseFloat(r.weight) || 0,
+      length: parseFloat(r.length) || null,
+      status: "active",
+      measurements: [],
+      submittedByName: user?.name || user?.email || "Farm worker",
+      submittedById: user?.uid || user?.id || "",
+      submittedAt: new Date().toISOString(),
+      approved: isAdmin,
+    }));
+    if (!isAdmin) {
+      const updatedPending = [...(pendingPigs || []), ...newPigs];
+      const result = await safeSubmit(
+        () => fsSet("pendingPigs", updatedPending, { throwOnError: true }),
+        {
+          requestKey: `pig-batch-submission:${JSON.stringify(valid.map(pig => pig.tag))}`,
+          onSavingChange: setSavingPig,
+          successText: "Pig batch submitted for approval",
+        },
+      );
+      if (!result.ok) return;
+      setPendingPigs?.(updatedPending);
+      setBatchRows([]); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
+      return;
+    }
     const updated = [...pigs, ...newPigs];
     const result = await safeSubmit(
       () => updateDoc(farmRef, { pigs: updated }),

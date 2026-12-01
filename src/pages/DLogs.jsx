@@ -120,6 +120,11 @@ export default function DLogs({ logs, setLogs, pigs, feeds, sales, expenses, inc
             <div style={{ fontWeight: 700 }}>{log.worker}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 11, color: C.faint }}>{log.date}</span>
+              {!isAdmin && (
+                <span style={{ fontSize: 10, color: log.rejected ? C.red : log.approved ? C.accent : C.amber, fontWeight: 700 }}>
+                  {log.rejected ? '❌ Rejected' : log.approved ? '✅ Approved' : '⏳ Pending'}
+                </span>
+              )}
               {isAdmin && (
                 <button
                   onClick={() => {

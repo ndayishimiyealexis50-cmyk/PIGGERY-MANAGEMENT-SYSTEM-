@@ -34,7 +34,17 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
     if (!addForm.buyer || !weight || !priceKg || !addForm.date) return alert('Fill all fields.');
     const total = weight * priceKg;
     const id = 'sale_' + Date.now();
-    const entry = { id, buyer: addForm.buyer, weight, priceKg, total, date: addForm.date };
+    const entry = {
+      id,
+      buyer: addForm.buyer,
+      weight,
+      priceKg,
+      total,
+      date: addForm.date,
+      worker: user?.name || user?.email || 'Farm worker',
+      workerId: user?.uid || user?.id || '',
+      approved: isAdmin,
+    };
     const updated = [...sales, entry];
     const result = await safeSubmit(
       () => jbinAppend('sales', entry, { throwOnError: true }),
@@ -45,7 +55,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
     );
     if (!result.ok) return;
     setSales(updated);
-    if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${addForm.buyer}`, date: addForm.date });
+    if (isAdmin && capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${addForm.buyer}`, date: addForm.date });
     setAddForm({ buyer: '', weight: '', priceKg: '', date: new Date().toISOString().slice(0, 10) });
     setShowForm(false);
   };
@@ -77,9 +87,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
             <div style={S.sub}>{visibleSales.length} sales · {fmtRWF(visibleSales.reduce((s, l) => s + (l.total || 0), 0))}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          {isAdmin && (
-            <button onClick={() => setShowForm(true)} style={{ fontSize: 12, padding: '4px 10px', borderRadius: 6, border: 'none', background: C.accent, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>+ Add Sale</button>
-          )}
+          <button onClick={() => setShowForm(true)} style={{ fontSize: 12, padding: '4px 10px', borderRadius: 6, border: 'none', background: C.accent, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>{isAdmin ? '+ Add Sale' : 'Submit Sale'}</button>
           <PDFBtn label="Finance PDF" type="finance" getData={() => allData} icon="🧾" color="#374151" />
         </div>
       </div>
@@ -159,6 +167,11 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
                   <span style={{ color: '#10b981', fontWeight: 700 }}>{fmtRWF(s.total)}</span>
                 </div>
                 <div style={{ fontSize: 11, color: C.muted }}>{s.weight}kg · {fmtRWF(s.priceKg)}/kg · {s.date}</div>
+                {!isAdmin && (
+                  <div style={{ fontSize: 10, marginTop: 4, color: s.rejected ? C.red : s.approved ? C.accent : C.amber, fontWeight: 700 }}>
+                    {s.rejected ? '❌ Rejected' : s.approved ? '✅ Approved' : '⏳ Pending approval'}
+                  </div>
+                )}
                 {isAdmin && (
                   <div style={{ display: 'flex', gap: 5, marginTop: 4, justifyContent: 'flex-end' }}>
                     <button onClick={() => { setEditId(s.id); setEditForm({ buyer: s.buyer || '', weight: String(s.weight || ''), priceKg: String(s.priceKg || ''), date: s.date }); }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid ' + C.border, background: 'transparent', color: C.muted, cursor: 'pointer', fontFamily: 'inherit' }}>✏️ Edit</button>

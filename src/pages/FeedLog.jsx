@@ -299,6 +299,11 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
                     <div style={{ textAlign: 'right' }}>
                       <div style={{ fontWeight: 700, color: C.amber, fontSize: 14 }}>{f.kg}kg · {fmtRWF(f.cost)}</div>
                       <div style={{ fontSize: 10, color: cpkColor, marginTop: 2 }}>RWF {fmtNum(cpk)}/kg {cpk > avgCostPerKg * 1.2 ? '⚠️ above avg' : cpk > 0 && cpk < avgCostPerKg * 0.8 ? '✅ below avg' : ''}</div>
+                      {!isAdmin && (
+                        <div style={{ fontSize: 10, marginTop: 4, color: f.rejected ? C.red : f.approved ? C.accent : C.amber, fontWeight: 700 }}>
+                          {f.rejected ? '❌ Rejected' : f.approved ? '✅ Approved' : '⏳ Pending approval'}
+                        </div>
+                      )}
                       {isAdmin && (
                         <div style={{ display: 'flex', gap: 5, marginTop: 5, justifyContent: 'flex-end' }}>
                           <button onClick={() => { setEditId(f.id); setEditForm({ kg: String(f.kg), cost: String(f.cost), feedType: f.feedType, date: f.date }); }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid ' + C.border, background: 'transparent', color: C.muted, cursor: 'pointer', fontFamily: 'inherit' }}>✏️ Edit</button>

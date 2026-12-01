@@ -3,7 +3,7 @@ import { uid, toDay, capitalTx } from '../utils/helpers';
 import { fsSet } from '../lib/firestore';
 import { safeSubmit } from '../utils/safeSubmit';
 
-export default function BuyEntry({ stock, setStock, capital, setCapital, setPage, user }) {
+export default function BuyEntry({ stock, setStock, expenses, setExpenses, capital, setCapital, setPage, user }) {
   const [form, setForm] = useState({ name: '', category: 'Feed', quantity: '', unit: 'kg', costPerUnit: '', notes: '' });
   const [saving, setSaving] = useState(false);
 
@@ -16,6 +16,38 @@ export default function BuyEntry({ stock, setStock, capital, setCapital, setPage
     const cpu = parseFloat(form.costPerUnit);
     const totalCost = qty * cpu;
 
+    const cat = form.category === 'Medicine' ? 'Medicine' : form.category === 'Vaccine' ? 'Veterinary' : form.category === 'Feed' ? 'Feed Purchase' : 'Equipment';
+    const isAdmin = user?.role?.toLowerCase() === 'admin';
+
+    if (!isAdmin) {
+      const expense = {
+        id: uid(),
+        worker: user?.name || user?.email || 'Farm worker',
+        workerId: user?.uid || user?.id || '',
+        item: form.name,
+        category: cat,
+        amount: totalCost,
+        quantity: qty,
+        unit: form.unit,
+        date: toDay(),
+        notes: form.notes,
+        approved: false,
+      };
+      const updatedExpenses = [...(expenses || []), expense];
+      const result = await safeSubmit(
+        () => fsSet('expenses', updatedExpenses, { throwOnError: true }),
+        {
+          requestKey: `purchase-submission:${JSON.stringify(expense)}`,
+          onSavingChange: setSaving,
+          successText: 'Purchase submitted for approval',
+        },
+      );
+      if (!result.ok) return;
+      setExpenses?.(updatedExpenses);
+      setForm({ name: '', category: 'Feed', quantity: '', unit: 'kg', costPerUnit: '', notes: '' });
+      return;
+    }
+
     const existing = (stock || []).find(s => s.name.toLowerCase() === form.name.toLowerCase() && s.category === form.category);
     let updated;
     if (existing) {
@@ -25,7 +57,6 @@ export default function BuyEntry({ stock, setStock, capital, setCapital, setPage
     } else {
       updated = [...(stock || []), { id: uid(), name: form.name, category: form.category, quantity: qty, unit: form.unit, costPerUnit: cpu, minLevel: 0, notes: form.notes, lastUpdated: toDay() }];
     }
-    const cat = form.category === 'Medicine' ? 'Medicine' : form.category === 'Vaccine' ? 'Veterinary' : form.category === 'Feed' ? 'Feed Purchase' : 'Equipment';
     const result = await safeSubmit(
       () => fsSet('stock', updated, { throwOnError: true }),
       {
