@@ -129,7 +129,7 @@ export default function Workers({ users, setUsers, tasks = [] }) {
       {/* Role Assignment Modal */}
       {roleModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,.75)", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 16px" }}>
-          <div style={{ background: "#0f2318", borderRadius: 16, padding: "24px 20px", width: "100%", maxWidth: 420, border: "1px solid rgba(255,255,255,.1)", boxShadow: "0 24px 64px rgba(0,0,0,.6)", maxHeight: "90vh", overflowY: "auto" }}>
+          <div style={{ background: "var(--primary-dark)", borderRadius: 16, padding: "24px 20px", width: "100%", maxWidth: 420, border: "1px solid rgba(255,255,255,.1)", boxShadow: "0 24px 64px rgba(0,0,0,.6)", maxHeight: "90vh", overflowY: "auto" }}>
             <div style={{ fontSize: 16, fontWeight: 800, color: C.text, marginBottom: 4 }}>🎭 Assign Farm Role</div>
             <div style={{ fontSize: 12, color: C.faint, marginBottom: 18 }}>
               Assigning role to <span style={{ color: C.accent, fontWeight: 700 }}>{roleModal.name}</span>
@@ -224,7 +224,7 @@ export default function Workers({ users, setUsers, tasks = [] }) {
             return (
               <div key={id} style={{ borderRadius: 10, border: "1px solid rgba(255,255,255,.07)", marginBottom: 8, overflow: "hidden" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", cursor: "pointer", background: "rgba(255,255,255,.02)" }} onClick={() => setExpanded(isExp ? null : id)}>
-                  <div style={{ width: 34, height: 34, borderRadius: "50%", background: "rgba(22,163,74,.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, flexShrink: 0 }}>👤</div>
+                  <div style={{ width: 34, height: 34, borderRadius: "50%", background: "var(--primary-soft)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, flexShrink: 0 }}>👤</div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 700, color: C.text, fontSize: 13 }}>{w.name}</div>
                     <div style={{ fontSize: 11, color: C.faint, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{w.email || w.username}</div>

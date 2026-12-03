@@ -75,11 +75,11 @@ function AIStatusPill({ onSetKey }) {
       fontSize:     10,
       padding:      '3px 9px',
       borderRadius: 20,
-      background:   hasKey ? 'rgba(22,163,74,.1)' : 'rgba(239,68,68,.08)',
+      background:   hasKey ? 'var(--primary-soft)' : 'rgba(239,68,68,.08)',
       color:        hasKey ? C.accent : C.red,
       fontWeight:   700,
       cursor:       hasKey ? 'default' : 'pointer',
-      border:       `1px solid ${hasKey ? 'rgba(22,163,74,.25)' : 'rgba(239,68,68,.2)'}`,
+      border:       `1px solid ${hasKey ? 'var(--primary)' : 'rgba(239,68,68,.2)'}`,
     }} onClick={!hasKey ? onSetKey : undefined}>
       {hasKey ? '✦ Gemini Ready' : '🔑 Key Required'}
     </div>

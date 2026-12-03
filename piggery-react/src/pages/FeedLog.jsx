@@ -197,7 +197,7 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
 
       {/* Feed vs Expected Banner */}
       {active.length > 0 && expectedDailyKg > 0 && (
-        <div style={{ ...S.card, padding: 14, marginBottom: 14, background: 'rgba(22,163,74,.04)' }}>
+        <div style={{ ...S.card, padding: 14, marginBottom: 14, background: 'var(--primary-soft)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8, fontWeight: 700, color: C.accent }}>
             <span>📊 Actual vs Expected Daily Feed</span>
             <span style={{ color: effColor }}>{efficiencyPct !== null ? efficiencyPct + '% of target' : ''}</span>

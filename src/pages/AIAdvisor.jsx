@@ -93,7 +93,7 @@ export default function AIAdvisor({ pigs, feeds, sales, logs, expenses, incomes,
                   <button
                     key={qq}
                     onClick={() => setQ(qq)}
-                    style={{ padding: '6px 13px', borderRadius: 20, border: '1px solid rgba(22,163,74,.25)', background: 'rgba(22,163,74,.05)', color: C.accent, fontSize: 11, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
+                    style={{ padding: '6px 13px', borderRadius: 20, border: '1px solid var(--primary-soft)', background: 'var(--primary-soft)', color: C.accent, fontSize: 11, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
                   >
                     {qq}
                   </button>
@@ -106,7 +106,7 @@ export default function AIAdvisor({ pigs, feeds, sales, logs, expenses, incomes,
           {chat.map((m, i) => (
             <div key={i} className="fade-in" style={{ marginBottom: 12, display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start', alignItems: 'flex-start' }}>
               {m.role === 'ai' && (
-                <div style={{ width: 27, height: 27, borderRadius: '50%', background: 'rgba(22,163,74,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, marginRight: 9, flexShrink: 0 }}>🤖</div>
+                <div style={{ width: 27, height: 27, borderRadius: '50%', background: 'var(--primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, marginRight: 9, flexShrink: 0 }}>🤖</div>
               )}
               <div style={{ maxWidth: '76%' }}>
                 {m.role === 'ai' && (

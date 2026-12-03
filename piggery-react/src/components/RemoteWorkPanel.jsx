@@ -101,7 +101,7 @@ export default function RemoteWorkPanel({ user, sessions, setSessions, messages 
       {/* ── New Request tab ── */}
       {tab === "request" && (
         <div style={{ maxWidth: 520 }}>
-          {saved && <div style={{ padding: "10px 14px", background: "var(--success-soft)", borderRadius: 8, marginBottom: 12, color: "var(--success)", fontSize: 13, border: "1px solid var(--success)" }}>✅ Request submitted! Waiting for admin approval.</div>}
+          {saved && <div style={{ padding: "10px 14px", background: "var(--primary-soft)", borderRadius: 8, marginBottom: 12, color: "var(--success)", fontSize: 13, border: "1px solid var(--primary)" }}>✅ Request submitted! Waiting for admin approval.</div>}
           {err  && <div style={{ padding: "10px 14px", background: "rgba(239,68,68,.08)", borderRadius: 8, marginBottom: 12, color: C.red, fontSize: 13, border: "1px solid rgba(239,68,68,.25)" }}>{err}</div>}
           {currentSession && <div style={{ padding: "10px 14px", background: "rgba(245,158,11,.08)", borderRadius: 8, marginBottom: 14, color: C.amber, fontSize: 13 }}>⚠️ You already have an active session. End it before requesting a new one.</div>}
 

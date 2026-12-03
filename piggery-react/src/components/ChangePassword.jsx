@@ -120,7 +120,7 @@ export default function ChangePassword({ user }) {
     <span className="spin" style={{ width: 13, height: 13, border: '2px solid rgba(255,255,255,.3)', borderTop: '2px solid #fff', borderRadius: '50%', display: 'inline-block' }} />
   )
   const MsgBox = ({ type, txt }) => (
-    <div style={{ padding: '10px 14px', background: type === 'err' ? 'rgba(239,68,68,.08)' : 'rgba(22,163,74,.08)', border: '1px solid ' + (type === 'err' ? 'rgba(239,68,68,.25)' : 'rgba(22,163,74,.25)'), borderRadius: 9, color: type === 'err' ? C.red : C.accent, fontSize: 13, marginBottom: 14, lineHeight: 1.5 }}>{txt}</div>
+    <div style={{ padding: '10px 14px', background: type === 'err' ? 'rgba(239,68,68,.08)' : 'var(--primary-soft)', border: '1px solid ' + (type === 'err' ? 'rgba(239,68,68,.25)' : 'rgba(22,163,74,.25)'), borderRadius: 9, color: type === 'err' ? C.red : C.accent, fontSize: 13, marginBottom: 14, lineHeight: 1.5 }}>{txt}</div>
   )
 
   return (
@@ -238,7 +238,7 @@ export default function ChangePassword({ user }) {
                 {otpInput.length > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 16 }}>
                     {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} style={{ width: 38, height: 46, borderRadius: 8, border: '2px solid ' + (i < otpInput.length ? C.accent : C.border), background: i < otpInput.length ? 'rgba(22,163,74,.06)' : C.elevated, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800, color: C.text, transition: 'all .15s' }}>
+                      <div key={i} style={{ width: 38, height: 46, borderRadius: 8, border: '2px solid ' + (i < otpInput.length ? C.accent : C.border), background: i < otpInput.length ? 'var(--primary-soft)' : C.elevated, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800, color: C.text, transition: 'all .15s' }}>
                         {otpInput[i] || ''}
                       </div>
                     ))}

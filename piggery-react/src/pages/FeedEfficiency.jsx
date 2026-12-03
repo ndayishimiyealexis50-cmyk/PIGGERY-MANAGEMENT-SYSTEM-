@@ -157,7 +157,7 @@ export default function FeedEfficiency({ pigs, feeds, logs, expenses, sales, inc
             );
           })}
           {active.length > 0 && (
-            <div style={{ ...S.card, background: 'rgba(22,163,74,.04)', border: '1px solid rgba(22,163,74,.2)' }}>
+            <div style={{ ...S.card, background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)' }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 8 }}>📐 Total Herd Feed Budget</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, fontSize: 12 }}>
                 {[
@@ -211,7 +211,7 @@ export default function FeedEfficiency({ pigs, feeds, logs, expenses, sales, inc
                   ))}
                 </div>
                 {expensive && <div style={{ fontSize: 11, color: C.red, padding: '6px 10px', background: 'rgba(239,68,68,.06)', borderRadius: 6 }}>⚠️ Price is 25%+ above reference — consider alternative suppliers</div>}
-                {cheap     && <div style={{ fontSize: 11, color: C.accent, padding: '6px 10px', background: 'rgba(22,163,74,.06)', borderRadius: 6 }}>✅ Good price — {Math.round((1 - cpk / ref) * 100)}% below reference</div>}
+                {cheap     && <div style={{ fontSize: 11, color: C.accent, padding: '6px 10px', background: 'var(--primary-soft)', borderRadius: 6 }}>✅ Good price — {Math.round((1 - cpk / ref) * 100)}% below reference</div>}
                 <div style={{ height: 5, background: C.elevated, borderRadius: 3, overflow: 'hidden', marginTop: 8 }}>
                   <div style={{ height: '100%', width: pct + '%', background: C.amber, borderRadius: 3 }} />
                 </div>

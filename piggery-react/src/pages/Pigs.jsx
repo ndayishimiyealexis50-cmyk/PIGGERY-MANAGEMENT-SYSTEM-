@@ -333,7 +333,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
         </div>
       )}
 
-      {saved && <div style={{ padding:"11px 14px", background:C.accentSoft, border:"1px solid rgba(22,163,74,.3)", borderRadius:9, marginBottom:14, color:C.accent, fontWeight:600 }}>✅ Pig(s) registered successfully!</div>}
+      {saved && <div style={{ padding:"11px 14px", background:C.accentSoft, border:"1px solid var(--primary)", borderRadius:9, marginBottom:14, color:C.accent, fontWeight:600 }}>✅ Pig(s) registered successfully!</div>}
 
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14, flexWrap:"wrap", gap:10 }}>
         <div>

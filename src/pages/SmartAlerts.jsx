@@ -228,7 +228,7 @@ export default function SmartAlerts({
       </div>
 
       {waStatus && (
-        <div style={{ padding: '9px 14px', background: 'rgba(37,211,102,.08)', border: '1px solid rgba(37,211,102,.3)', borderRadius: 9, fontSize: 12, color: C.muted, marginBottom: 12 }}>
+        <div style={{ padding: '9px 14px', background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', borderRadius: 9, fontSize: 12, color: C.muted, marginBottom: 12 }}>
           {waStatus}
         </div>
       )}

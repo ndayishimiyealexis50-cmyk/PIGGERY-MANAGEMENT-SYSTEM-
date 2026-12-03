@@ -24,7 +24,7 @@ const ADVANCE_MONTHS  = ["January","February","March","April","May","June","July
 function statusBadge(s) {
   const styles = {
     pending:  { bg: "rgba(245,158,11,.1)",  color: "#d97706", border: "rgba(245,158,11,.3)",  label: "⏳ Pending" },
-    approved: { bg: "rgba(22,163,74,.1)",   color: "#16a34a", border: "rgba(22,163,74,.3)",   label: "✅ Approved" },
+    approved: { bg: "var(--primary-soft)",   color: "#16a34a", border: "var(--primary-soft)",   label: "✅ Approved" },
     rejected: { bg: "rgba(239,68,68,.1)",   color: "#dc2626", border: "rgba(239,68,68,.3)",   label: "❌ Rejected" },
   };
   const st = styles[s] || styles.pending;
@@ -35,7 +35,7 @@ function statusBadge(s) {
 export function AdvanceAdminCard({ adv, onApprove, onReject, onDelete }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason]       = useState("");
-  const borderCol = adv.status === "approved" ? "#16a34a" : adv.status === "rejected" ? "#dc2626" : "#d97706";
+  const borderCol = adv.status === "approved" ? "var(--primary)" : adv.status === "rejected" ? "#dc2626" : "#d97706";
 
   return (
     <div style={{ ...S.card, marginBottom: 10, borderLeft: "4px solid " + borderCol }}>
@@ -157,13 +157,13 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
   return (
     <div className="fade-in">
       {toast && (
-        <div style={{ position: "fixed", top: 18, right: 18, zIndex: 9998, padding: "12px 20px", background: toast.type === "error" ? "rgba(254,242,242,.98)" : "rgba(240,253,244,.98)", border: "1px solid " + (toast.type === "error" ? "rgba(252,165,165,.8)" : "rgba(110,231,183,.8)"), borderRadius: 12, fontWeight: 700, fontSize: 13, color: toast.type === "error" ? "#dc2626" : "#065f46", boxShadow: "0 8px 30px rgba(0,0,0,.15)" }}>
+        <div style={{ position: "fixed", top: 18, right: 18, zIndex: 9998, padding: "12px 20px", background: toast.type === "error" ? "rgba(254,242,242,.98)" : "var(--primary-soft)", border: "1px solid " + (toast.type === "error" ? "rgba(252,165,165,.8)" : "rgba(110,231,183,.8)"), borderRadius: 12, fontWeight: 700, fontSize: 13, color: toast.type === "error" ? "#dc2626" : "#065f46", boxShadow: "0 8px 30px rgba(0,0,0,.15)" }}>
           {toast.msg}
         </div>
       )}
 
       {/* Banner */}
-      <div style={{ background: "linear-gradient(135deg,#0c1f18 0%,#122d20 55%,#0e2218 100%)", borderRadius: 14, padding: "22px 24px", marginBottom: 18, boxShadow: "0 8px 28px rgba(0,0,0,.2)" }}>
+      <div style={{ background: "linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 55%,var(--primary-dark) 100%)", borderRadius: 14, padding: "22px 24px", marginBottom: 18, boxShadow: "0 8px 28px rgba(0,0,0,.2)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
           <div>
             <div style={{ fontSize: 18, fontWeight: 800, color: "#fff", marginBottom: 4 }}>💸 Salary Advance</div>

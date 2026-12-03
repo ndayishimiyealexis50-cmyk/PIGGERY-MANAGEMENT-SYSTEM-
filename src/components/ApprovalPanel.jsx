@@ -148,7 +148,7 @@ export default function ApprovalPanel({
     <div className="fade-in">
       {/* Toast */}
       {toast && (
-        <div style={{ position: 'fixed', top: 18, right: 18, zIndex: 9998, padding: '11px 18px', background: toast.type === 'error' ? 'rgba(254,242,242,.97)' : 'rgba(240,253,244,.97)', border: '1px solid ' + (toast.type === 'error' ? 'rgba(252,165,165,.7)' : 'rgba(110,231,183,.7)'), borderRadius: 10, fontWeight: 700, fontSize: 13, color: toast.type === 'error' ? '#dc2626' : '#065f46', boxShadow: '0 8px 24px rgba(0,0,0,.12)', backdropFilter: 'blur(8px)' }}>
+        <div style={{ position: 'fixed', top: 18, right: 18, zIndex: 9998, padding: '11px 18px', background: toast.type === 'error' ? 'rgba(254,242,242,.97)' : 'var(--primary-soft)', border: '1px solid ' + (toast.type === 'error' ? 'rgba(252,165,165,.7)' : 'rgba(110,231,183,.7)'), borderRadius: 10, fontWeight: 700, fontSize: 13, color: toast.type === 'error' ? '#dc2626' : '#065f46', boxShadow: '0 8px 24px rgba(0,0,0,.12)', backdropFilter: 'blur(8px)' }}>
           {toast.msg}
         </div>
       )}
@@ -232,7 +232,7 @@ export default function ApprovalPanel({
 
       {/* Sale entries */}
       {(tab === 'all' || tab === 'sale') && pendingSales.map(s => (
-        <div key={s.id} style={{ ...S.card, marginBottom: 10, borderLeft: '3px solid #10b981' }}>
+        <div key={s.id} style={{ ...S.card, marginBottom: 10, borderLeft: '3px solid var(--primary)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
             <div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>

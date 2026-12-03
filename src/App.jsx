@@ -603,7 +603,6 @@ function AppShell() {
     { id: 'ledger',        l: '📒 Ledger' },
     { id: 'capital',       l: '💰 Capital' },
     { id: 'advances',     l: '🌱 Advances' },
-    { id: 'bonus',        l: '🎁 Bonuses' },
     { id: 'financials',   l: '💰 Financials' },
     { id: 'workers',      l: '👷 Workers' },
     { id: 'performance',  l: '📊 Performance' },
@@ -704,9 +703,7 @@ function AppShell() {
     { name: 'Approvals', icon: '✅', groups: [{ name: 'Review', items: [{ id: 'approvals', icon: '✅', label: 'Approvals' }] }] },
     { name: 'Finance', icon: '💰', groups: [
       { name: 'Accounts', items: [{ id: 'ledger', icon: '📒', label: 'Ledger' }, { id: 'capital', icon: '💰', label: 'Capital' }, { id: 'financials', icon: '📊', label: 'Financials' }, { id: 'pnl', icon: '💹', label: 'Profit & Loss' }] },
-      { name: 'Requests', items: isAdmin
-        ? [{ id: 'advances', icon: '🌱', label: 'Advances' }, { id: 'bonus', icon: '🎁', label: 'Bonuses' }]
-        : [{ id: 'advances', icon: '🌱', label: 'Advance Request' }, { id: 'bonus', icon: '🎁', label: 'Bonus Request' }] },
+      { name: 'Requests', items: [{ id: 'advances', icon: '🌱', label: isAdmin ? 'Advances' : 'Advance Request' }, ...(!isAdmin ? [{ id: 'bonus', icon: '🎁', label: 'Bonus Request' }] : [])] },
     ] },
     { name: 'People', icon: '👥', groups: [
       { name: 'Team', items: [{ id: 'workers', icon: '👷', label: 'Workers' }, { id: 'performance', icon: '📈', label: 'Performance' }, { id: 'payroll', icon: '💵', label: 'Payroll' }] },

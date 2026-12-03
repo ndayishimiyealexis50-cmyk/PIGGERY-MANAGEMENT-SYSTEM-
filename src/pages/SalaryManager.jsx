@@ -343,7 +343,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     return (
       <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={e => e.target === e.currentTarget && onClose()}>
         <div style={{ background: "#fff", borderRadius: 16, width: "100%", maxWidth: 440, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 24px 60px rgba(0,0,0,.25)" }}>
-          <div style={{ background: "linear-gradient(145deg,#071410 0%,#0e2213 55%,#102616 100%)", padding: "20px 22px", borderRadius: "16px 16px 0 0", position: "relative" }}>
+          <div style={{ background: "linear-gradient(145deg,var(--primary-dark) 0%,var(--primary) 55%,var(--primary-dark) 100%)", padding: "20px 22px", borderRadius: "16px 16px 0 0", position: "relative" }}>
             <div style={{ fontSize: 11, color: "rgba(74,222,128,.7)", fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>FarmIQ · Official Payslip</div>
             <div style={{ fontSize: 17, fontWeight: 800, color: "#fff" }}>👷 {sal.workerName}</div>
             <div style={{ fontSize: 12, color: "rgba(255,255,255,.55)", marginTop: 2 }}>{sal.period} · {periodLabel(sal)} · {sal.method}</div>
@@ -357,13 +357,13 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
             {bonuses.length > 0 && <>
               <div style={{ fontSize: 11, fontWeight: 700, color: "#16a34a", textTransform: "uppercase", letterSpacing: 1, margin: "10px 0 5px", padding: "0 4px" }}>🌟 Bonuses / Motivations</div>
               {bonuses.map((b, i) => (
-                <div key={b.id || i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 14px", background: "rgba(22,163,74,.05)", borderRadius: 8, marginBottom: 4, border: "1px solid rgba(22,163,74,.15)" }}>
+                <div key={b.id || i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 14px", background: "var(--primary-soft)", borderRadius: 8, marginBottom: 4, border: "1px solid var(--primary-soft)" }}>
                   <div><div style={{ fontSize: 12, fontWeight: 600, color: "#1e293b" }}>{b.label || b.type}</div><div style={{ fontSize: 10, color: "#94a3b8" }}>{b.type}</div></div>
                   <span style={{ fontSize: 13, fontWeight: 700, color: "#16a34a" }}>+ {fmtRWF(b.amount)}</span>
                 </div>
               ))}
             </>}
-            {bonuses.length > 0 && <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 14px", background: "rgba(22,163,74,.08)", borderRadius: 8, marginBottom: 8, border: "1px solid rgba(22,163,74,.2)" }}>
+            {bonuses.length > 0 && <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 14px", background: "var(--primary-soft)", borderRadius: 8, marginBottom: 8, border: "1px solid var(--primary-soft)" }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: "#16a34a" }}>Subtotal (before deductions)</span>
               <span style={{ fontSize: 13, fontWeight: 800, color: "#16a34a" }}>{fmtRWF(sal.subtotal || gross + (sal.totalBonus || 0))}</span>
             </div>}
@@ -434,7 +434,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     <div className="fade-in">
       {viewPayslip && (() => { const sal = (salaries || []).find(s => s.id === viewPayslip); return sal ? <PayslipCard sal={sal} onClose={() => setViewPayslip(null)} /> : null; })()}
 
-      {toast && <div style={{ position: "fixed", top: 18, right: 18, zIndex: 9998, padding: "12px 20px", background: toast.type === "error" ? "rgba(254,242,242,.98)" : "rgba(240,253,244,.98)", border: "1px solid " + (toast.type === "error" ? "rgba(252,165,165,.8)" : "rgba(110,231,183,.8)"), borderRadius: 12, fontWeight: 700, fontSize: 13, color: toast.type === "error" ? "#dc2626" : "#065f46", boxShadow: "0 8px 30px rgba(0,0,0,.15)", backdropFilter: "blur(8px)" }}>{toast.msg}</div>}
+      {toast && <div style={{ position: "fixed", top: 18, right: 18, zIndex: 9998, padding: "12px 20px", background: toast.type === "error" ? "rgba(254,242,242,.98)" : "var(--primary-soft)", border: "1px solid " + (toast.type === "error" ? "rgba(252,165,165,.8)" : "rgba(110,231,183,.8)"), borderRadius: 12, fontWeight: 700, fontSize: 13, color: toast.type === "error" ? "#dc2626" : "#065f46", boxShadow: "0 8px 30px rgba(0,0,0,.15)", backdropFilter: "blur(8px)" }}>{toast.msg}</div>}
 
       {/* Banner */}
       <div className="salary-banner">
@@ -513,7 +513,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
               {configSaving ? "Saving…" : "💾 Save Salary Config"}
             </button>
           </div>
-          <div style={{ ...S.card, border: "2px dashed rgba(22,163,74,.3)", background: "rgba(22,163,74,.02)" }}>
+          <div style={{ ...S.card, border: "2px dashed var(--primary-soft)", background: "var(--primary-soft)" }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 4 }}>⚡ Manual Salary Generation</div>
             <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.6, marginBottom: 14 }}>
               Normally salaries auto-generate on the <strong>25th of each month</strong>. Trigger manually here at any time — skips workers who already have a salary record this month.
@@ -530,7 +530,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
               return (
                 <div key={w.uid || w.id} style={{ ...S.row, marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: cfg ? "rgba(22,163,74,.12)" : "rgba(100,116,139,.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, border: "2px solid " + (cfg ? "rgba(22,163,74,.3)" : "rgba(100,116,139,.2)") }}>👤</div>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: cfg ? "var(--primary-soft)" : "rgba(100,116,139,.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, border: "2px solid " + (cfg ? "rgba(22,163,74,.3)" : "rgba(100,116,139,.2)") }}>👤</div>
                     <div><div style={{ fontWeight: 700, fontSize: 13, color: C.text }}>{w.name}</div><div style={{ fontSize: 11, color: C.faint }}>{w.email || ""}</div></div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -594,7 +594,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
       {/* ── SCHEDULE / EDIT ── */}
       {tab === "schedule" && isAdmin && (
         <div style={{ maxWidth: 560 }}>
-          <div style={{ ...S.card, border: "1px solid rgba(22,163,74,.2)" }}>
+          <div style={{ ...S.card, border: "1px solid var(--primary)" }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: C.accent, marginBottom: 2 }}>{editId ? "✏️ Edit Salary Record" : "➕ Schedule New Salary"}</div>
             <div style={{ fontSize: 12, color: C.faint, marginBottom: 16 }}>{editId ? "Update salary, deductions or bonuses. Worker will see all changes instantly." : "Create a salary. Add deductions/bonuses — worker sees full payslip."}</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
@@ -650,7 +650,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
                 {[["Base Salary", fmtRWF(preview.gross), C.text], ...(preview.totalBonus > 0 ? [["+ Total Bonuses", "+ " + fmtRWF(preview.totalBonus), C.accent], ["Subtotal", fmtRWF(preview.subtotal), C.muted]] : []), ...(preview.totalDeduct > 0 ? [["− Total Deductions", "− " + fmtRWF(preview.totalDeduct), C.red]] : [])].map(([l, v, c]) => (
                   <div key={l} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.muted, marginBottom: 3 }}><span>{l}</span><span style={{ color: c, fontWeight: 600 }}>{v}</span></div>
                 ))}
-                <div style={{ borderTop: "1px dashed rgba(22,163,74,.3)", margin: "8px 0" }} />
+                <div style={{ borderTop: "1px dashed var(--primary)", margin: "8px 0" }} />
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, fontWeight: 800 }}>
                   <span style={{ color: C.text }}>💵 Net Pay</span>
                   <span style={{ color: C.accent }}>{fmtRWF(preview.net)}</span>
@@ -686,8 +686,8 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
                       <span style={{ fontWeight: 700, fontSize: 14, color: C.text }}>👷 {s.workerName}</span>
                       {statusEl(s)}
                       {hasExtras && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 12, background: "rgba(99,102,241,.1)", color: "#6366f1", fontWeight: 600, border: "1px solid rgba(99,102,241,.2)" }}>✦ adjusted</span>}
-                      {s.autoGenerated && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 12, background: "rgba(16,185,129,.1)", color: "#059669", fontWeight: 600, border: "1px solid rgba(16,185,129,.2)" }}>⚡ Auto</span>}
-                      {s.adminApproved && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 12, background: "rgba(22,163,74,.1)", color: C.accent, fontWeight: 600, border: "1px solid rgba(22,163,74,.2)" }}>✅ Approved</span>}
+                      {s.autoGenerated && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 12, background: "var(--primary-soft)", color: "#059669", fontWeight: 600, border: "1px solid var(--primary-soft)" }}>⚡ Auto</span>}
+                      {s.adminApproved && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 12, background: "var(--primary-soft)", color: C.accent, fontWeight: 600, border: "1px solid var(--primary-soft)" }}>✅ Approved</span>}
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 12, rowGap: 2, fontSize: 11, color: C.faint }}>
                       <span>Period:</span><span style={{ color: C.muted }}>{s.period} — {periodLabel(s)}</span>
@@ -738,7 +738,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
               <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
                 {data.records.slice(-5).map(r => {
                   const isOvr = r.status === "pending" && r.dueDate && r.dueDate < toDay();
-                  return <button key={r.id} onClick={() => setViewPayslip(r.id)} style={{ padding: "4px 10px", borderRadius: 12, background: r.status === "paid" ? "rgba(22,163,74,.1)" : isOvr ? "rgba(239,68,68,.1)" : "rgba(245,158,11,.1)", border: "1px solid " + (r.status === "paid" ? "rgba(22,163,74,.25)" : isOvr ? "rgba(239,68,68,.25)" : "rgba(245,158,11,.25)"), fontSize: 10, color: r.status === "paid" ? C.accent : isOvr ? C.red : C.amber, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>{periodLabel(r)} · {fmtRWF(r.net || r.amount)}</button>;
+                  return <button key={r.id} onClick={() => setViewPayslip(r.id)} style={{ padding: "4px 10px", borderRadius: 12, background: r.status === "paid" ? "var(--primary-soft)" : isOvr ? "rgba(239,68,68,.1)" : "rgba(245,158,11,.1)", border: "1px solid " + (r.status === "paid" ? "rgba(22,163,74,.25)" : isOvr ? "rgba(239,68,68,.25)" : "rgba(245,158,11,.25)"), fontSize: 10, color: r.status === "paid" ? C.accent : isOvr ? C.red : C.amber, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>{periodLabel(r)} · {fmtRWF(r.net || r.amount)}</button>;
                 })}
               </div>
             </div>
@@ -755,7 +755,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
             <div style={{ background: "#fff", borderRadius: 20, padding: 28, width: 390, boxShadow: "0 28px 70px rgba(0,0,0,.16)" }}>
               <div style={{ fontSize: 22, marginBottom: 8, textAlign: "center" }}>💸</div>
               <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 12, textAlign: "center" }}>Confirm Payment</div>
-              <div style={{ background: "rgba(22,163,74,.06)", border: "1px solid rgba(22,163,74,.2)", borderRadius: 10, padding: "14px 16px", marginBottom: 12 }}>
+              <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft)", borderRadius: 10, padding: "14px 16px", marginBottom: 12 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "3px 12px", fontSize: 13, color: C.muted }}>
                   <span>Worker:</span><strong style={{ color: C.text }}>{sal.workerName}</strong>
                   <span>Gross:</span><span>{fmtRWF(sal.gross || sal.amount)}</span>

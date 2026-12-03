@@ -516,7 +516,6 @@ function AppShell() {
     { id: 'ledger',        l: '📒 Ledger' },
     { id: 'capital',       l: '💰 Capital' },
     { id: 'advances',     l: '🌱 Advances' },
-    { id: 'bonus',        l: '🎁 Bonuses' },
     { id: 'financials',   l: '💰 Financials' },
     { id: 'workers',      l: '👷 Workers' },
     { id: 'performance',  l: '📊 Performance' },
@@ -559,9 +558,7 @@ function AppShell() {
     { name: 'Approvals', icon: '✅', groups: [{ name: 'Review', items: [{ id: 'approvals', icon: '✅', label: 'Approvals' }] }] },
     { name: 'Finance', icon: '💰', groups: [
       { name: 'Accounts', items: [{ id: 'ledger', icon: '📒', label: 'Ledger' }, { id: 'capital', icon: '💰', label: 'Capital' }, { id: 'financials', icon: '📊', label: 'Financials' }, { id: 'pnl', icon: '💹', label: 'Profit & Loss' }] },
-      { name: 'Requests', items: isAdmin
-        ? [{ id: 'advances', icon: '🌱', label: 'Advances' }, { id: 'bonus', icon: '🎁', label: 'Bonuses' }]
-        : [{ id: 'advances', icon: '🌱', label: 'Advance Request' }, { id: 'bonus', icon: '🎁', label: 'Bonus Request' }] },
+      { name: 'Requests', items: [{ id: 'advances', icon: '🌱', label: isAdmin ? 'Advances' : 'Advance Request' }, ...(!isAdmin ? [{ id: 'bonus', icon: '🎁', label: 'Bonus Request' }] : [])] },
     ] },
     { name: 'People', icon: '👥', groups: [
       { name: 'Team', items: [{ id: 'workers', icon: '👷', label: 'Workers' }, { id: 'performance', icon: '📈', label: 'Performance' }, { id: 'payroll', icon: '💵', label: 'Payroll' }] },
@@ -680,7 +677,7 @@ function AppShell() {
           </div>
           {/* Sync status dot */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 10, color: syncStatus.online ? 'var(--success)' : '#dc2626' }}>
-            <div style={{ width: 6, height: 6, borderRadius: '50%', background: syncStatus.online ? 'var(--success)' : '#dc2626' }} />
+            <div style={{ width: 6, height: 6, borderRadius: '50%', background: syncStatus.online ? 'var(--primary)' : '#dc2626' }} />
             {syncStatus.online ? (syncStatus.lastSync ? `Synced ${syncStatus.lastSync}` : 'Online') : 'Offline — changes saved locally'}
           </div>
         </div>

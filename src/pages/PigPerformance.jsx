@@ -73,7 +73,7 @@ export default function PigPerformance({ pigs, feeds, sales, logs, expenses, inc
     const avgLitter    = farrowedR.length > 0 ? farrowedR.reduce((t, r) => t + (r.piglets || 0), 0) / farrowedR.length : 0;
 
     if (pig.weight >= 80 && !isSow && !isBoar)
-      return { label: '🏷️ SELL NOW',     color: '#16a34a', bg: 'rgba(22,163,74,.08)',   reason: `Market ready at ${pig.weight}kg — est. ${fmtRWF(val)}` };
+      return { label: '🏷️ SELL NOW',     color: '#16a34a', bg: 'var(--primary-soft)',   reason: `Market ready at ${pig.weight}kg — est. ${fmtRWF(val)}` };
     if (isSow && farrowedR.length > 0 && avgLitter < 6)
       return { label: '⚠️ REVIEW SOW',   color: C.amber,   bg: 'rgba(245,158,11,.06)', reason: `Low avg litter size: ${avgLitter.toFixed(1)} piglets/litter (target ≥8). Consider culling.` };
     if (isSow && farrowedR.length >= 2 && avgLitter >= 9)
@@ -81,7 +81,7 @@ export default function PigPerformance({ pigs, feeds, sales, logs, expenses, inc
     if (isSow && reprRecords.length === 0)
       return { label: '🐖 BREED SOON',   color: C.blue,    bg: 'rgba(37,99,235,.06)',  reason: 'No mating recorded yet. Schedule mating to generate income.' };
     if (s >= 80)
-      return { label: '✅ GROWING WELL', color: C.accent,  bg: 'rgba(22,163,74,.06)',  reason: `High growth score (${s}/100). Continue current feeding routine.` };
+      return { label: '✅ GROWING WELL', color: C.accent,  bg: 'var(--primary-soft)',  reason: `High growth score (${s}/100). Continue current feeding routine.` };
     if (s >= 55)
       return { label: '⏳ ON TRACK',     color: C.muted,   bg: C.elevated,             reason: `Moderate score (${s}/100). Monitor closely and maintain feed quality.` };
     if (s < 40 && score.feedCost > val * 0.8)
@@ -160,7 +160,7 @@ export default function PigPerformance({ pigs, feeds, sales, logs, expenses, inc
 
       {/* Banners */}
       {readyNow.length > 0 && (
-        <div style={{ padding: '11px 16px', background: 'rgba(22,163,74,.08)', border: '1.5px solid rgba(22,163,74,.35)', borderRadius: 10, marginBottom: 10, fontSize: 13, color: C.accent, fontWeight: 600 }}>
+        <div style={{ padding: '11px 16px', background: 'var(--primary-soft)', border: '1.5px solid var(--primary-soft)', borderRadius: 10, marginBottom: 10, fontSize: 13, color: C.accent, fontWeight: 600 }}>
           🏷️ {readyNow.length} pig{readyNow.length > 1 ? 's' : ''} ready to sell — {fmtRWF(sellPotential)} potential revenue
         </div>
       )}
@@ -238,7 +238,7 @@ export default function PigPerformance({ pigs, feeds, sales, logs, expenses, inc
                       <span style={{ fontWeight: 700, color: pig.weight >= 80 ? C.accent : C.text }}>{pig.weight}kg / 80kg</span>
                     </div>
                     <div style={{ height: 7, background: C.elevated, borderRadius: 4, overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: Math.min((pig.weight / 80) * 100, 100) + '%', background: pig.weight >= 80 ? '#16a34a' : pig.weight >= 65 ? '#f59e0b' : '#3b82f6', borderRadius: 4, transition: 'width .5s' }} />
+                      <div style={{ height: '100%', width: Math.min((pig.weight / 80) * 100, 100) + '%', background: pig.weight >= 80 ? 'var(--primary)' : pig.weight >= 65 ? '#f59e0b' : '#3b82f6', borderRadius: 4, transition: 'width .5s' }} />
                     </div>
                   </div>
                 )}
@@ -253,7 +253,7 @@ export default function PigPerformance({ pigs, feeds, sales, logs, expenses, inc
                     ['Age',        score.ageDays ? score.ageDays + 'd' : 'Unknown'],
                     ['Market Val', fmtRWF(val)],
                   ].map(([l, v]) => (
-                    <div key={l} style={{ background: l === 'FCR' && score.fcr ? (fcrGood ? 'rgba(22,163,74,.07)' : 'rgba(239,68,68,.06)') : C.elevated, borderRadius: 6, padding: '6px 8px', textAlign: 'center', border: '1px solid ' + (l === 'FCR' && score.fcr ? (fcrGood ? 'rgba(22,163,74,.2)' : 'rgba(239,68,68,.2)') : C.border) }}>
+                    <div key={l} style={{ background: l === 'FCR' && score.fcr ? (fcrGood ? 'var(--primary-soft)' : 'rgba(239,68,68,.06)') : C.elevated, borderRadius: 6, padding: '6px 8px', textAlign: 'center', border: '1px solid ' + (l === 'FCR' && score.fcr ? (fcrGood ? 'rgba(22,163,74,.2)' : 'rgba(239,68,68,.2)') : C.border) }}>
                       <div style={{ color: C.faint, fontSize: 9, marginBottom: 2 }}>{l}</div>
                       <div style={{ fontWeight: 700, color: l === 'FCR' && score.fcr ? (fcrGood ? C.accent : C.red) : C.text, fontSize: 11 }}>{v}</div>
                     </div>
@@ -359,7 +359,7 @@ export default function PigPerformance({ pigs, feeds, sales, logs, expenses, inc
                   <div style={{ marginBottom: 10 }}>
                     <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Avg litter vs target (≥8 piglets)</div>
                     <div style={{ height: 7, background: C.elevated, borderRadius: 4, overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: Math.min((st.avgLitter / 10) * 100, 100) + '%', background: st.avgLitter >= 9 ? '#16a34a' : st.avgLitter >= 7 ? '#f59e0b' : '#ef4444', borderRadius: 4, transition: 'width .5s' }} />
+                      <div style={{ height: '100%', width: Math.min((st.avgLitter / 10) * 100, 100) + '%', background: st.avgLitter >= 9 ? 'var(--primary)' : st.avgLitter >= 7 ? '#f59e0b' : '#ef4444', borderRadius: 4, transition: 'width .5s' }} />
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: C.faint, marginTop: 2 }}>
                       <span>0</span><span style={{ color: C.amber }}>▲6 min</span><span style={{ color: C.accent }}>▲8 target</span><span>10+</span>

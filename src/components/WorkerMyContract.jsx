@@ -91,7 +91,7 @@ export default function WorkerMyContract({ user }) {
             </div>
             {isLatest && (
               <div>
-                {popupBlocked && <div style={{ padding: '9px 12px', background: 'rgba(22,163,74,.08)', border: '1px solid rgba(22,163,74,.25)', borderRadius: 8, marginBottom: 8, fontSize: 12, color: C.accent }}>✅ Contract downloading. Open in Chrome → Print → Save as PDF.</div>}
+                {popupBlocked && <div style={{ padding: '9px 12px', background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', borderRadius: 8, marginBottom: 8, fontSize: 12, color: C.accent }}>✅ Contract downloading. Open in Chrome → Print → Save as PDF.</div>}
                 <button onClick={() => openContract(c)} disabled={printing} style={{ width: '100%', padding: '11px', borderRadius: 9, border: 'none', background: C.accent, color: 'var(--primary-text)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                   {printing
                     ? <><span className="spin" style={S.loader} />Opening…</>

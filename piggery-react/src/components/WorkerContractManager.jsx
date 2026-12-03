@@ -258,7 +258,7 @@ export default function WorkerContractManager({ users }) {
                 )}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <div>
-                    {popupBlocked && <div style={{ padding: '9px 12px', background: 'rgba(22,163,74,.08)', border: '1px solid rgba(22,163,74,.25)', borderRadius: 8, marginBottom: 8, fontSize: 12, color: C.accent }}>✅ Contract is downloading. Open in Chrome → Print → Save as PDF.</div>}
+                    {popupBlocked && <div style={{ padding: '9px 12px', background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', borderRadius: 8, marginBottom: 8, fontSize: 12, color: C.accent }}>✅ Contract is downloading. Open in Chrome → Print → Save as PDF.</div>}
                     <button onClick={() => printContract(c)} disabled={printing === c.id} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid var(--primary)', background: 'var(--primary-soft)', color: C.accent, fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6 }}>
                       {printing === c.id ? '⏳ Opening…' : '📄 Print Contract PDF'}
                     </button>

@@ -74,7 +74,7 @@ export default function BuyEntry({ stock, setStock, capital, setCapital, setPage
         <input style={inp} type="number" placeholder="0" value={form.costPerUnit} onChange={e => setForm({ ...form, costPerUnit: e.target.value })} />
 
         {form.quantity && form.costPerUnit && (
-          <div style={{ background: '#f0fdf4', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: 13 }}>
+          <div style={{ background: 'var(--primary-soft)', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: 13 }}>
             💰 Total Cost: <strong>{(parseFloat(form.quantity || 0) * parseFloat(form.costPerUnit || 0)).toLocaleString()} RWF</strong>
           </div>
         )}
@@ -82,7 +82,7 @@ export default function BuyEntry({ stock, setStock, capital, setCapital, setPage
         <div style={{ fontSize: 12, fontWeight: 600, color: '#666', marginBottom: 4 }}>Notes</div>
         <input style={inp} placeholder="Optional notes" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
 
-        <button onClick={handleSave} disabled={saving} style={{ width: '100%', padding: '12px', borderRadius: 10, border: 'none', background: '#0f3d1e', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+        <button onClick={handleSave} disabled={saving} style={{ width: '100%', padding: '12px', borderRadius: 10, border: 'none', background: 'var(--primary-dark)', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
           {saving ? 'Saving...' : '✅ Save Purchase'}
         </button>
       </div>

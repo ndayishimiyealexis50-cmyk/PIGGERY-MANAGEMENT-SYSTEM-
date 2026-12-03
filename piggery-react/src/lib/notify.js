@@ -7,7 +7,7 @@ export function setActor(u) { _actor = u; }
 
 export async function notifyChange(section, action, item) {
   try {
-    if (!_actor) return false;
+    if (!_actor) return;
     const isAdmin = _actor.role === 'admin';
     await addDoc(collection(db, 'notifications'), {
       from: getAuth().currentUser?.uid || 'unknown',
@@ -20,11 +20,7 @@ export async function notifyChange(section, action, item) {
       read: false,
       createdAt: serverTimestamp(),
     });
-    return true;
-  } catch (e) {
-    console.error('notify failed', e);
-    return false;
-  }
+  } catch (e) { console.error('notify failed', e); }
 }
 
 const SKIP = ['updatedAt', 'auditLogs', 'sessions', 'messages', 'notifications'];

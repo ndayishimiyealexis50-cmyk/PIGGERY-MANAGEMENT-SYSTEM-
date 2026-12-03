@@ -29,7 +29,7 @@ export default function SaveToast() {
       aria-live="polite"
       style={{
         position: 'fixed', top: 20, left: '50%', transform: 'translateX(-50%)',
-        zIndex: 10000, background: toast.type === 'error' ? '#dc2626' : '#16a34a',
+        zIndex: 10000, background: toast.type === 'error' ? '#dc2626' : 'var(--primary)',
         color: '#fff', padding: '10px 20px', borderRadius: 8,
         boxShadow: '0 4px 16px rgba(0,0,0,.2)', fontWeight: 600,
         maxWidth: 'calc(100vw - 32px)', textAlign: 'center',

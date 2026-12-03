@@ -107,7 +107,7 @@ function Settings({ pigs = [] }){
           {testing?<><span className="spin" style={{...S.loader,borderTopColor:"#fff"}}/>Testing…</>:"📨 Send Test Message"}
         </button>
       </div>
-      {testStatus&&<div style={{marginTop:10,padding:"8px 12px",background:"rgba(37,211,102,.07)",border:"1px solid rgba(37,211,102,.3)",borderRadius:7,fontSize:12,color:C.muted,lineHeight:1.6}}>{testStatus}</div>}
+      {testStatus&&<div style={{marginTop:10,padding:"8px 12px",background:"var(--primary-soft)",border:"1px solid var(--primary-soft)",borderRadius:7,fontSize:12,color:C.muted,lineHeight:1.6}}>{testStatus}</div>}
     </div>
 
     {/* Alert preferences */}
@@ -115,7 +115,7 @@ function Settings({ pigs = [] }){
       <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:12}}>🔔 Alert Preferences</div>
       <div style={{fontSize:11,color:C.faint,marginBottom:12}}>Choose which events trigger a WhatsApp message:</div>
       {alertOptions.map(({key,icon,label})=>(
-        <div key={key} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"9px 12px",background:prefs[key]?"rgba(22,163,74,.05)":C.elevated,borderRadius:8,marginBottom:7,border:"1px solid "+(prefs[key]?"rgba(22,163,74,.2)":C.border)}}>
+        <div key={key} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"9px 12px",background:prefs[key]?"var(--primary-soft)":C.elevated,borderRadius:8,marginBottom:7,border:"1px solid "+(prefs[key]?"rgba(22,163,74,.2)":C.border)}}>
           <span style={{fontSize:13,color:C.text}}>{icon} {label}</span>
           <div onClick={()=>setPrefs(p=>({...p,[key]:!p[key]}))} style={{width:36,height:20,borderRadius:10,background:prefs[key]?C.accent:"#cbd5e1",position:"relative",cursor:"pointer",transition:"background .2s",flexShrink:0}}>
             <div style={{position:"absolute",top:2,left:prefs[key]?18:2,width:16,height:16,borderRadius:"50%",background:"#fff",transition:"left .2s",boxShadow:"0 1px 3px rgba(0,0,0,.2)"}}/>
@@ -126,7 +126,7 @@ function Settings({ pigs = [] }){
     </div>
 
     {/* Status */}
-    <div style={{...S.card,background:enabled&&phone&&apikey?"rgba(22,163,74,.04)":"rgba(245,158,11,.04)",border:"1px solid "+(enabled&&phone&&apikey?"rgba(22,163,74,.25)":"rgba(245,158,11,.3)")}}>
+    <div style={{...S.card,background:enabled&&phone&&apikey?"var(--primary-soft)":"rgba(245,158,11,.04)",border:"1px solid "+(enabled&&phone&&apikey?"rgba(22,163,74,.25)":"rgba(245,158,11,.3)")}}>
       <div style={{fontSize:12,color:C.muted}}>
         <b>Status:</b> {enabled&&phone&&apikey?"✅ WhatsApp alerts are active. FarmIQ will send you messages for selected events.":"⚠️ WhatsApp alerts are inactive. "+(!phone?"Enter your phone number. ":"")+(!apikey?"Enter your API key. ":"")+(!enabled?"Toggle 'Enabled' above. ":"")}
       </div>

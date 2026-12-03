@@ -86,7 +86,7 @@ export default function RWMarket({ user }) {
           onChange={e => setForm({ ...form, note: e.target.value })}
           style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ddd", marginBottom: 10, boxSizing: "border-box" }} />
         <button onClick={submit} disabled={saving}
-          style={{ width: "100%", padding: 10, borderRadius: 8, border: "none", background: "#16a34a", color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+          style={{ width: "100%", padding: 10, borderRadius: 8, border: "none", background: "var(--primary)", color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
           {saving ? "Saving..." : "Submit Price"}
         </button>
       </div>

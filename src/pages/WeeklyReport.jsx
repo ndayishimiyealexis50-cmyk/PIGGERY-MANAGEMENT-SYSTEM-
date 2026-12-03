@@ -141,7 +141,7 @@ export default function WeeklyReport({ pigs, feeds, sales, logs, expenses, incom
                 <span style={{ fontWeight: 600, color: C.text }}>{w.name}</span>
                 <span style={{
                   marginLeft: 8, fontSize: 10, padding: '2px 7px', borderRadius: 10,
-                  background: active ? 'rgba(22,163,74,.12)' : 'rgba(239,68,68,.1)',
+                  background: active ? 'var(--primary-soft)' : 'rgba(239,68,68,.1)',
                   color:      active ? C.accent : C.red,
                 }}>
                   {active ? '● Active today' : '○ No report today'}

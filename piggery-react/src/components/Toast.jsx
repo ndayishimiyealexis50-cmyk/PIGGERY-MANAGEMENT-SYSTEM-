@@ -9,7 +9,7 @@ export default function Toast({ message, type = "success", onClose }) {
   return (
     <div style={{
       position: "fixed", bottom: 20, right: 20, zIndex: 9999,
-      background: type === "error" ? "#e53e3e" : "#38a169",
+      background: type === "error" ? "#e53e3e" : "var(--primary)",
       color: "white", padding: "10px 20px", borderRadius: 8
     }}>
       {message}

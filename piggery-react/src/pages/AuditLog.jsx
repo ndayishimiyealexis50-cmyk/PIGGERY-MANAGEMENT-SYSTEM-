@@ -143,7 +143,7 @@ export default function AuditLog({ auditLogs, setAuditLogs }) {
           }}
         >
           {ACTIONS.map((a) => (
-            <option key={a} value={a} style={{ background: '#1a2a1a' }}>
+            <option key={a} value={a} style={{ background: 'var(--primary-dark)' }}>
               {a.charAt(0).toUpperCase() + a.slice(1)}
             </option>
           ))}

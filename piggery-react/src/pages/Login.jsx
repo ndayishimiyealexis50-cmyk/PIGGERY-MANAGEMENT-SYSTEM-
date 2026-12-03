@@ -125,14 +125,14 @@ function ForgotPasswordModal({ initialEmail, onClose }) {
   const overlay = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 };
   const box     = { background: '#fff', borderRadius: 18, width: '100%', maxWidth: 400, boxShadow: '0 24px 64px rgba(0,0,0,.2)', overflow: 'hidden' };
   const msgBox  = (type, txt) => (
-    <div style={{ padding: '10px 14px', background: type === 'err' ? 'rgba(239,68,68,.08)' : 'rgba(22,163,74,.08)', border: '1px solid ' + (type === 'err' ? 'rgba(239,68,68,.25)' : 'rgba(22,163,74,.25)'), borderRadius: 9, color: type === 'err' ? '#dc2626' : '#16a34a', fontSize: 13, marginBottom: 14, lineHeight: 1.5 }}>{txt}</div>
+    <div style={{ padding: '10px 14px', background: type === 'err' ? 'rgba(239,68,68,.08)' : 'var(--primary-soft)', border: '1px solid ' + (type === 'err' ? 'rgba(239,68,68,.25)' : 'rgba(22,163,74,.25)'), borderRadius: 9, color: type === 'err' ? '#dc2626' : '#16a34a', fontSize: 13, marginBottom: 14, lineHeight: 1.5 }}>{txt}</div>
   );
 
   return (
     <div style={overlay} onClick={e => e.target === e.currentTarget && onClose()}>
       <div style={box} className="slide-up">
         {/* Header */}
-        <div style={{ background: 'linear-gradient(145deg,#071410 0%,#0e2213 55%,#102616 100%)', padding: '22px 24px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ background: 'linear-gradient(145deg,var(--primary-dark) 0%,var(--primary) 55%,var(--primary-dark) 100%)', padding: '22px 24px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: 17, fontWeight: 800, color: '#fff' }}>🔐 Account Recovery</div>
             <div style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', marginTop: 3 }}>Regain access to your FarmIQ account</div>
@@ -376,18 +376,18 @@ export default function Login() {
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <>
-      <div className="login-enter" style={{ minHeight: '100vh', background: 'linear-gradient(145deg,#071510 0%,#0c1f13 40%,#0f2516 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif" }}>
+      <div className="login-enter" style={{ minHeight: '100vh', background: 'linear-gradient(145deg,var(--primary-dark) 0%,var(--primary) 40%,var(--primary-dark) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif" }}>
         <div style={{ background: '#fff', borderRadius: 22, width: '100%', maxWidth: 440, boxShadow: '0 24px 80px rgba(0,0,0,.35)', overflow: 'hidden' }}>
 
           {/* ── Header ── */}
-          <div style={{ background: 'linear-gradient(145deg,#071510 0%,#0e2213 55%,#102616 100%)', padding: '28px 28px 22px', position: 'relative', overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', top: -30, right: -20, width: 130, height: 130, background: 'radial-gradient(circle,rgba(74,222,128,.14) 0%,transparent 65%)', pointerEvents: 'none' }} />
+          <div style={{ background: 'linear-gradient(145deg,var(--primary-dark) 0%,var(--primary) 55%,var(--primary-dark) 100%)', padding: '28px 28px 22px', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', top: -30, right: -20, width: 130, height: 130, background: 'radial-gradient(circle,color-mix(in srgb,var(--primary) 12%,transparent) 0%,transparent 65%)', pointerEvents: 'none' }} />
             {/* Online badge */}
             <div style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(255,255,255,.1)', color: '#86efac', fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 20, display: 'flex', alignItems: 'center', gap: 5, letterSpacing: 1 }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#4ade80' }} />
+              <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--primary-soft)' }} />
               ONLINE
             </div>
-            <div style={{ width: 54, height: 54, borderRadius: 14, background: 'rgba(255,255,255,.08)', border: '1.5px solid rgba(74,222,128,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, marginBottom: 12 }}>🐷</div>
+            <div style={{ width: 54, height: 54, borderRadius: 14, background: 'rgba(255,255,255,.08)', border: '1.5px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, marginBottom: 12 }}>🐷</div>
             <p style={{ color: '#fff', fontSize: 22, fontWeight: 800, margin: 0, letterSpacing: -0.5 }}>Alexis Gold Piggery</p>
             <p style={{ color: 'rgba(74,222,128,.6)', fontSize: 10, letterSpacing: 2.5, margin: '4px 0 10px', textTransform: 'uppercase', fontWeight: 700 }}>Farm Management · Rwanda</p>
             <p style={{ color: 'rgba(255,255,255,.55)', fontSize: 13, margin: 0 }}>Welcome back — sign in to manage your farm.</p>
@@ -457,7 +457,7 @@ export default function Login() {
 
             {/* Messages */}
             {err && <div style={{ marginTop: 16, padding: '11px 14px', background: '#fef2f2', border: '1.5px solid #fca5a5', borderRadius: 10, color: '#b91c1c', fontSize: 13, display: 'flex', alignItems: 'flex-start', gap: 8, lineHeight: 1.5 }}><span style={{ flexShrink: 0, marginTop: 1 }}>⚠️</span><span>{err}</span></div>}
-            {ok  && <div style={{ marginTop: 16, padding: '11px 14px', background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: 10, color: '#15803d', fontSize: 13, display: 'flex', alignItems: 'flex-start', gap: 8, lineHeight: 1.5 }}><span style={{ flexShrink: 0, marginTop: 1 }}>✅</span><span>{ok}</span></div>}
+            {ok  && <div style={{ marginTop: 16, padding: '11px 14px', background: 'var(--primary-soft)', border: '1.5px solid var(--primary)', borderRadius: 10, color: '#15803d', fontSize: 13, display: 'flex', alignItems: 'flex-start', gap: 8, lineHeight: 1.5 }}><span style={{ flexShrink: 0, marginTop: 1 }}>✅</span><span>{ok}</span></div>}
 
             {/* Submit */}
             <button onClick={tab === 'login' ? login : reg} disabled={loading || gLoading} style={{ marginTop: 20, width: '100%', padding: '13px', borderRadius: 11, border: 'none', background: (loading || gLoading) ? 'var(--border)' : 'var(--primary)', color: (loading || gLoading) ? 'var(--text-muted)' : 'var(--primary-text)', fontWeight: 700, fontSize: 14.5, cursor: (loading || gLoading) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 18px rgba(0,0,0,.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>

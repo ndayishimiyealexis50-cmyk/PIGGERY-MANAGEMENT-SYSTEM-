@@ -112,7 +112,7 @@ export function WorkerTaskChart({ users, tasks }) {
               <div style={{ height: 8, background: C.elevated, borderRadius: 4, overflow: "hidden" }}>
                 <div style={{
                   height: "100%", width: pct + "%",
-                  background: pct === 100 ? "var(--success)" : pct > 50 ? "var(--primary)" : "#dc2626",
+                  background: pct === 100 ? "var(--primary)" : pct > 50 ? "var(--primary)" : "#dc2626",
                   borderRadius: 4, transition: "width .5s",
                 }} />
               </div>

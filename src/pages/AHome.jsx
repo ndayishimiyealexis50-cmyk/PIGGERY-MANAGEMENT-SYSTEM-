@@ -21,8 +21,8 @@ const C = {
   surface: "#ffffff",
   card:    "#ffffff",
   elevated:"#f4f7f4",
-  border:  "#dde7dd",
-  accent:  "#16a34a",
+  border:  "var(--primary)",
+  accent:  "var(--primary)",
   text:    "#111a11",
   muted:   "#3d5040",
   faint:   "#526b58",
@@ -67,8 +67,8 @@ const S = {
 const MON_LBL = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 const STAGE_ICONS  = { Piglet:"🐣", Weaner:"🐷", Grower:"🐖", Finisher:"🥩", Gilt:"♀️", Sow:"🐗", Boar:"♂️" };
-const STAGE_COLORS = { Piglet:"#f59e0b", Weaner:"#10b981", Grower:"#16a34a", Finisher:"#2563eb", Gilt:"#ec4899", Sow:"#8b5cf6", Boar:"#6366f1" };
-const DONUT_COLORS = ["#16a34a","#f59e0b","#6366f1","#ec4899","#64748b"];
+const STAGE_COLORS = { Piglet:"#f59e0b", Weaner:"var(--primary)", Grower:"var(--primary)", Finisher:"#2563eb", Gilt:"#ec4899", Sow:"#8b5cf6", Boar:"#6366f1" };
+const DONUT_COLORS = ["var(--primary)","#f59e0b","#6366f1","#ec4899","#64748b"];
 
 export default function AHome({
   pigs          = [],
@@ -214,8 +214,8 @@ export default function AHome({
       </div>
 
       {/* ── Capital Banner ── */}
-      <div style={{ background: "linear-gradient(145deg,#071410 0%,#0e2213 55%,#102616 100%)", borderRadius: 14, padding: "18px 22px", marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, boxShadow: "0 8px 28px rgba(0,0,0,.2)", position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", top: -30, right: -20, width: 140, height: 140, background: "radial-gradient(circle,rgba(74,222,128,.12) 0%,transparent 65%)", pointerEvents: "none" }} />
+      <div style={{ background: "linear-gradient(145deg,var(--primary-dark) 0%,var(--primary) 55%,var(--primary-dark) 100%)", borderRadius: 14, padding: "18px 22px", marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, boxShadow: "0 8px 28px rgba(0,0,0,.2)", position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "absolute", top: -30, right: -20, width: 140, height: 140, background: "radial-gradient(circle,color-mix(in srgb,var(--primary) 12%,transparent) 0%,transparent 65%)", pointerEvents: "none" }} />
         <div>
           <div style={{ fontSize: 10, color: "rgba(74,222,128,.7)", fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 5 }}>💵 Business Capital Balance</div>
           <div style={{ fontSize: 30, fontWeight: 800, color: capitalBalance >= 0 ? "#4ade80" : "#f87171", letterSpacing: -.5 }}>
@@ -227,11 +227,11 @@ export default function AHome({
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={() => { setShowCapitalSet(!showCapitalSet); setNewInitial(String(safeCapital.initial || "")); }}
-            style={{ padding: "8px 14px", borderRadius: 9, border: "1px solid rgba(74,222,128,.35)", background: "rgba(74,222,128,.1)", color: "#4ade80", fontSize: 12, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>
+            style={{ padding: "8px 14px", borderRadius: 9, border: "1px solid var(--border)", background: "var(--primary-soft)", color: "var(--primary)", fontSize: 12, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>
             ⚙️ Set Capital
           </button>
           <button onClick={() => setPage("capital")}
-            style={{ padding: "8px 14px", borderRadius: 9, border: "1px solid rgba(74,222,128,.35)", background: "rgba(74,222,128,.1)", color: "#4ade80", fontSize: 12, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>
+            style={{ padding: "8px 14px", borderRadius: 9, border: "1px solid var(--border)", background: "var(--primary-soft)", color: "var(--primary)", fontSize: 12, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>
             📋 View All
           </button>
           <button onClick={fixCapital} disabled={fixing}
@@ -257,14 +257,14 @@ export default function AHome({
 
       {/* ── Fix Done Banner ── */}
       {fixDone && (
-        <div style={{ padding: "12px 16px", background: "rgba(22,163,74,.12)", border: "1px solid rgba(22,163,74,.4)", borderRadius: 10, marginBottom: 12, fontSize: 13, color: "#4ade80", fontWeight: 700 }}>
+        <div style={{ padding: "12px 16px", background: "var(--primary-soft)", border: "1px solid var(--border)", borderRadius: 10, marginBottom: 12, fontSize: 13, color: "#4ade80", fontWeight: 700 }}>
           ✅ Capital fixed! Balance now: {fmtRWF(expectedBalance)}
         </div>
       )}
 
       {/* ── Set Capital Inline Form ── */}
       {showCapitalSet && (
-        <div style={{ ...S.card, marginBottom: 12, border: "1px solid rgba(74,222,128,.3)" }}>
+        <div style={{ ...S.card, marginBottom: 12, border: "1px solid var(--primary)" }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 10 }}>Set Initial Capital</div>
           <div style={{ display: "flex", gap: 9 }}>
             <input type="number" value={newInitial} onChange={e => setNewInitial(e.target.value)}
@@ -293,10 +293,10 @@ export default function AHome({
       {/* ── KPI Tiles ── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))", gap: 12, marginBottom: 16 }}>
         {[
-          { icon:"🐷", label:"Active Pigs",   value: active.length,          sub: `${active.filter(p => p.weight >= 80).length} ready to sell`, color: C.accent, bg:"rgba(22,163,74,.07)",  border:"rgba(22,163,74,.18)" },
-          { icon:"💚", label:"Total Income",   value: fmtRWF(totalInc),        sub: `${sales.length} pig sales`,                                  color:"#10b981", bg:"rgba(16,185,129,.06)", border:"rgba(16,185,129,.18)" },
+          { icon:"🐷", label:"Active Pigs",   value: active.length,          sub: `${active.filter(p => p.weight >= 80).length} ready to sell`, color: C.accent, bg:"var(--primary-soft)",  border:"var(--border)" },
+          { icon:"💚", label:"Total Income",   value: fmtRWF(totalInc),        sub: `${sales.length} pig sales`,                                  color:"#10b981", bg:"var(--primary-soft)", border:"var(--border)" },
           { icon: profit >= 0 ? "✅" : "⚠️",
-                        label:"Net Profit",    value: fmtRWF(profit),          sub: totalInc > 0 ? `${((profit / totalInc) * 100).toFixed(0)}% margin` : "—", color: profit >= 0 ? C.accent : C.red, bg: profit >= 0 ? "rgba(22,163,74,.06)" : "rgba(239,68,68,.06)", border: profit >= 0 ? "rgba(22,163,74,.18)" : "rgba(239,68,68,.18)" },
+                        label:"Net Profit",    value: fmtRWF(profit),          sub: totalInc > 0 ? `${((profit / totalInc) * 100).toFixed(0)}% margin` : "—", color: profit >= 0 ? C.accent : C.red, bg: profit >= 0 ? "var(--primary-soft)" : "rgba(239,68,68,.06)", border: profit >= 0 ? "var(--border)" : "rgba(239,68,68,.18)" },
           { icon:"💎", label:"Herd Value",     value: hasSurveys ? fmtRWF(herdValue) : "No survey", sub: hasSurveys ? `@ RWF ${latestLivePig.price.toLocaleString()}/kg` : "Add a market survey", color: C.purple, bg:"rgba(124,58,237,.06)", border:"rgba(124,58,237,.18)" },
           { icon:"🤰", label:"Pregnant Sows",  value: pregnant.length,         sub: `${upcomingFarrows.length} due this week`,                     color: C.pink,   bg:"rgba(236,72,153,.05)", border:"rgba(236,72,153,.18)" },
           { icon:"👷", label:"Workers",        value: users.filter(u => u.role === "worker" && u.approved).length, sub:"approved accounts",         color: C.blue,   bg:"rgba(37,99,235,.05)",  border:"rgba(37,99,235,.15)" },
@@ -341,7 +341,7 @@ export default function AHome({
           </div>
           <div style={{ display: "flex", gap: 16, marginTop: 4, fontSize: 11, color: C.faint }}>
             <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: "#16a34a", display: "inline-block" }} /> Income
+              <span style={{ width: 10, height: 10, borderRadius: 2, background: "var(--primary)", display: "inline-block" }} /> Income
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
               <span style={{ width: 10, height: 10, borderRadius: 2, background: "#dc2626", display: "inline-block" }} /> Expenses
@@ -399,7 +399,7 @@ export default function AHome({
                 );
               })
           }
-          <div style={{ marginTop: 10, padding: "8px 10px", background: "rgba(22,163,74,.05)", borderRadius: 8, fontSize: 11, color: C.muted, textAlign: "center", fontWeight: 600 }}>
+          <div style={{ marginTop: 10, padding: "8px 10px", background: "var(--primary-soft)", borderRadius: 8, fontSize: 11, color: C.muted, textAlign: "center", fontWeight: 600 }}>
             {active.length} active · {active.filter(p => p.weight >= 80).length} market-ready (80kg+)
           </div>
         </div>

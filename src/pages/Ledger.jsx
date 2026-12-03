@@ -153,13 +153,13 @@ export default function Ledger({
                     <span style={{ color: '#10b981', fontWeight: 700 }}>{fmtRWF(amt)} <span style={{ color: C.faint, fontWeight: 400 }}>({pct}%)</span></span>
                   </div>
                   <div style={{ height: 5, background: C.elevated, borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: pct + '%', background: '#10b981', borderRadius: 3 }} />
+                    <div style={{ height: '100%', width: pct + '%', background: 'var(--primary)', borderRadius: 3 }} />
                   </div>
                 </div>
               );
             })}
             {Object.keys(incByCat).length === 0 && <div style={{ color: C.faint, fontSize: 13 }}>No income yet.</div>}
-            <div style={{ ...S.row, background: 'rgba(16,185,129,.08)', border: '1px solid rgba(16,185,129,.2)', borderRadius: 7, marginTop: 8 }}>
+            <div style={{ ...S.row, background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', borderRadius: 7, marginTop: 8 }}>
               <span style={{ fontWeight: 700, color: C.text }}>TOTAL</span>
               <span style={{ color: '#10b981', fontWeight: 800 }}>{fmtRWF(totalIncome)}</span>
             </div>
@@ -194,7 +194,7 @@ export default function Ledger({
         <div style={{ maxWidth: 500 }}>
           <div style={S.card}>
             <div style={{ fontSize: 14, fontWeight: 700, color: '#10b981', marginBottom: 14 }}>💚 Record Manual Income</div>
-            {iSaved && <div style={{ padding: 10, background: 'rgba(16,185,129,.08)', borderRadius: 8, marginBottom: 12, color: '#10b981', fontSize: 13, fontWeight: 600 }}>✅ Income recorded!</div>}
+            {iSaved && <div style={{ padding: 10, background: 'var(--primary-soft)', borderRadius: 8, marginBottom: 12, color: '#10b981', fontSize: 13, fontWeight: 600 }}>✅ Income recorded!</div>}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
               <div><label style={S.lbl}>Date</label><input type="date" value={iForm.date} onChange={e => setIForm({ ...iForm, date: e.target.value })} style={S.inp} /></div>
               <div><label style={S.lbl}>Category</label>
@@ -206,7 +206,7 @@ export default function Ledger({
               <div><label style={S.lbl}>Description</label><input placeholder="e.g. Manure sale" value={iForm.description} onChange={e => setIForm({ ...iForm, description: e.target.value })} style={S.inp} /></div>
             </div>
             {iForm.amount && parseFloat(iForm.amount) > 0 && (
-              <div style={{ padding: '9px 13px', background: 'rgba(16,185,129,.06)', border: '1px solid rgba(16,185,129,.2)', borderRadius: 8, marginBottom: 12, fontSize: 13, color: '#10b981', fontWeight: 600 }}>
+              <div style={{ padding: '9px 13px', background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', borderRadius: 8, marginBottom: 12, fontSize: 13, color: '#10b981', fontWeight: 600 }}>
                 Capital will increase by {fmtRWF(parseFloat(iForm.amount))}
               </div>
             )}
@@ -253,7 +253,7 @@ export default function Ledger({
             </select>
           </div>
           {(search || filterType !== 'all') && (
-            <div style={{ ...S.card, padding: '10px 14px', marginBottom: 12, background: 'rgba(22,163,74,.04)' }}>
+            <div style={{ ...S.card, padding: '10px 14px', marginBottom: 12, background: 'var(--primary-soft)' }}>
               <div style={{ fontSize: 12, color: C.muted }}>
                 Showing {filtered.length} of {allTx.length} transactions
                 {filterType === 'income' && <span style={{ color: '#10b981', fontWeight: 700, marginLeft: 8 }}>Total: {fmtRWF(filtered.reduce((s, t) => s + (t.amount || 0), 0))}</span>}
@@ -282,7 +282,7 @@ export default function Ledger({
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 2 }}>
-                        <span style={{ fontSize: 11, padding: '2px 7px', borderRadius: 12, background: tx.type === 'income' ? 'rgba(16,185,129,.12)' : 'rgba(239,68,68,.12)', color: tx.type === 'income' ? '#10b981' : C.red, fontWeight: 700 }}>{tx.type === 'income' ? '↑ IN' : '↓ OUT'}</span>
+                        <span style={{ fontSize: 11, padding: '2px 7px', borderRadius: 12, background: tx.type === 'income' ? 'var(--primary-soft)' : 'rgba(239,68,68,.12)', color: tx.type === 'income' ? '#10b981' : C.red, fontWeight: 700 }}>{tx.type === 'income' ? '↑ IN' : '↓ OUT'}</span>
                         <span style={{ color: C.text, fontWeight: 600, fontSize: 12 }}>{tx.cat}</span>
                         {tx.worker && <span style={{ fontSize: 10, color: C.faint }}>· {tx.worker}</span>}
                       </div>
@@ -311,7 +311,7 @@ export default function Ledger({
               </div>
             ))}
             {allTx.length > 0 && (
-              <div style={{ padding: '9px 13px', background: profit >= 0 ? 'rgba(22,163,74,.06)' : 'rgba(239,68,68,.06)', borderRadius: 8, display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
+              <div style={{ padding: '9px 13px', background: profit >= 0 ? 'var(--primary-soft)' : 'rgba(239,68,68,.06)', borderRadius: 8, display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
                 <span style={{ color: C.muted, fontSize: 12 }}>{allTx.length} transactions total</span>
                 <span style={{ fontWeight: 700, color: profit >= 0 ? C.accent : C.red, fontSize: 13 }}>Net: {fmtRWF(profit)}</span>
               </div>

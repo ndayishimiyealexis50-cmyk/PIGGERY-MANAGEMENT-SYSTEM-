@@ -90,7 +90,7 @@ export default function StockManager({ stock, setStock, feeds, pigs, capital, se
 
       {/* Feed consumption monitor */}
       {active.length > 0 && (
-        <div style={{ ...S.card, padding: 14, marginBottom: 14, background: 'rgba(22,163,74,.04)' }}>
+        <div style={{ ...S.card, padding: 14, marginBottom: 14, background: 'var(--primary-soft)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8, fontWeight: 700, color: C.accent }}>
             <span>🌾 Feed Consumption Monitor</span>
             <span style={{ color: daysOfFeedLeft < 7 ? C.red : daysOfFeedLeft < 14 ? C.amber : C.accent }}>{daysOfFeedLeft} days of feed remaining</span>
@@ -159,7 +159,7 @@ export default function StockManager({ stock, setStock, feeds, pigs, capital, se
             );
           })}
           {stock.length > 0 && (
-            <div style={{ ...S.card, padding: 12, background: 'rgba(22,163,74,.04)', border: '1px solid rgba(22,163,74,.15)' }}>
+            <div style={{ ...S.card, padding: 12, background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)' }}>
               <div style={{ fontSize: 12, color: C.muted }}>Total inventory value: <strong style={{ color: C.accent }}>{fmtRWF(totalStockValue)}</strong></div>
             </div>
           )}

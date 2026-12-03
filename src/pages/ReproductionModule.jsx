@@ -244,7 +244,7 @@ export default function ReproductionModule({
                 </div>
                 {/* Birth approval flow */}
                 {farrowingId === r.id ? (
-                  <div style={{ background: 'rgba(22,163,74,.06)', border: '1px solid rgba(22,163,74,.25)', borderRadius: 10, padding: '12px 14px' }}>
+                  <div style={{ background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', borderRadius: 10, padding: '12px 14px' }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 10 }}>🐣 Birth Approval — Step 2 of 2</div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9, marginBottom: 10 }}>
                       <div>
@@ -342,7 +342,7 @@ export default function ReproductionModule({
                         </div>
                       </div>
                       <div style={{ textAlign: 'right', fontSize: 11, color: C.faint, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                        {r.weeklyChecks && <span style={{ padding: '2px 7px', borderRadius: 12, background: pendingChecks.length > 0 ? 'rgba(245,158,11,.12)' : 'rgba(22,163,74,.1)', color: pendingChecks.length > 0 ? C.amber : C.accent, fontWeight: 600, fontSize: 10 }}>{pendingChecks.length > 0 ? '⏰ ' + pendingChecks.length + ' check(s) due' : '✅ On track'}</span>}
+                        {r.weeklyChecks && <span style={{ padding: '2px 7px', borderRadius: 12, background: pendingChecks.length > 0 ? 'rgba(245,158,11,.12)' : 'var(--primary-soft)', color: pendingChecks.length > 0 ? C.amber : C.accent, fontWeight: 600, fontSize: 10 }}>{pendingChecks.length > 0 ? '⏰ ' + pendingChecks.length + ' check(s) due' : '✅ On track'}</span>}
                         <button onClick={() => { if (window.confirm('Delete this farrowing record?')) { const updated = reproductions.filter(x => x.id !== r.id); setReproductions(updated); fsSet('reproductions', updated); window._addAuditLog && window._addAuditLog('delete', 'Farrowing record deleted'); } }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
                       </div>
                     </div>
@@ -357,7 +357,7 @@ export default function ReproductionModule({
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                             {due.map(c => (
                               <div key={c.week}
-                                style={{ padding: '4px 10px', borderRadius: 20, background: c.completed ? 'rgba(22,163,74,.1)' : 'rgba(245,158,11,.1)', border: '1px solid ' + (c.completed ? 'rgba(22,163,74,.3)' : 'rgba(245,158,11,.4)'), fontSize: 10, fontWeight: 600, color: c.completed ? C.accent : C.amber, cursor: c.completed ? 'default' : 'pointer' }}
+                                style={{ padding: '4px 10px', borderRadius: 20, background: c.completed ? 'var(--primary-soft)' : 'rgba(245,158,11,.1)', border: '1px solid ' + (c.completed ? 'rgba(22,163,74,.3)' : 'rgba(245,158,11,.4)'), fontSize: 10, fontWeight: 600, color: c.completed ? C.accent : C.amber, cursor: c.completed ? 'default' : 'pointer' }}
                                 onClick={() => {
                                   if (!c.completed) {
                                     const updated = reproductions.map(x => x.id === r.id ? { ...x, weeklyChecks: (x.weeklyChecks || []).map(wc => wc.week === c.week ? { ...wc, completed: true, completedDate: toDay() } : wc) } : x);
@@ -444,7 +444,7 @@ export default function ReproductionModule({
               if (warnings.length === 0 && !alreadyPreg) infos.push('✅ No inbreeding risks detected. Mating approved.');
               const hasBlock = warnings.some(w => w.startsWith('🚫'));
               return (
-                <div style={{ marginBottom: 12, borderRadius: 9, border: '1.5px solid ' + (warnings.length > 0 ? 'rgba(239,68,68,.4)' : 'rgba(22,163,74,.3)'), background: warnings.length > 0 ? 'rgba(239,68,68,.04)' : 'rgba(22,163,74,.04)', padding: '11px 14px' }}>
+                <div style={{ marginBottom: 12, borderRadius: 9, border: '1.5px solid ' + (warnings.length > 0 ? 'rgba(239,68,68,.4)' : 'rgba(22,163,74,.3)'), background: warnings.length > 0 ? 'rgba(239,68,68,.04)' : 'var(--primary-soft)', padding: '11px 14px' }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: C.text, marginBottom: 8 }}>🧬 Genetic Compatibility Check</div>
                   {warnings.map((w, i) => <div key={i} style={{ fontSize: 12, color: w.startsWith('🚫') ? C.red : C.amber, marginBottom: 5, display: 'flex', gap: 6 }}>{w}</div>)}
                   {infos.map((inf, i) => <div key={i} style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>{inf}</div>)}
@@ -455,7 +455,7 @@ export default function ReproductionModule({
 
             {/* Auto-calculated key dates */}
             {form.matingDate && (
-              <div style={{ background: 'rgba(22,163,74,.05)', border: '1px solid rgba(22,163,74,.2)', borderRadius: 9, padding: '12px 14px', marginBottom: 12 }}>
+              <div style={{ background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', borderRadius: 9, padding: '12px 14px', marginBottom: 12 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: C.accent, marginBottom: 8 }}>📅 Auto-Calculated Key Dates:</div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, fontSize: 12 }}>
                   {[['🔍 Heat Check (Day 21)', addDays(form.matingDate, 21), 'No heat = pregnant!'], ['✅ Confirm Preg (Day 35)', addDays(form.matingDate, 35), 'Physical signs visible'], ['🍽️ Increase Feed (Day 75)', addDays(form.matingDate, 75), '2.5kg/day'], ['🏠 Prepare Pen (Day 100)', addDays(form.matingDate, 100), 'Clean & disinfect'], ['⚠️ Near Birth (Day 110)', addDays(form.matingDate, 110), 'Watch closely'], ['🐣 Expected Birth (Day 114)', addDays(form.matingDate, 114), 'Farrowing day!']].map(([l, v, h]) => (

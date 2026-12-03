@@ -14,7 +14,7 @@ export const PDF_THEME = Object.freeze({
     expense: '#C62828',
     expensePanel: '#FCEEEE',
     profit: '#2E7D32',
-    profitPanel: '#E8F4EA',
+    profitPanel: '#EAF3FA',
     watermark: 'rgba(0, 121, 193, .045)',
   }),
   fonts: Object.freeze({

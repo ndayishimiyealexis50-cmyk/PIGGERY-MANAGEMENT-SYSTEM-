@@ -178,7 +178,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
               <div key={i} style={{ ...S.row, flexWrap: "wrap", gap: 4, borderBottom: "1px solid " + C.elevated, paddingBottom: 6, marginBottom: 6 }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                    <span style={{ fontSize: 11, padding: "2px 7px", borderRadius: 12, background: tx.type === "income" ? "rgba(16,185,129,.12)" : "rgba(239,68,68,.12)", color: tx.type === "income" ? "#10b981" : C.red, fontWeight: 700 }}>{tx.type === "income" ? "↑ IN" : "↓ OUT"}</span>
+                    <span style={{ fontSize: 11, padding: "2px 7px", borderRadius: 12, background: tx.type === "income" ? "var(--primary-soft)" : "rgba(239,68,68,.12)", color: tx.type === "income" ? "#10b981" : C.red, fontWeight: 700 }}>{tx.type === "income" ? "↑ IN" : "↓ OUT"}</span>
                     <span style={{ color: C.text, fontWeight: 600, fontSize: 12 }}>{tx.category}</span>
                   </div>
                   {tx.description && <div style={{ fontSize: 11, color: C.faint, marginTop: 2, paddingLeft: 38 }}>{tx.description}</div>}
@@ -197,7 +197,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
       {/* Add Capital (Inject) */}
       {tab === "inject" && (
         <div style={{ maxWidth: 500 }}>
-          {capSaved && <div style={{ padding: 12, background: "var(--success-soft)", border: "1px solid var(--success)", borderRadius: 9, marginBottom: 14, color: "var(--success)", fontSize: 13, fontWeight: 700 }}>✅ Capital added successfully! Balance updated.</div>}
+          {capSaved && <div style={{ padding: 12, background: "var(--primary-soft)", border: "1px solid var(--primary)", borderRadius: 9, marginBottom: 14, color: "var(--success)", fontSize: 13, fontWeight: 700 }}>✅ Capital added successfully! Balance updated.</div>}
           <div style={{ background: "var(--primary-dark)", borderRadius: 14, padding: "16px 18px", marginBottom: 14, color: "#fff" }}>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,.9)", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Current Balance Before Injection</div>
             <div style={{ fontSize: 26, fontWeight: 800, color: balance >= 0 ? "var(--success-on-balance)" : "var(--danger-on-balance)" }}>{fmtRWF(balance)}</div>
@@ -319,7 +319,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 2 }}>
-                        <span style={{ fontSize: 11, padding: "2px 7px", borderRadius: 12, background: tx.type === "income" ? "rgba(16,185,129,.12)" : "rgba(239,68,68,.12)", color: tx.type === "income" ? "#10b981" : C.red, fontWeight: 700 }}>{tx.type === "income" ? "↑ IN" : "↓ OUT"}</span>
+                        <span style={{ fontSize: 11, padding: "2px 7px", borderRadius: 12, background: tx.type === "income" ? "var(--primary-soft)" : "rgba(239,68,68,.12)", color: tx.type === "income" ? "#10b981" : C.red, fontWeight: 700 }}>{tx.type === "income" ? "↑ IN" : "↓ OUT"}</span>
                         <span style={{ color: C.text, fontWeight: 600, fontSize: 12 }}>{tx.category}</span>
                         {tx.manual && <span style={{ fontSize: 9, color: C.faint, background: C.elevated, padding: "1px 5px", borderRadius: 5 }}>manual</span>}
                       </div>

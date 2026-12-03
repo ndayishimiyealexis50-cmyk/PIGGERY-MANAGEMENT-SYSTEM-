@@ -232,7 +232,7 @@ export default function PigAssessmentHistory({ pigs, setPigs, assessments, setAs
           )}
 
           {pigAnalytics.length > 0 && (
-            <div style={{ ...S.card, background: 'rgba(22,163,74,.04)', border: '1px solid rgba(22,163,74,.2)', marginBottom: 14 }}>
+            <div style={{ ...S.card, background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', marginBottom: 14 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 10 }}>💡 Farm Growth Summary</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(130px,1fr))', gap: 10 }}>
                 {(() => {

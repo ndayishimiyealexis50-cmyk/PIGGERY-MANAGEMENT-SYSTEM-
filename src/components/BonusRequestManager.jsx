@@ -16,7 +16,6 @@ import { C, S } from "../styles";
 import { fsSet } from "../lib/firestore";
 import { uid, toDay, isAdminUser, fmtRWF } from "../utils/helpers";
 import { safeSubmit } from "../utils/safeSubmit";
-import { notifyChange } from "../lib/notify";
 
 const BONUS_REASONS = [
   "Night duty / overnight watch",
@@ -33,7 +32,7 @@ function StatusBadge({ status }) {
   const map = {
     pending:  { c: "#d97706", bg: "rgba(245,158,11,.1)",  b: "rgba(245,158,11,.3)",  l: "⏳ Pending" },
     consulted:{ c: "#2563eb", bg: "rgba(37,99,235,.1)",   b: "rgba(37,99,235,.3)",   l: "💬 Consulted" },
-    approved: { c: "#16a34a", bg: "rgba(22,163,74,.1)",   b: "rgba(22,163,74,.3)",   l: "✅ Approved" },
+    approved: { c: "#16a34a", bg: "var(--primary-soft)",   b: "var(--primary)",   l: "✅ Approved" },
     rejected: { c: "#dc2626", bg: "rgba(239,68,68,.1)",   b: "rgba(239,68,68,.3)",   l: "❌ Rejected" },
   };
   const s = map[status] || map.pending;
@@ -49,9 +48,11 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
   const [tab, setTab]       = useState(isAdmin ? "pending" : "request");
   const [toast, setToast]   = useState(null);
   const [saving, setSaving] = useState(false);
-  const [savingRequestId, setSavingRequestId] = useState(null);
-  const [amounts, setAmounts] = useState({});
-  const [saveResults, setSaveResults] = useState({});
+
+  // Admin consult modal state
+  const [consultId, setConsultId] = useState(null);
+  const [suggestAmt, setSuggestAmt] = useState("");
+  const [adminNote, setAdminNote]   = useState("");
 
   // Worker request form
   const [reqForm, setReqForm] = useState({ reason: "", description: "", date: toDay(), workedHours: "" });
@@ -59,7 +60,8 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
   const showToast = (msg, type = "success") => { setToast({ msg, type }); setTimeout(() => setToast(null), 3800); };
 
   const myRequests    = (bonusRequests || []).filter(r => r.workerId === user.uid || r.workerId === user.id);
-  const pendingReqs   = (bonusRequests || []).filter(r => r.status === "pending" || r.status === "consulted");
+  const pendingReqs   = (bonusRequests || []).filter(r => r.status === "pending");
+  const allRequests   = (bonusRequests || []).slice().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
   // ── Worker: submit ──────────────────────────────────────────────
   async function submitRequest() {
@@ -85,80 +87,120 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
     setSaving(false);
   }
 
-  async function updateBonusStatus(id, status) {
-    const request = (bonusRequests || []).find(r => r.id === id);
-    if (!request) return;
-
-    const amount = Number(amounts[id] ?? request.suggestedAmount ?? request.amount);
-    if (status === "approved" && (!Number.isFinite(amount) || amount <= 0)) {
-      setSaveResults(prev => ({ ...prev, [id]: "Not saved ❌ Enter a valid bonus amount (RWF)." }));
-      return;
-    }
-
+  // ── Admin: consult & suggest ────────────────────────────────────
+  async function consultAndSuggest(id) {
+    if (!suggestAmt || parseFloat(suggestAmt) <= 0) { showToast("Enter a suggested bonus amount.", "error"); return; }
+    setSaving(true);
     const updated = (bonusRequests || []).map(r => r.id === id ? {
-      ...r,
-      status,
-      ...(status === "approved" ? {
-        amount,
-        suggestedAmount: amount,
-        approvedAt: new Date().toISOString(),
-        approvedBy: user.name,
-      } : {
-        rejectedAt: new Date().toISOString(),
-        rejectedBy: user.name,
-      }),
+      ...r, status: "consulted", suggestedAmount: parseFloat(suggestAmt),
+      adminNote, consultedAt: new Date().toISOString(), consultedBy: user.name,
     } : r);
+    const result = await safeSubmit(
+      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      { requestKey: `bonus-consult:${id}:${suggestAmt}`, onSavingChange: setSaving, successText: "Consultation saved" },
+    );
+    if (!result.ok) { setSaving(false); return; }
+    setBonusRequests(updated);
+    setConsultId(null); setSuggestAmt(""); setAdminNote("");
+    window._addAuditLog?.("edit", "Bonus consultation saved");
+    showToast("✅ Consultation saved — bonus amount suggested to worker.");
+    setSaving(false);
+  }
 
-    setSavingRequestId(id);
-    setSaveResults(prev => ({ ...prev, [id]: "" }));
-    try {
-      await fsSet("bonusRequests", updated, { throwOnError: true });
-      setBonusRequests(updated);
-      const notificationSent = await notifyChange("bonusRequests", status, {
-        ...request,
-        title: `Bonus request ${status}`,
-      });
-      const result = notificationSent
-        ? "Saved ✅"
-        : "Saved ✅ — worker notification could not be sent.";
-      setSaveResults(prev => ({ ...prev, [id]: result }));
-      showToast(result, notificationSent ? "success" : "error");
-      window._addAuditLog?.(status === "approved" ? "approve" : "reject", `Bonus request ${status} for ${request.workerName}`);
-    } catch (error) {
-      const reason = error?.message || error?.code || "Unexpected Firestore error.";
-      const message = `Not saved ❌ ${reason}`;
-      setSaveResults(prev => ({ ...prev, [id]: message }));
-      showToast(message, "error");
-    } finally {
-      setSavingRequestId(null);
+  // ── Admin: approve ──────────────────────────────────────────────
+  async function approveBonus(id, directAmount) {
+    setSaving(true);
+    const existing = (bonusRequests || []).find(r => r.id === id);
+    let finalAmount = parseFloat(directAmount) || 0;
+    if (finalAmount <= 0) finalAmount = parseFloat(existing?.suggestedAmount) || 0;
+    if (finalAmount <= 0) {
+      const input = window.prompt("Enter approved bonus amount (RWF):");
+      finalAmount = parseFloat(input) || 0;
+      if (finalAmount <= 0) { showToast("Please enter a valid bonus amount.", "error"); setSaving(false); return; }
     }
+    const updated = (bonusRequests || []).map(r => r.id === id ? {
+      ...r, status: "approved", suggestedAmount: finalAmount,
+      approvedAt: new Date().toISOString(), approvedBy: user.name,
+    } : r);
+    const result = await safeSubmit(
+      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      { requestKey: `bonus-approve:${id}:${finalAmount}`, onSavingChange: setSaving, successText: "Bonus approved" },
+    );
+    if (!result.ok) { setSaving(false); return; }
+    setBonusRequests(updated);
+    showToast(`✅ Bonus of ${fmtRWF(finalAmount)} approved! Will be added to next salary.`);
+    window._addAuditLog?.("approve", `Bonus approved: ${fmtRWF(finalAmount)}`);
+    setSaving(false);
+    setConsultId(null); setSuggestAmt(""); setAdminNote("");
+  }
+
+  // ── Admin: reject ───────────────────────────────────────────────
+  async function rejectBonus(id) {
+    const reason = window.prompt("Reason for rejection (optional):") || "";
+    setSaving(true);
+    const updated = (bonusRequests || []).map(r => r.id === id ? {
+      ...r, status: "rejected", rejectedAt: new Date().toISOString(),
+      rejectedBy: user.name, rejectionReason: reason,
+    } : r);
+    const result = await safeSubmit(
+      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      { requestKey: `bonus-reject:${id}:${reason}`, onSavingChange: setSaving, successText: "Bonus request rejected" },
+    );
+    if (!result.ok) { setSaving(false); return; }
+    setBonusRequests(updated);
+    window._addAuditLog?.("reject", "Bonus request rejected");
+    showToast("Bonus request rejected.");
+    setSaving(false);
   }
 
   const tabs = isAdmin
-    ? [
-      ["pending", `⏳ Pending (${pendingReqs.length})`],
-      ["approved", `✅ Approved (${(bonusRequests || []).filter(r => r.status === "approved").length})`],
-      ["rejected", `❌ Rejected (${(bonusRequests || []).filter(r => r.status === "rejected").length})`],
-    ]
+    ? [["pending", `🔔 Pending (${pendingReqs.length})`], ["all", "📋 All Requests"]]
     : [["request", "➕ Declare Bonus"], ["mine", "📋 My Requests"]];
-  const adminRequests = (bonusRequests || [])
-    .filter(r => tab === "pending"
-      ? r.status === "pending" || r.status === "consulted"
-      : r.status === tab)
-    .slice()
-    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
   return (
     <div className="fade-in">
       {/* Toast */}
       {toast && (
-        <div style={{ position: "fixed", top: 18, right: 18, zIndex: 9998, padding: "12px 20px", background: toast.type === "error" ? "rgba(254,242,242,.98)" : "rgba(240,253,244,.98)", border: "1px solid " + (toast.type === "error" ? "rgba(252,165,165,.8)" : "rgba(110,231,183,.8)"), borderRadius: 12, fontWeight: 700, fontSize: 13, color: toast.type === "error" ? "#dc2626" : "#065f46", boxShadow: "0 8px 30px rgba(0,0,0,.15)", backdropFilter: "blur(8px)" }}>
+        <div style={{ position: "fixed", top: 18, right: 18, zIndex: 9998, padding: "12px 20px", background: toast.type === "error" ? "rgba(254,242,242,.98)" : "var(--primary-soft)", border: "1px solid " + (toast.type === "error" ? "rgba(252,165,165,.8)" : "rgba(110,231,183,.8)"), borderRadius: 12, fontWeight: 700, fontSize: 13, color: toast.type === "error" ? "#dc2626" : "#065f46", boxShadow: "0 8px 30px rgba(0,0,0,.15)", backdropFilter: "blur(8px)" }}>
           {toast.msg}
         </div>
       )}
 
+      {/* Admin: Consult modal */}
+      {consultId && (() => {
+        const req = (bonusRequests || []).find(r => r.id === consultId);
+        if (!req) return null;
+        return (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 9997, display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(6px)" }}
+            onClick={e => e.target === e.currentTarget && setConsultId(null)}>
+            <div style={{ background: "#fff", borderRadius: 18, padding: 28, width: 440, maxWidth: "95vw", boxShadow: "0 28px 70px rgba(0,0,0,.18)" }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: C.text, marginBottom: 4 }}>💬 Consult Bonus Request</div>
+              <div style={{ fontSize: 12, color: C.faint, marginBottom: 16 }}>Review the worker's request and suggest an appropriate bonus amount.</div>
+              <div style={{ background: C.elevated, borderRadius: 10, padding: "12px 14px", marginBottom: 16, border: "1px solid " + C.border }}>
+                <div style={{ fontWeight: 700, fontSize: 13, color: C.text, marginBottom: 4 }}>🧑‍🌾 {req.workerName} — {req.reason}</div>
+                <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.6 }}>{req.description}</div>
+                <div style={{ fontSize: 11, color: C.faint, marginTop: 6 }}>📅 {req.date} {req.workedHours ? `· ⏱️ ${req.workedHours} hrs` : ""}</div>
+              </div>
+              <div style={{ marginBottom: 12 }}>
+                <label style={S.lbl}>💰 Suggested Bonus Amount (RWF)</label>
+                <input type="number" min="0" placeholder="e.g. 15000" value={suggestAmt} onChange={e => setSuggestAmt(e.target.value)} style={S.inp} />
+              </div>
+              <div style={{ marginBottom: 16 }}>
+                <label style={S.lbl}>📝 Admin Note / Reason</label>
+                <textarea rows={2} placeholder="e.g. Good effort during farrowing, approved as overtime bonus" value={adminNote} onChange={e => setAdminNote(e.target.value)} style={{ ...S.inp, resize: "vertical" }} />
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => consultAndSuggest(consultId)} disabled={saving} style={{ ...S.btn(C.blue), flex: 1, padding: "10px", fontSize: 13 }}>💬 Save Consultation</button>
+                <button onClick={() => approveBonus(consultId, suggestAmt)} disabled={saving} style={{ ...S.btn(C.accent), flex: 1, padding: "10px", fontSize: 13 }}>✅ Approve Directly</button>
+                <button onClick={() => setConsultId(null)} style={{ padding: "10px 14px", borderRadius: 9, border: "1px solid " + C.border, background: C.elevated, color: C.muted, fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Banner */}
-      <div style={{ background: "linear-gradient(135deg,#0c1f12 0%,#102316 55%,#0d1f10 100%)", borderRadius: 14, padding: "22px 24px", marginBottom: 18, boxShadow: "0 8px 28px rgba(0,0,0,.18)" }}>
+      <div style={{ background: "linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 55%,var(--primary-dark) 100%)", borderRadius: 14, padding: "22px 24px", marginBottom: 18, boxShadow: "0 8px 28px rgba(0,0,0,.18)" }}>
         <div style={{ fontSize: 18, fontWeight: 800, color: "#fff", marginBottom: 3 }}>🌟 Bonus Requests</div>
         <div style={{ fontSize: 12, color: "rgba(255,255,255,.5)", marginBottom: 14 }}>{isAdmin ? "Review & approve worker bonus declarations" : "Declare extra work done for bonus consideration"}</div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -247,7 +289,7 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
                 </div>
               )}
               {r.status === "approved" && (
-                <div style={{ background: "rgba(22,163,74,.06)", border: "1px solid rgba(22,163,74,.2)", borderRadius: 8, padding: "10px 12px", fontSize: 12 }}>
+                <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft)", borderRadius: 8, padding: "10px 12px", fontSize: 12 }}>
                   <div style={{ fontWeight: 700, color: C.accent }}>✅ Bonus Approved — {fmtRWF(r.suggestedAmount)}</div>
                   {r.adminNote && <div style={{ color: C.muted, marginTop: 3 }}>Admin note: <em>{r.adminNote}</em></div>}
                 </div>
@@ -262,56 +304,66 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
         </div>
       )}
 
-      {/* ── Admin: requests by status ── */}
-      {isAdmin && (
+      {/* ── Admin: pending ── */}
+      {isAdmin && tab === "pending" && (
         <div>
-          {adminRequests.length === 0 ? (
+          {pendingReqs.length === 0 ? (
             <div style={{ ...S.card, textAlign: "center", padding: 32, color: C.faint }}>
-              <div style={{ fontSize: 32, marginBottom: 8 }}>{tab === "pending" ? "⏳" : "📋"}</div>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>No {tab} bonus requests</div>
+              <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}>No pending bonus requests</div>
+              <div style={{ fontSize: 12 }}>All worker bonus requests have been reviewed.</div>
             </div>
-          ) : adminRequests.map(r => (
-            <div key={r.id} style={{ ...S.card, borderLeft: "4px solid " + (r.status === "approved" ? C.accent : r.status === "rejected" ? C.red : C.amber) }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8, gap: 10 }}>
+          ) : pendingReqs.map(r => (
+            <div key={r.id} style={{ ...S.card, borderLeft: "4px solid " + C.amber }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: C.text }}>🧑‍🌾 {r.workerName || "Worker"}</div>
-                  <div style={{ fontSize: 12, color: C.accent, fontWeight: 600 }}>Type: {r.reason || "Bonus request"}</div>
-                  <div style={{ fontSize: 11, color: C.faint }}>📅 {r.date || "Date not provided"} · ⏱️ {r.workedHours || "—"} hrs</div>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: C.text }}>🧑‍🌾 {r.workerName}</div>
+                  <div style={{ fontSize: 12, color: C.accent, fontWeight: 600 }}>{r.reason}</div>
+                  <div style={{ fontSize: 11, color: C.faint }}>📅 {r.date} {r.workedHours ? `· ⏱️ ${r.workedHours} hrs` : ""} · Submitted {r.createdAt?.slice(0, 10)}</div>
                 </div>
                 <StatusBadge status={r.status} />
               </div>
               <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.6, background: C.elevated, padding: "10px 12px", borderRadius: 8, marginBottom: 12, border: "1px solid " + C.border }}>
-                {r.description || "No description provided."}
+                "{r.description}"
               </div>
-              {(r.status === "pending" || r.status === "consulted") && (
-                <>
-                  <label style={S.lbl}>Bonus amount (RWF)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    placeholder="Enter approved amount"
-                    value={amounts[r.id] ?? r.suggestedAmount ?? r.amount ?? ""}
-                    onChange={e => setAmounts(prev => ({ ...prev, [r.id]: e.target.value }))}
-                    style={{ ...S.inp, marginBottom: 10 }}
-                    disabled={savingRequestId === r.id}
-                  />
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <button onClick={() => updateBonusStatus(r.id, "approved")} disabled={savingRequestId === r.id} style={{ ...S.btn(C.accent), fontSize: 12, padding: "7px 13px" }}>
-                      {savingRequestId === r.id ? "Saving…" : "✅ Approve"}
-                    </button>
-                    <button onClick={() => updateBonusStatus(r.id, "rejected")} disabled={savingRequestId === r.id} style={{ ...S.btn(C.red), fontSize: 12, padding: "7px 13px" }}>
-                      {savingRequestId === r.id ? "Saving…" : "❌ Reject"}
-                    </button>
-                  </div>
-                </>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button onClick={() => { setConsultId(r.id); setSuggestAmt(""); setAdminNote(""); }} style={{ ...S.btn(C.blue), fontSize: 12, padding: "7px 13px" }}>💬 Consult &amp; Suggest Amount</button>
+                <button onClick={() => approveBonus(r.id)} style={{ ...S.btn(C.accent), fontSize: 12, padding: "7px 13px" }}>✅ Approve</button>
+                <button onClick={() => rejectBonus(r.id)} style={{ ...S.btn(C.red), fontSize: 12, padding: "7px 13px" }}>❌ Reject</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Admin: all requests ── */}
+      {isAdmin && tab === "all" && (
+        <div>
+          {allRequests.length === 0 ? (
+            <div style={{ ...S.card, textAlign: "center", padding: 24, color: C.faint, fontSize: 13 }}>No bonus requests yet.</div>
+          ) : allRequests.map(r => (
+            <div key={r.id} style={{ ...S.card, borderLeft: "4px solid " + (r.status === "approved" ? C.accent : r.status === "rejected" ? C.red : r.status === "consulted" ? C.blue : C.amber) }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 13 }}>{r.workerName} — {r.reason}</div>
+                  <div style={{ fontSize: 11, color: C.faint }}>📅 {r.date} {r.workedHours ? `· ${r.workedHours} hrs` : ""}</div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                  <StatusBadge status={r.status} />
+                  {r.suggestedAmount > 0 && <span style={{ fontWeight: 700, color: C.accent, fontSize: 12 }}>{fmtRWF(r.suggestedAmount)}</span>}
+                </div>
+              </div>
+              <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, marginBottom: r.status === "pending" ? 10 : 0 }}>{r.description}</div>
+              {r.status === "pending" && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                  <button onClick={() => { setConsultId(r.id); setSuggestAmt(""); setAdminNote(""); }} style={{ ...S.btn(C.blue), fontSize: 11, padding: "5px 11px" }}>💬 Consult</button>
+                  <button onClick={() => approveBonus(r.id)} style={{ ...S.btn(C.accent), fontSize: 11, padding: "5px 11px" }}>✅ Approve</button>
+                  <button onClick={() => rejectBonus(r.id)} style={{ ...S.btn(C.red), fontSize: 11, padding: "5px 11px" }}>❌ Reject</button>
+                </div>
               )}
-              {r.status === "approved" && (
-                <div style={{ fontSize: 12, fontWeight: 700, color: C.accent }}>{fmtRWF(r.amount ?? r.suggestedAmount ?? 0)}</div>
-              )}
-              {saveResults[r.id] && (
-                <div role="status" style={{ fontSize: 12, fontWeight: 700, marginTop: 8, color: saveResults[r.id].startsWith("Not saved") ? C.red : C.accent }}>
-                  {saveResults[r.id]}
+              {r.status === "consulted" && (
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button onClick={() => approveBonus(r.id)} style={{ ...S.btn(C.accent), fontSize: 11, padding: "5px 11px" }}>✅ Approve Now</button>
                 </div>
               )}
             </div>

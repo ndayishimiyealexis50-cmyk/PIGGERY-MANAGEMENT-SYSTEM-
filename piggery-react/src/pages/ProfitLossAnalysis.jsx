@@ -106,16 +106,16 @@ export default function ProfitLossAnalysis({
       {/* Key metrics banner */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(140px,1fr))', gap: 10, marginBottom: 14 }}>
         {[
-          { l: 'Net Profit', v: fmtRWF(realizedProfit), c: realizedProfit >= 0 ? C.accent : C.red, bg: realizedProfit >= 0 ? 'rgba(22,163,74,.06)' : 'rgba(239,68,68,.06)' },
+          { l: 'Net Profit', v: fmtRWF(realizedProfit), c: realizedProfit >= 0 ? C.accent : C.red, bg: realizedProfit >= 0 ? 'var(--primary-soft)' : 'rgba(239,68,68,.06)' },
           { l: 'Net Margin', v: netMargin + '%', c: parseFloat(netMargin) >= 20 ? C.accent : parseFloat(netMargin) >= 0 ? C.amber : C.red, bg: 'rgba(245,158,11,.04)' },
           { l: 'Gross Margin', v: grossMargin + '%', c: C.blue, bg: 'rgba(37,99,235,.04)' },
           { l: 'ROI', v: roi + '%', c: C.purple, bg: 'rgba(124,58,237,.04)' },
-          { l: 'Total Income', v: fmtRWF(totalIncome), c: '#10b981', bg: 'rgba(16,185,129,.04)' },
+          { l: 'Total Income', v: fmtRWF(totalIncome), c: '#10b981', bg: 'var(--primary-soft)' },
           { l: 'Total Expenses', v: fmtRWF(totalExpense), c: C.red, bg: 'rgba(239,68,68,.04)' },
           { l: 'Herd Value', v: fmtRWF(herdValue), c: C.purple, bg: 'rgba(124,58,237,.04)' },
           { l: 'Stock Value', v: fmtRWF(stockInventoryValue), c: C.blue, bg: 'rgba(37,99,235,.04)' },
           { l: 'Salaries Paid', v: fmtRWF(totalSalaryCost), c: C.amber, bg: 'rgba(245,158,11,.04)' },
-          { l: 'Portfolio P&L', v: fmtRWF(totalPortfolioPnL), c: totalPortfolioPnL >= 0 ? C.accent : C.red, bg: totalPortfolioPnL >= 0 ? 'rgba(22,163,74,.06)' : 'rgba(239,68,68,.06)' },
+          { l: 'Portfolio P&L', v: fmtRWF(totalPortfolioPnL), c: totalPortfolioPnL >= 0 ? C.accent : C.red, bg: totalPortfolioPnL >= 0 ? 'var(--primary-soft)' : 'rgba(239,68,68,.06)' },
         ].map(s => (
           <div key={s.l} style={{ background: s.bg, border: '1px solid ' + C.border, borderRadius: 11, padding: '12px 14px' }}>
             <div style={{ fontSize: 10, color: C.faint, textTransform: 'uppercase', letterSpacing: .5, marginBottom: 5 }}>{s.l}</div>
@@ -150,29 +150,29 @@ export default function ProfitLossAnalysis({
       {/* OVERVIEW — P&L Statement */}
       {tab === 'overview' && (
         <div>
-          <div style={{ ...S.card, background: totalPortfolioPnL >= 0 ? 'rgba(22,163,74,.03)' : 'rgba(239,68,68,.03)', border: '1px solid ' + (totalPortfolioPnL >= 0 ? 'rgba(22,163,74,.2)' : 'rgba(239,68,68,.2)') }}>
+          <div style={{ ...S.card, background: totalPortfolioPnL >= 0 ? 'var(--primary-soft)' : 'rgba(239,68,68,.03)', border: '1px solid ' + (totalPortfolioPnL >= 0 ? 'rgba(22,163,74,.2)' : 'rgba(239,68,68,.2)') }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 14, paddingBottom: 10, borderBottom: '2px solid ' + (totalPortfolioPnL >= 0 ? 'rgba(22,163,74,.2)' : 'rgba(239,68,68,.2)') }}>📊 Profit & Loss Statement</div>
             {[
               { l: '🏷️ Pig Sale Revenue', v: fmtRWF(totalSaleInc), c: '#10b981' },
               { l: '💰 Other Income', v: fmtRWF(totalOtherInc), c: '#10b981' },
-              { l: 'TOTAL REVENUE', v: fmtRWF(totalIncome), c: '#10b981', bold: true, bg: 'rgba(16,185,129,.07)' },
+              { l: 'TOTAL REVENUE', v: fmtRWF(totalIncome), c: '#10b981', bold: true, bg: 'var(--primary-soft)' },
               { l: '🌾 Feed Costs', v: '(' + fmtRWF(totalFeedCost) + ')', c: C.red },
               { l: '💊 Vet & Medicine', v: '(' + fmtRWF(totalVetCost) + ')', c: C.red },
               { l: '👷 Labour', v: '(' + fmtRWF(totalLabourCost) + ')', c: C.red },
               { l: '💼 Salaries', v: '(' + fmtRWF(totalSalaryCost) + ')', c: C.red },
               { l: '📦 Other Expenses', v: '(' + fmtRWF(totalOtherExp) + ')', c: C.red },
               { l: 'TOTAL EXPENSES', v: '(' + fmtRWF(totalExpense) + ')', c: C.red, bold: true, bg: 'rgba(239,68,68,.07)' },
-              { l: 'NET REALIZED PROFIT', v: fmtRWF(realizedProfit), c: realizedProfit >= 0 ? C.accent : C.red, bold: true, bg: realizedProfit >= 0 ? 'rgba(22,163,74,.1)' : 'rgba(239,68,68,.1)' },
+              { l: 'NET REALIZED PROFIT', v: fmtRWF(realizedProfit), c: realizedProfit >= 0 ? C.accent : C.red, bold: true, bg: realizedProfit >= 0 ? 'var(--primary-soft)' : 'rgba(239,68,68,.1)' },
               { l: '🐷 Herd Market Value (unrealized)', v: fmtRWF(herdValue), c: C.purple },
               { l: '📦 Stock Inventory Value', v: fmtRWF(stockInventoryValue), c: C.blue },
-              { l: 'TOTAL PORTFOLIO', v: fmtRWF(totalPortfolioPnL), c: totalPortfolioPnL >= 0 ? C.accent : C.red, bold: true, bg: totalPortfolioPnL >= 0 ? 'rgba(22,163,74,.12)' : 'rgba(239,68,68,.12)' },
+              { l: 'TOTAL PORTFOLIO', v: fmtRWF(totalPortfolioPnL), c: totalPortfolioPnL >= 0 ? C.accent : C.red, bold: true, bg: totalPortfolioPnL >= 0 ? 'var(--primary-soft)' : 'rgba(239,68,68,.12)' },
             ].map(({ l, v, c, bold, bg }) => (
               <div key={l} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px ' + (bg ? '12px' : '2px'), marginBottom: 2, borderRadius: bg ? 7 : 0, background: bg || 'transparent' }}>
                 <span style={{ fontSize: bold ? 13 : 12, fontWeight: bold ? 700 : 400, color: bold ? C.text : C.muted }}>{l}</span>
                 <span style={{ fontSize: bold ? 14 : 13, fontWeight: bold ? 800 : 600, color: c }}>{v}</span>
               </div>
             ))}
-            <div style={{ marginTop: 10, padding: '9px 12px', background: 'rgba(22,163,74,.05)', borderRadius: 8, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+            <div style={{ marginTop: 10, padding: '9px 12px', background: 'var(--primary-soft)', borderRadius: 8, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 11, color: C.muted }}>Net Margin: <b style={{ color: parseFloat(netMargin) >= 0 ? C.accent : C.red }}>{netMargin}%</b></span>
               <span style={{ fontSize: 11, color: C.muted }}>Gross Margin: <b style={{ color: C.blue }}>{grossMargin}%</b></span>
               <span style={{ fontSize: 11, color: C.muted }}>ROI: <b style={{ color: C.purple }}>{roi}%</b></span>
@@ -240,13 +240,13 @@ export default function ProfitLossAnalysis({
                     <span style={{ color: '#10b981', fontWeight: 700 }}>{fmtRWF(amt)} <span style={{ color: C.faint, fontWeight: 400 }}>({pct}%)</span></span>
                   </div>
                   <div style={{ height: 8, background: C.elevated, borderRadius: 4, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: pct + '%', background: '#10b981', borderRadius: 4, transition: 'width .4s' }} />
+                    <div style={{ height: '100%', width: pct + '%', background: 'var(--primary)', borderRadius: 4, transition: 'width .4s' }} />
                   </div>
                 </div>
               );
             })}
             {totalIncome > 0 && (
-              <div style={{ marginTop: 10, padding: '9px 13px', background: 'rgba(16,185,129,.06)', borderRadius: 8, display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ marginTop: 10, padding: '9px 13px', background: 'var(--primary-soft)', borderRadius: 8, display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.muted, fontSize: 13 }}>Total Income</span>
                 <span style={{ color: '#10b981', fontWeight: 700 }}>{fmtRWF(totalIncome)}</span>
               </div>
@@ -289,7 +289,7 @@ export default function ProfitLossAnalysis({
               );
             })}
             {fSales.length > 0 && (
-              <div style={{ padding: '9px 13px', background: 'rgba(16,185,129,.06)', borderRadius: 8, display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ padding: '9px 13px', background: 'var(--primary-soft)', borderRadius: 8, display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.muted, fontSize: 13 }}>Total · {fSales.length} sale(s)</span>
                 <span style={{ color: '#10b981', fontWeight: 700 }}>{fmtRWF(totalSaleInc)}</span>
               </div>
@@ -349,7 +349,7 @@ export default function ProfitLossAnalysis({
       {/* 30-DAY FORECAST */}
       {tab === '30day' && (
         <div>
-          <div style={{ ...S.card, background: 'rgba(22,163,74,.04)', border: '1px solid rgba(22,163,74,.2)', marginBottom: 14 }}>
+          <div style={{ ...S.card, background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', marginBottom: 14 }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: C.accent, marginBottom: 16 }}>📅 30-Day Profit Forecast</div>
             {[
               ['🐷 Market-ready pigs (80kg+)', `${ready80.length} pigs`, C.accent],
@@ -365,7 +365,7 @@ export default function ProfitLossAnalysis({
                 <span style={{ fontWeight: 700, color: c, fontSize: 13 }}>{v}</span>
               </div>
             ))}
-            <div style={{ marginTop: 14, padding: '13px 16px', borderRadius: 10, background: forecast30Profit + expectedPigletValue >= 0 ? 'rgba(22,163,74,.1)' : 'rgba(239,68,68,.08)', border: '1px solid ' + (forecast30Profit + expectedPigletValue >= 0 ? 'rgba(22,163,74,.3)' : 'rgba(239,68,68,.3)') }}>
+            <div style={{ marginTop: 14, padding: '13px 16px', borderRadius: 10, background: forecast30Profit + expectedPigletValue >= 0 ? 'var(--primary-soft)' : 'rgba(239,68,68,.08)', border: '1px solid ' + (forecast30Profit + expectedPigletValue >= 0 ? 'rgba(22,163,74,.3)' : 'rgba(239,68,68,.3)') }}>
               <div style={{ fontSize: 12, color: C.muted, marginBottom: 3 }}>30-Day Total Profit Opportunity</div>
               <div style={{ fontSize: 24, fontWeight: 800, color: forecast30Profit + expectedPigletValue >= 0 ? C.accent : C.red }}>{fmtRWF(Math.round(forecast30Profit + expectedPigletValue))}</div>
               <div style={{ fontSize: 12, color: C.faint, marginTop: 5 }}>{forecast30Profit + expectedPigletValue >= 0 ? '✅ Positive outlook — prioritize selling market-ready pigs first' : '⚠️ Review feed costs and consider faster selling'}</div>

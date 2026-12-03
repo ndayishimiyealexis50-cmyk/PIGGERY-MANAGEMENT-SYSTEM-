@@ -11,7 +11,7 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
 
   const myAdvances = (advances || []).filter(a => a.workerId === (user?.uid || user?.id));
 
-  const btn = { padding: '14px 16px', borderRadius: 12, border: 'none', background: '#e8f5e9', color: '#0f3d1e', fontWeight: 600, fontSize: 15, textAlign: 'left', cursor: 'pointer' };
+  const btn = { padding: '14px 16px', borderRadius: 12, border: 'none', background: 'var(--primary-soft)', color: 'var(--primary)', fontWeight: 600, fontSize: 15, textAlign: 'left', cursor: 'pointer' };
 
   async function submitAdvance() {
     if (!amount || parseFloat(amount) <= 0) return alert('Enter a valid amount.');
@@ -47,7 +47,7 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
 
   return (
     <div style={{ padding: 16, fontFamily: 'sans-serif' }}>
-      <div style={{ background: '#0f3d1e', borderRadius: 16, padding: 20, color: '#fff', marginBottom: 16 }}>
+      <div style={{ background: 'var(--primary-dark)', borderRadius: 16, padding: 20, color: '#fff', marginBottom: 16 }}>
         <div style={{ fontWeight: 700, fontSize: 18 }}>👋 Welcome, {user?.name || 'Worker'}</div>
         <div style={{ fontSize: 13, opacity: 0.8 }}>{user?.email}</div>
       </div>
@@ -70,7 +70,7 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
           <input type="text" placeholder="Reason (optional)" value={reason} onChange={e => setReason(e.target.value)}
             style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ddd', marginBottom: 8, boxSizing: 'border-box' }} />
           <button onClick={submitAdvance} disabled={saving}
-            style={{ ...btn, background: '#0f3d1e', color: '#fff', width: '100%' }}>
+            style={{ ...btn, background: 'var(--primary-dark)', color: '#fff', width: '100%' }}>
             {saving ? 'Saving...' : '✅ Submit Request'}
           </button>
         </div>

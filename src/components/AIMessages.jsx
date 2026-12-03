@@ -182,7 +182,7 @@ export default function AIMessages({
             >
               {sending ? <><span className="spin" style={S.loader} />Sending…</> : <>📤 Send to {targetWorkers.length === workers.length ? 'All Workers' : `${targetWorkers.length} Worker(s)`}</>}
             </button>
-            {waStatus && <div className="fade-in" style={{ marginTop: 10, padding: '9px 13px', background: 'rgba(37,211,102,.08)', border: '1px solid rgba(37,211,102,.3)', borderRadius: 8, fontSize: 12, color: '#128C7E', fontWeight: 600 }}>{waStatus}</div>}
+            {waStatus && <div className="fade-in" style={{ marginTop: 10, padding: '9px 13px', background: 'var(--primary-soft)', border: '1px solid var(--primary-soft)', borderRadius: 8, fontSize: 12, color: '#128C7E', fontWeight: 600 }}>{waStatus}</div>}
           </div>
         </div>
       )}
@@ -247,7 +247,7 @@ export default function AIMessages({
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 3 }}>
                       <span style={{ fontSize: 12, fontWeight: 700, color: C.text }}>📢 {m.from || 'Admin'}</span>
-                      {isToday    && <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 10, background: 'rgba(22,163,74,.12)', color: C.accent, fontWeight: 700 }}>Today</span>}
+                      {isToday    && <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 10, background: 'var(--primary-soft)', color: C.accent, fontWeight: 700 }}>Today</span>}
                       {m.aiGenerated && <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 6, background: 'rgba(124,58,237,.1)', color: C.purple, fontWeight: 700 }}>✦ AI</span>}
                       {m.broadcast  && <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 6, background: 'rgba(37,99,235,.1)', color: C.blue, fontWeight: 700 }}>📡 Broadcast</span>}
                     </div>

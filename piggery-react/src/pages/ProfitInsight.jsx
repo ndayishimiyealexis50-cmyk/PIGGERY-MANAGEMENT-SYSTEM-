@@ -182,7 +182,7 @@ export default function ProfitInsight({ pigs, feeds, sales, logs, expenses, inco
           {salePigs.length === 0
             ? <div style={{ color: C.faint, fontSize: 12 }}>No sales recorded yet.</div>
             : salePigs.map((s, i) => (
-                <div key={s.id} style={{ ...S.row, marginBottom: 6, background: i === 0 ? 'rgba(16,185,129,.06)' : C.elevated }}>
+                <div key={s.id} style={{ ...S.row, marginBottom: 6, background: i === 0 ? 'var(--primary-soft)' : C.elevated }}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 12, color: C.text }}>🐷 {s.pigTag}</div>
                     <div style={{ fontSize: 10, color: C.faint }}>{s.buyer || '—'} · {s.date}</div>

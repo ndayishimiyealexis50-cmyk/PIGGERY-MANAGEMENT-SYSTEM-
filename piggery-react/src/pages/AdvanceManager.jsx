@@ -139,13 +139,13 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
     <div className="fade-in">
       {/* Toast */}
       {toast && (
-        <div style={{ position: "fixed", top: 18, right: 18, zIndex: 9998, padding: "12px 20px", background: toast.type === "error" ? "rgba(254,242,242,.98)" : "rgba(240,253,244,.98)", border: "1px solid " + (toast.type === "error" ? "rgba(252,165,165,.8)" : "rgba(110,231,183,.8)"), borderRadius: 12, fontWeight: 700, fontSize: 13, color: toast.type === "error" ? "#dc2626" : "#065f46", boxShadow: "0 8px 30px rgba(0,0,0,.15)" }}>
+        <div style={{ position: "fixed", top: 18, right: 18, zIndex: 9998, padding: "12px 20px", background: toast.type === "error" ? "rgba(254,242,242,.98)" : "var(--primary-soft)", border: "1px solid " + (toast.type === "error" ? "rgba(252,165,165,.8)" : "rgba(110,231,183,.8)"), borderRadius: 12, fontWeight: 700, fontSize: 13, color: toast.type === "error" ? "#dc2626" : "#065f46", boxShadow: "0 8px 30px rgba(0,0,0,.15)" }}>
           {toast.msg}
         </div>
       )}
 
       {/* Header banner */}
-      <div style={{ background: "linear-gradient(135deg,#0c1f18 0%,#122d20 55%,#0e2218 100%)", borderRadius: 14, padding: "22px 24px", marginBottom: 18, position: "relative", overflow: "hidden", boxShadow: "0 8px 28px rgba(0,0,0,.2)" }}>
+      <div style={{ background: "linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 55%,var(--primary-dark) 100%)", borderRadius: 14, padding: "22px 24px", marginBottom: 18, position: "relative", overflow: "hidden", boxShadow: "0 8px 28px rgba(0,0,0,.2)" }}>
         <div style={{ position: "absolute", top: -40, right: -30, width: 160, height: 160, background: "radial-gradient(circle,rgba(99,102,241,.18) 0%,transparent 65%)", pointerEvents: "none" }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
           <div>

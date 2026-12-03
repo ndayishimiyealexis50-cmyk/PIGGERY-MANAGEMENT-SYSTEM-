@@ -33,7 +33,7 @@ export default function MySalary({ user, salaries }) {
         <div key={s.id || i} style={{ ...card, marginBottom: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong>{amt(s).toLocaleString()} RWF</strong>
-            <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, color: '#fff', background: s.status === 'paid' ? '#16a34a' : '#f59e0b' }}>
+            <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, color: '#fff', background: s.status === 'paid' ? 'var(--primary)' : '#f59e0b' }}>
               {s.status === 'paid' ? 'Paid' : 'Pending'}
             </span>
           </div>

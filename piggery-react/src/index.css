@@ -18,7 +18,7 @@
   --text: #323232;
   --text-muted: #595959;
   --success: #1b6e2b;
-  --success-soft: rgba(27,110,43,.08);
+  --success-soft: var(--primary-soft);
   --success-on-balance: #86efac;
   --danger-on-balance: #ffd1d1;
   --danger: #b42318;
@@ -48,7 +48,7 @@
   --text: #e6e6e6;
   --text-muted: #b8b8b8;
   --success: #4ade80;
-  --success-soft: rgba(74,222,128,.12);
+  --success-soft: var(--primary-soft);
   --success-on-balance: #86efac;
   --danger-on-balance: #ffd1d1;
   --danger: #ff6b6b;
@@ -143,12 +143,12 @@ button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   white-space: nowrap; min-width: 200px; justify-content: center;
   font-family: var(--font);
 }
-.farmiq-toast.success { background: rgba(16,42,20,.95);  border: 1px solid rgba(74,222,128,.4);  color: #4ade80; }
+.farmiq-toast.success { background: var(--primary-dark);  border: 1px solid var(--primary);  color: #4ade80; }
 .farmiq-toast.error   { background: rgba(42,10,10,.95);  border: 1px solid rgba(239,68,68,.4);   color: #f87171; }
 .farmiq-toast.info    { background: rgba(10,20,42,.95);  border: 1px solid rgba(99,148,255,.4);  color: #93c5fd; }
 
 /* ── Status badges ────────────────────────────────────────────────── */
-.status-paid    { background: rgba(22,163,74,.1);  color: var(--green); border: 1px solid rgba(22,163,74,.25);  padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; letter-spacing: .3px; }
+.status-paid    { background: var(--primary-soft);  color: var(--green); border: 1px solid var(--primary-soft);  padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; letter-spacing: .3px; }
 .status-pending { background: var(--warning-soft); color: var(--warning); border: 1px solid rgba(245,158,11,.25); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
 .status-overdue { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(239,68,68,.25); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; animation: pulse 2s ease-in-out infinite; }
 
@@ -160,7 +160,7 @@ button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 tr:hover td { background: var(--primary-soft); }
 
 /* ── Skeleton loaders ─────────────────────────────────────────────── */
-.skeleton      { border-radius: 8px; background: linear-gradient(90deg,rgba(228,235,228,.5) 25%,rgba(244,248,244,.8) 50%,rgba(228,235,228,.5) 75%); background-size: 400px 100%; animation: skeletonShimmer 1.4s ease-in-out infinite; }
+.skeleton      { border-radius: 8px; background: linear-gradient(90deg,var(--surface-elevated) 25%,var(--surface) 50%,var(--surface-elevated) 75%); background-size: 400px 100%; animation: skeletonShimmer 1.4s ease-in-out infinite; }
 .skeleton-card { height: 80px;  border-radius: 14px; margin-bottom: 12px; }
 .skeleton-stat { height: 60px;  border-radius: 12px; }
 
@@ -194,7 +194,7 @@ a { color: var(--primary); }
 /* ── Advance status badges ────────────────────────────────────────── */
 .status-advance-pending { background: rgba(99,102,241,.1); color: #6366f1; border: 1px solid rgba(99,102,241,.25); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
 .advance-pending-card  { border-left: 4px solid #f59e0b !important; background: rgba(245,158,11,.02) !important; }
-.advance-approved-card { border-left: 4px solid #16a34a !important; }
+.advance-approved-card { border-left: 4px solid var(--primary) !important; }
 .advance-rejected-card { border-left: 4px solid #dc2626 !important; }
 
 /* ── Mobile responsive ────────────────────────────────────────────── */
@@ -255,7 +255,7 @@ a { color: var(--primary); }
 .ribbon-tools { align-items: stretch; min-height: 88px; padding: 6px 8px 0; }
 .ribbon-group {
   display: flex; flex: 0 0 auto; flex-direction: column; justify-content: space-between;
-  min-width: max-content; padding: 0 10px; border-right: 1px solid var(--border, #d8e2da);
+  min-width: max-content; padding: 0 10px; border-right: 1px solid var(--border, var(--primary));
 }
 .ribbon-group:last-of-type { border-right: 0; }
 .ribbon-group-tools { display: flex; align-items: stretch; gap: 4px; }
