@@ -19,16 +19,10 @@
 
 import { useState, useEffect, useRef } from "react";
 import { C, S } from "../styles";
-
-// ─── Stubs ──────────────────────────────────────────────────────
-const toDay  = () => new Date().toISOString().slice(0, 10);
-const uid    = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-const isAdminUser = (u) => u?.role?.toLowerCase() === "admin";
-const fmtRWF = (n) => "RWF " + Math.round(n || 0).toLocaleString();
-const fsSet  = async () => {};
-const capitalTx = () => {};
-const _db = null; // import { db as _db } from "../firebase";
-// ────────────────────────────────────────────────────────────────
+import { fsSet } from "../lib/firestore";
+import { uid, toDay, isAdminUser, fmtRWF } from "../utils/helpers";
+import { capitalTx } from "../utils/capitalUtils";
+import { safeSubmit } from "../utils/safeSubmit";
 
 const SALARY_METHODS  = ["Mobile Money (MoMo)", "Cash", "Bank Transfer", "Cheque"];
 const SALARY_PERIODS  = ["Monthly", "Bi-Weekly", "Weekly"];

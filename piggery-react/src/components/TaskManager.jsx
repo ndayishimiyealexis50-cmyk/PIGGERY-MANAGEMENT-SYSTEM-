@@ -18,17 +18,9 @@
 
 import { useState, useEffect } from "react";
 import { C, S } from "../styles";
-
-// ─── Helpers (import from your shared utils file in real project) ─────────────
-// These are inline stubs — replace with imports from utils.js
-const toDay = () => new Date().toISOString().slice(0, 10);
-const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-const isAdminUser = (u) => u?.role?.toLowerCase() === "admin";
-// Replace these stubs with real Firebase calls:
-const fsSet = async (key, val) => { /* await firestoreSet(key, val) */ };
-const getOnlineFarmData = async () => ({});
-const setOnlineFarmData = async (patch) => { /* await firestoreMerge(patch) */ };
-// ─────────────────────────────────────────────────────────────────────────────
+import { fsSet, getOnlineFarmData, setOnlineFarmData } from "../lib/firestore";
+import { uid, toDay, isAdminUser } from "../utils/helpers";
+import { safeSubmit } from "../utils/safeSubmit";
 
 /* ─── Auto Feeding Task Generator hook ─────────────────────────── */
 function useAutoFeedingTasks(tasks, setTasks, users, feeds) {
@@ -169,13 +161,14 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
     if (!form.title || (isAdmin && !form.workerId)) return;
     const newTask = { ...form, id: uid(), createdBy: user.name, createdAt: toDay(), status: "pending", workerId: isAdmin ? form.workerId : user.id };
     const updated = [...tasks, newTask];
+    const result = await safeSubmit(
+      () => fsSet("tasks", updated, { throwOnError: true }),
+      { requestKey: `task-add:${newTask.id}`, onSavingChange: setSaved, successText: "Task saved" },
+    );
+    if (!result.ok) return;
     setTasks(updated);
-    fsSet("tasks", updated);
-    try {
-      window._addAuditLog?.("add", `Task created: "${newTask.title}" assigned to ${users.find(u => (u.uid || u.id) === newTask.workerId)?.name || "worker"}`);
-      setSaved(true);
-      setTimeout(() => { setSaved(false); setForm({ title: "", desc: "", workerId: "", priority: "Normal", due: toDay() }); }, 2000);
-    } catch (e) { console.error("task save error", e); }
+    window._addAuditLog?.("add", `Task created: "${newTask.title}" assigned to ${users.find(u => (u.uid || u.id) === newTask.workerId)?.name || "worker"}`);
+    setTimeout(() => setForm({ title: "", desc: "", workerId: "", priority: "Normal", due: toDay() }), 2000);
   }
 
   async function updateStatus(id, status) {

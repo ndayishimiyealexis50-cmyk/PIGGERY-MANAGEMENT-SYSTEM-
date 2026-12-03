@@ -12,11 +12,9 @@
 
 import { useState } from "react";
 import { C, S } from "../styles";
-
-// ─── Stubs ──────────────────────────────────────────────────────
-const uid  = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-const setOnlineFarmData = async () => {};
-// ────────────────────────────────────────────────────────────────
+import { setOnlineFarmData } from "../lib/firestore";
+import { uid } from "../utils/helpers";
+import { safeSubmit } from "../utils/safeSubmit";
 
 const STATUS_COLOR = { pending: "var(--warning)", active: "var(--primary)", ended: "#6b7280", rejected: "var(--danger)" };
 const STATUS_BG    = { pending: "var(--warning-soft)", active: "var(--primary-soft)", ended: "rgba(107,114,128,.08)", rejected: "var(--danger-soft)" };
@@ -31,7 +29,7 @@ export default function RemoteWorkPanel({ user, sessions, setSessions, messages 
   const myAll     = sessions.filter(s => s.workerId === user.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const currentSession = myActive[0] || null;
 
-  function requestSession() {
+  async function requestSession() {
     setErr("");
     if (!form.computerName || !form.location || !form.purpose) return setErr("Please fill all required fields.");
     const newSess = {
@@ -41,8 +39,13 @@ export default function RemoteWorkPanel({ user, sessions, setSessions, messages 
       status: "pending", requestedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
       startedAt: new Date().toISOString(), approvedAt: null, endedAt: null, adminNote: "",
     };
-    setSessions(p => { const updated = [...p, newSess]; setOnlineFarmData({ sessions: updated }); return updated; });
-    setSaved(true); setErr("");
+    const updated = [...sessions, newSess];
+    const result = await safeSubmit(
+      () => setOnlineFarmData({ sessions: updated }, { throwOnError: true }),
+      { requestKey: `remote-session:${newSess.id}`, onSavingChange: setSaved, successText: "Request submitted" },
+    );
+    if (!result.ok) { setErr("Request was not submitted. Please try again."); return; }
+    setSessions(updated); setErr("");
     setForm({ computerName: "", computerSpec: "", location: "", purpose: "", notes: "" });
     setTimeout(() => setSaved(false), 3000);
     setTab("status");

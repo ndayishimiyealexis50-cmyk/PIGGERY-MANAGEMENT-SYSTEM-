@@ -13,15 +13,10 @@
 
 import { useState } from "react";
 import { C, S } from "../styles";
-
-// ─── Stubs ──────────────────────────────────────────────────────
-const toDay  = () => new Date().toISOString().slice(0, 10);
-const uid    = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-const isAdminUser = (u) => u?.role?.toLowerCase() === "admin";
-const fmtRWF = (n) => "RWF " + Math.round(n || 0).toLocaleString();
-const fsSet  = async () => {};
-const capitalTx = () => {};
-// ────────────────────────────────────────────────────────────────
+import { fsSet } from "../lib/firestore";
+import { uid, toDay, isAdminUser, fmtRWF } from "../utils/helpers";
+import { capitalTx } from "../utils/capitalUtils";
+import { safeSubmit } from "../utils/safeSubmit";
 
 const ADVANCE_REASONS = ["Medical Emergency","School Fees","Rent","Travel","Family Emergency","Other"];
 const ADVANCE_MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -113,8 +108,12 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
       status: "pending", requestedAt: new Date().toISOString(),
     };
     const updated = [...(advances || []), rec];
+    const result = await safeSubmit(
+      () => fsSet("advances", updated, { throwOnError: true }),
+      { requestKey: `advance-request:${rec.id}`, onSavingChange: setSaving, successText: "Advance request submitted" },
+    );
+    if (!result.ok) { setSaving(false); return; }
     setAdvances(updated);
-    try { await fsSet("advances", updated); } catch {}
     showToast("✅ Advance request submitted! Admin will review it shortly.");
     window._addAuditLog?.("add", `Advance requested: ${fmtRWF(parseFloat(form.amount))} — ${form.reason}`);
     setForm(defForm); setTab("mylist"); setSaving(false);

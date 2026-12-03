@@ -13,14 +13,9 @@
 
 import { useState } from "react";
 import { C, S } from "../styles";
-
-// ─── Stubs — replace with imports from utils.js / firebase.js ────
-const toDay       = () => new Date().toISOString().slice(0, 10);
-const uid         = () => Math.random().toString(36).slice(2, 10);
-const isAdminUser = (u) => u?.role?.toLowerCase() === "admin";
-const fmtRWF      = (n) => "RWF " + Math.round(n || 0).toLocaleString();
-const fsSet       = async () => {};
-// ────────────────────────────────────────────────────────────────
+import { fsSet } from "../lib/firestore";
+import { uid, toDay, isAdminUser, fmtRWF } from "../utils/helpers";
+import { safeSubmit } from "../utils/safeSubmit";
 
 const BONUS_REASONS = [
   "Night duty / overnight watch",
@@ -80,8 +75,12 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
       createdAt: new Date().toISOString(),
     };
     const updated = [...(bonusRequests || []), rec];
+    const result = await safeSubmit(
+      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      { requestKey: `bonus-request:${rec.id}`, onSavingChange: setSaving, successText: "Bonus request submitted" },
+    );
+    if (!result.ok) { setSaving(false); return; }
     setBonusRequests(updated);
-    await fsSet("bonusRequests", updated);
     setReqForm({ reason: "", description: "", date: toDay(), workedHours: "" });
     window._addAuditLog?.("add", "Bonus request submitted by worker");
     showToast("✅ Bonus request submitted! Admin will review it.");
@@ -96,8 +95,12 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
       ...r, status: "consulted", suggestedAmount: parseFloat(suggestAmt),
       adminNote, consultedAt: new Date().toISOString(), consultedBy: user.name,
     } : r);
+    const result = await safeSubmit(
+      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      { requestKey: `bonus-consult:${id}:${suggestAmt}`, onSavingChange: setSaving, successText: "Consultation saved" },
+    );
+    if (!result.ok) { setSaving(false); return; }
     setBonusRequests(updated);
-    await fsSet("bonusRequests", updated);
     setConsultId(null); setSuggestAmt(""); setAdminNote("");
     window._addAuditLog?.("edit", "Bonus consultation saved");
     showToast("✅ Consultation saved — bonus amount suggested to worker.");
@@ -119,8 +122,12 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
       ...r, status: "approved", suggestedAmount: finalAmount,
       approvedAt: new Date().toISOString(), approvedBy: user.name,
     } : r);
+    const result = await safeSubmit(
+      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      { requestKey: `bonus-approve:${id}:${finalAmount}`, onSavingChange: setSaving, successText: "Bonus approved" },
+    );
+    if (!result.ok) { setSaving(false); return; }
     setBonusRequests(updated);
-    await fsSet("bonusRequests", updated);
     showToast(`✅ Bonus of ${fmtRWF(finalAmount)} approved! Will be added to next salary.`);
     window._addAuditLog?.("approve", `Bonus approved: ${fmtRWF(finalAmount)}`);
     setSaving(false);
@@ -135,8 +142,12 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
       ...r, status: "rejected", rejectedAt: new Date().toISOString(),
       rejectedBy: user.name, rejectionReason: reason,
     } : r);
+    const result = await safeSubmit(
+      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      { requestKey: `bonus-reject:${id}:${reason}`, onSavingChange: setSaving, successText: "Bonus request rejected" },
+    );
+    if (!result.ok) { setSaving(false); return; }
     setBonusRequests(updated);
-    await fsSet("bonusRequests", updated);
     window._addAuditLog?.("reject", "Bonus request rejected");
     showToast("Bonus request rejected.");
     setSaving(false);
