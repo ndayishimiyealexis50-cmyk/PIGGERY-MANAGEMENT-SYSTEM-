@@ -6,7 +6,7 @@ export function setActor(u) { _actor = u; }
 
 export async function notifyChange(section, action, item) {
   try {
-    if (!_actor) return;
+    if (!_actor) return false;
     const isAdmin = _actor.role === 'admin';
     await addDoc(collection(db, 'notifications'), {
       from: _actor.uid || _actor.id || _actor.name || 'unknown',
@@ -19,5 +19,9 @@ export async function notifyChange(section, action, item) {
       read: false,
       createdAt: serverTimestamp(),
     });
-  } catch (e) { /* never block saving */ }
+    return true;
+  } catch (e) {
+    console.warn('Notification could not be sent:', e);
+    return false;
+  }
 }
