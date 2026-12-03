@@ -33,11 +33,17 @@ function failureMessage(error) {
 export async function safeSubmit(action, {
   requestKey,
   onSavingChange,
+  onFailure,
   successText = 'Saved',
   timeout = SUBMIT_TIMEOUT,
 } = {}) {
   if (typeof action !== 'function') throw new TypeError('safeSubmit requires an action.');
   if (!requestKey) throw new TypeError('safeSubmit requires a requestKey.');
+
+  const reportFailure = (message, error) => {
+    if (onFailure) onFailure(message, error);
+    else showMessage(message, 'error');
+  };
 
   const now = Date.now();
   for (const [key, submittedAt] of recentRequests) {
@@ -45,11 +51,11 @@ export async function safeSubmit(action, {
   }
   const recentAt = recentRequests.get(requestKey);
   if (inFlight.has(requestKey)) {
-    showMessage('This request is already being sent.', 'error');
+    reportFailure('This request is already being sent.');
     return { ok: false, duplicate: true };
   }
   if (recentAt && now - recentAt < DUPLICATE_WINDOW) {
-    showMessage('This request was already sent. Wait before retrying.', 'error');
+    reportFailure('This request was already sent. Wait before retrying.');
     return { ok: false, duplicate: true };
   }
 
@@ -84,7 +90,7 @@ export async function safeSubmit(action, {
     return { ok: true, value: result };
   } catch (error) {
     console.error('[safeSubmit] Submission failed:', error);
-    showMessage(failureMessage(error), 'error');
+    reportFailure(failureMessage(error), error);
     return { ok: false, error };
   } finally {
     clearTimeout(timeoutId);

@@ -33,32 +33,51 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
 
   async function submitRequest() {
     if (!form.amount || parseFloat(form.amount) <= 0) { showToast("Enter a valid advance amount.", "error"); return; }
-    const rec = {
-      id: uid(),
-      workerId: user.uid || user.id,
-      workerName: user.name,
-      amount: parseFloat(form.amount),
-      reason: form.reason,
-      notes: form.notes,
-      repayMonth: parseInt(form.repayMonth),
-      repayYear: parseInt(form.repayYear),
-      status: "pending",
-      requestedAt: new Date().toISOString(),
-    };
-    const updated = [rec, ...(advances || [])];
-    const result = await safeSubmit(
-      () => fsSet("advances", updated, { throwOnError: true }),
-      {
-      requestKey: `salary-advance:${JSON.stringify({ workerId: rec.workerId, amount: rec.amount, reason: rec.reason, notes: rec.notes, repayMonth: rec.repayMonth, repayYear: rec.repayYear })}`,
-      onSavingChange: setSaving,
-      successText: "Request sent",
-      },
-    );
-    if (!result.ok) return;
-    setAdvances(updated);
-    window._addAuditLog?.("add", `Advance requested: ${fmtRWF(parseFloat(form.amount))} — ${form.reason || "no reason"}`);
-    setForm(defForm);
-    setTab("mylist");
+    setSaving(true);
+    try {
+      const rec = {
+        id: uid(),
+        workerId: user.uid || user.id,
+        workerName: user.name,
+        amount: parseFloat(form.amount),
+        reason: form.reason,
+        notes: form.notes,
+        repayMonth: parseInt(form.repayMonth),
+        repayYear: parseInt(form.repayYear),
+        status: "pending",
+        requestedAt: new Date().toISOString(),
+      };
+      const updated = [rec, ...(advances || [])];
+      const result = await safeSubmit(
+        () => fsSet("advances", updated, { throwOnError: true }),
+        {
+          requestKey: `salary-advance:${JSON.stringify({ workerId: rec.workerId, amount: rec.amount, reason: rec.reason, notes: rec.notes, repayMonth: rec.repayMonth, repayYear: rec.repayYear })}`,
+          successText: "Submitted ✅",
+          timeout: 15_000,
+          onFailure: (message, error) => {
+            if (error && error.name !== "SubmitTimeoutError") {
+              console.error("[AdvanceManager] Salary advance submission failed:", error);
+            }
+            showToast(
+              error?.name === "SubmitTimeoutError"
+                ? "Not confirmed. Check My Requests"
+                : `Not submitted ❌: ${message}`,
+              "error",
+            );
+          },
+        },
+      );
+      if (!result.ok) return;
+      setAdvances(updated);
+      window._addAuditLog?.("add", `Advance requested: ${fmtRWF(parseFloat(form.amount))} — ${form.reason || "no reason"}`);
+      setForm(defForm);
+      setTab("mylist");
+    } catch (error) {
+      console.error("[AdvanceManager] Salary advance submission failed:", error);
+      showToast(`Not submitted ❌: ${error?.message || "Unexpected error."}`, "error");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function approve(id) {
