@@ -1,24 +1,15 @@
 import { C, S } from '../utils/constants';
 import React, { useState, useRef, useEffect } from "react";
-import { db } from '../lib/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
 import { uid, toDay, fmtRWF, capitalTx } from "../utils/helpers";
 import { getMarketPrice } from "../utils/market";
 import { safeSubmit } from "../utils/safeSubmit";
 import { fsSet } from "../lib/firestore";
+import { addRecord, deleteRecord, subscribeCollection, updateRecord } from "../lib/db";
 
 // ── Constants ──
 const STAGE_CODE = { Piglet:"P", Weaner:"W", Grower:"G", Finisher:"F", Gilt:"GL", Sow:"S", Boar:"B" };
 const BREEDS = ["Landrace","Large White","Duroc","Hampshire","Mixed/Local"];
 const STAGES = ["Piglet","Weaner","Grower","Finisher","Gilt","Sow","Boar"];
-
-// ── Firestore reference ──
-const farmRef = doc(db, 'farmiq', 'farm');
-
-// ── Helper: persist pigs array to Firestore ──
-function savePigs(updatedPigs) {
-  updateDoc(farmRef, { pigs: updatedPigs }).catch(e => console.error("Firestore savePigs error:", e));
-}
 
 function breedCode(breed) {
   if (!breed) return "XX";
@@ -115,7 +106,7 @@ function useLongPress(onLongPress, ms = 500) {
 }
 
 // ── PigCard ──
-function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, saveEdit, setGrowthPig, setPigs, deletePig, onLongPress }) {
+function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, saveEdit, setGrowthPig, togglePigStatus, deletePig, onLongPress }) {
   const lpHandlers = useLongPress(onLongPress);
   return (
     <div {...lpHandlers} style={{ ...S.card, marginBottom:0, opacity:p.status==="active"?1:0.55, border:"1px solid "+(p.status==="active"?C.border:"rgba(100,116,139,.2)"), position:"relative", cursor:"default", userSelect:"none" }}>
@@ -169,11 +160,7 @@ function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, 
               <button onClick={() => setGrowthPig(p)} style={{ flex:1, padding:"5px", borderRadius:6, border:"1px solid "+C.border, background:C.accentSoft, color:C.accent, fontSize:10, cursor:"pointer", fontWeight:600 }}>📏 Record Growth</button>
             )}
             <button
-              onClick={() => setPigs(prev => {
-                const updated = prev.map(pig => pig.id===p.id ? {...pig, status:pig.status==="active"?"sold":"active"} : pig);
-                savePigs(updated);
-                return updated;
-              })}
+              onClick={() => togglePigStatus(p)}
               style={{ flex:1, padding:5, borderRadius:6, border:"1px solid "+C.border, background:"transparent", color:C.faint, fontSize:10, cursor:"pointer" }}>
               {p.status === "active" ? "Mark Sold" : "Reactivate"}
             </button>
@@ -210,6 +197,8 @@ export default function Pigs({ pigs, setPigs, pendingPigs, setPendingPigs, logs,
   const [editForm, setEditForm] = useState(null);
   const [longPressedPig, setLongPressedPig] = useState(null);
   const [savingPig, setSavingPig] = useState(false);
+
+  useEffect(() => subscribeCollection('pigs', setPigs), [setPigs]);
 
   useEffect(() => {
     const handleRibbonAction = event => {
@@ -262,16 +251,14 @@ export default function Pigs({ pigs, setPigs, pendingPigs, setPendingPigs, logs,
       setForm(makeBlankForm()); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
       return;
     }
-    const updated = [...pigs, newPig];
     const result = await safeSubmit(
-      () => updateDoc(farmRef, { pigs: updated }),
+      () => addRecord('pigs', newPig),
       {
         requestKey: `pig-add:${newPig.id}`,
         onSavingChange: setSavingPig,
       },
     );
     if (!result.ok) return;
-    setPigs(updated);
     if (setCapital && price > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:price, description:`Pig ${form.tag} (${form.stage}, ${form.weight||0}kg) from ${form.source||"unknown source"}`, date:form.arrivalDate||toDay() });
     }
@@ -309,62 +296,73 @@ export default function Pigs({ pigs, setPigs, pendingPigs, setPendingPigs, logs,
       setBatchRows([]); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
       return;
     }
-    const updated = [...pigs, ...newPigs];
     const result = await safeSubmit(
-      () => updateDoc(farmRef, { pigs: updated }),
+      () => Promise.all(newPigs.map(pig => addRecord('pigs', pig))),
       {
         requestKey: `pig-batch:${JSON.stringify(valid.map(pig => pig.tag))}`,
         onSavingChange: setSavingPig,
       },
     );
     if (!result.ok) return;
-    setPigs(updated);
     if (setCapital && totalPrice > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:totalPrice, description:`Batch registration: ${valid.length} pigs (${valid[0].batchName||"no batch name"})`, date:valid[0].arrivalDate||toDay() });
     }
     setBatchRows([]); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
   }
 
-  function deletePig(pig) {
+  async function deletePig(pig) {
+    const result = await safeSubmit(
+      () => deleteRecord('pigs', pig.id),
+      { requestKey: `pig-delete:${pig.id}` },
+    );
+    if (!result.ok) return;
     setUndoStack(prev => [...prev, { pig, timestamp:Date.now() }]);
-    setPigs(prev => {
-      const updated = prev.filter(p => p.id !== pig.id);
-      savePigs(updated);
-      return updated;
-    });
     setUndoBanner(pig.id);
     setTimeout(() => setUndoBanner(null), 8000);
   }
 
-  function undoDelete(pigId) {
+  async function undoDelete(pigId) {
     const entry = undoStack.find(u => u.pig.id === pigId);
     if (!entry) return;
-    setPigs(prev => {
-      const updated = [...prev, entry.pig];
-      savePigs(updated);
-      return updated;
-    });
+    const result = await safeSubmit(
+      () => addRecord('pigs', entry.pig),
+      { requestKey: `pig-undo:${pigId}:${entry.timestamp}` },
+    );
+    if (!result.ok) return;
     setUndoStack(prev => prev.filter(u => u.pig.id !== pigId));
     setUndoBanner(null);
   }
 
-  function saveGrowth(pigId, updates) {
-    setPigs(prev => {
-      const updated = prev.map(p => p.id===pigId ? {...p,...updates} : p);
-      savePigs(updated);
-      return updated;
-    });
-    setGrowthPig(null);
+  async function saveGrowth(pigId, updates) {
+    const result = await safeSubmit(
+      () => updateRecord('pigs', pigId, updates),
+      { requestKey: `pig-growth:${pigId}:${JSON.stringify(updates)}` },
+    );
+    if (result.ok) setGrowthPig(null);
   }
 
-  function saveEdit() {
+  async function saveEdit() {
     if (!editForm) return;
-    setPigs(prev => {
-      const updated = prev.map(p => p.id===editPigId ? {...p,...editForm, weight:parseFloat(editForm.weight)||p.weight, length:parseFloat(editForm.length)||p.length} : p);
-      savePigs(updated);
-      return updated;
-    });
+    const pig = pigs.find(p => p.id === editPigId);
+    if (!pig) return;
+    const patch = {
+      ...editForm,
+      weight: parseFloat(editForm.weight) || pig.weight,
+      length: parseFloat(editForm.length) || pig.length,
+    };
+    const result = await safeSubmit(
+      () => updateRecord('pigs', editPigId, patch),
+      { requestKey: `pig-edit:${editPigId}:${JSON.stringify(patch)}` },
+    );
+    if (!result.ok) return;
     setEditPigId(null); setEditForm(null);
+  }
+
+  function togglePigStatus(pig, status = pig.status === "active" ? "sold" : "active") {
+    return safeSubmit(
+      () => updateRecord('pigs', pig.id, { status }),
+      { requestKey: `pig-status:${pig.id}:${status}` },
+    );
   }
 
   const sc = { Piglet:"#a78bfa", Weaner:"#60a5fa", Grower:"#10b981", Finisher:C.amber, Gilt:C.pink, Sow:C.red, Boar:"#fb923c" };
@@ -505,7 +503,7 @@ export default function Pigs({ pigs, setPigs, pendingPigs, setPendingPigs, logs,
               {[
                 { icon:"📏", label:"Record Growth", color:C.accent, action:() => { setGrowthPig(longPressedPig); setLongPressedPig(null); } },
                 { icon:"✏️", label:"Edit Pig", color:C.blue||"#3b82f6", action:() => { setEditPigId(longPressedPig.id); setEditForm({ weight:String(longPressedPig.weight), length:String(longPressedPig.length||""), stage:longPressedPig.stage, breed:longPressedPig.breed, source:longPressedPig.source||"" }); setLongPressedPig(null); } },
-                { icon:"🏷️", label:"Mark as Sold", color:C.amber||"#f59e0b", action:() => { setPigs(prev => { const u=prev.map(pig=>pig.id===longPressedPig.id?{...pig,status:"sold"}:pig); savePigs(u); return u; }); setLongPressedPig(null); } },
+                { icon:"🏷️", label:"Mark as Sold", color:C.amber||"#f59e0b", action:() => { togglePigStatus(longPressedPig, "sold"); setLongPressedPig(null); } },
                 { icon:"🗑️", label:"Delete Pig", color:C.red||"#ef4444", action:() => { deletePig(longPressedPig); setLongPressedPig(null); } },
                 { icon:"✕", label:"Cancel", color:C.muted||"#94a3b8", action:() => setLongPressedPig(null) },
               ].map(a => (
@@ -525,7 +523,7 @@ export default function Pigs({ pigs, setPigs, pendingPigs, setPendingPigs, logs,
             editPigId={editPigId} editForm={editForm}
             setEditPigId={setEditPigId} setEditForm={setEditForm}
             saveEdit={saveEdit} setGrowthPig={setGrowthPig}
-            setPigs={setPigs} deletePig={deletePig}
+            togglePigStatus={togglePigStatus} deletePig={deletePig}
             onLongPress={() => setLongPressedPig(p)} />
         ))}
       </div>
