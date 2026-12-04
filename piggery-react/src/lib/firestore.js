@@ -188,7 +188,7 @@ export async function jbinAppend(key, newItem, { throwOnError = false } = {}) {
     };
     lsSetFarm(_latestFarmData);
     notifyChange(key, action, newItem);
-    await setDoc(FS_FARM_DOC, _latestFarmData, { merge: true });
+    await setDoc(FS_FARM_DOC, { [key]: merged, updatedAt: _latestFarmData.updatedAt }, { merge: true });
     _offlineStatus.lastSync = new Date().toLocaleTimeString('en-GB', {
       hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali',
     });
@@ -207,7 +207,7 @@ export async function jbinAppend(key, newItem, { throwOnError = false } = {}) {
     lsSetFarm(_latestFarmData);
     notifyChange(key, action, newItem);
     try {
-      await setDoc(FS_FARM_DOC, _latestFarmData, { merge: true });
+      await setDoc(FS_FARM_DOC, { [key]: merged, updatedAt: _latestFarmData.updatedAt }, { merge: true });
     } catch (e2) {
       if (throwOnError) throw e2;
     }
