@@ -16,7 +16,7 @@ import {
 } from 'firebase/auth';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 
-import { auth, db, isAdminEmail, ensureUserProfile, _profileCache, generateOTP, storeOTP, verifyOTP } from '../lib/firebase';
+import { auth, db, isAdminEmail, ensureUserProfile, _profileCache, generateOTP, storeOTP, verifyOTP, withFirestoreReadTimeout } from '../lib/firebase';
 
 import { useAuth } from '../context/AuthContext';
 
@@ -86,7 +86,7 @@ function ForgotPasswordModal({ initialEmail, onClose }) {
     setBusy(true);
     try {
       const q    = query(collection(db, 'users'), where('email', '==', e), limit(1));
-      const snap = await getDocs(q);
+      const snap = await withFirestoreReadTimeout(getDocs(q));
       if (snap.empty) { setErr('No account found with that email.'); setBusy(false); return; }
 
       const profile = snap.docs[0].data();

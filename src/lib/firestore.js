@@ -10,7 +10,7 @@
 // existing component code can be copy-pasted without changes.
 
 import { doc, getDoc, setDoc, onSnapshot, runTransaction } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, withFirestoreReadTimeout } from './firebase';
 import { notifyChange } from './notify';
 
 // ── Firestore document refs ───────────────────────────────────────────────────
@@ -72,7 +72,7 @@ export function setLatestFarmData(data) { _latestFarmData = data; }
 /** Fetch the user list from Firestore. Falls back to localStorage on error. */
 export async function getOnlineUsers() {
   try {
-    const snap = await getDoc(FS_USERS_DOC);
+    const snap = await withFirestoreReadTimeout(getDoc(FS_USERS_DOC));
     if (snap.exists()) {
       const data = snap.data();
       lsSetUsers(data);
@@ -107,7 +107,7 @@ export async function setOnlineUsers(users) {
  */
 export async function getOnlineFarmData() {
   try {
-    const snap = await getDoc(FS_FARM_DOC);
+    const snap = await withFirestoreReadTimeout(getDoc(FS_FARM_DOC));
     if (snap.exists()) {
       const data = snap.data();
       if (_pendingWriteCount === 0) {
@@ -198,7 +198,7 @@ export async function fsSet(key, list, options = {}) {
  */
 export async function jbinAppend(key, newItem, { throwOnError = false } = {}) {
   try {
-    const snap       = await getDoc(FS_FARM_DOC);
+    const snap       = await withFirestoreReadTimeout(getDoc(FS_FARM_DOC));
     const serverData = snap.exists() ? snap.data() : {};
     const base       = _pendingWriteCount > 0
       ? { ...serverData, ...(_latestFarmData || {}) }

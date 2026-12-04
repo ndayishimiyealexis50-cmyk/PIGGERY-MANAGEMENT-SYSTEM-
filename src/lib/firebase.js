@@ -5,8 +5,7 @@
 
 import { initializeApp } from 'firebase/app';
 import {
-  initializeFirestore,
-  persistentLocalCache,
+  getFirestore,
   doc,
   getDoc,
   setDoc,
@@ -32,9 +31,27 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-export const db             = initializeFirestore(app, { localCache: persistentLocalCache() });
+export const db             = getFirestore(app);
 export const auth           = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+
+/** Reject a Firestore read if it does not settle within 10 seconds. */
+export async function withFirestoreReadTimeout(readPromise) {
+  let timeoutId;
+  try {
+    return await Promise.race([
+      readPromise,
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(
+          () => reject(new Error('Firestore read timed out after 10 seconds')),
+          10_000
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 // ── Admin email (UI hint only — security is enforced by Firestore Rules) ───────
 // SECURITY: This is a client-side convenience check.
@@ -79,7 +96,7 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
     return cached;
   }
 
-  const snap    = await getDoc(ref);
+  const snap    = await withFirestoreReadTimeout(getDoc(ref));
   const isAdmin = isAdminEmail(firebaseUser.email);
 
   if (!snap.exists()) {
@@ -131,9 +148,10 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
 /** Read a single user profile by UID. Returns null if not found. */
 export async function getUserProfile(uid) {
   try {
-    const snap = await getDoc(doc(db, 'users', uid));
+    const snap = await withFirestoreReadTimeout(getDoc(doc(db, 'users', uid)));
     return snap.exists() ? snap.data() : null;
   } catch (e) {
+    console.warn('Firestore getUserProfile failed', e);
     return null;
   }
 }
@@ -146,9 +164,10 @@ export async function updateUserProfile(uid, fields) {
 /** Fetch all user profiles from Firestore. Returns [] on error. */
 export async function getAllUserProfiles() {
   try {
-    const snap = await getDocs(collection(db, 'users'));
+    const snap = await withFirestoreReadTimeout(getDocs(collection(db, 'users')));
     return snap.docs.map(d => d.data());
   } catch (e) {
+    console.warn('Firestore getAllUserProfiles failed', e);
     return [];
   }
 }
@@ -194,7 +213,7 @@ const OTP_MAX_ATTEMPTS = 5;
 export async function verifyOTP(uid, inputCode) {
   try {
     const ref  = doc(db, 'passwordOTPs', uid);
-    const snap = await getDoc(ref);
+    const snap = await withFirestoreReadTimeout(getDoc(ref));
 
     if (!snap.exists())
       return { ok: false, reason: 'No OTP found. Please request a new one.' };
