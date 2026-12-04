@@ -11,7 +11,7 @@ import Settings from "./pages/Settings";
 // All auth state is managed by AuthContext — this file never calls
 // signInWithEmailAndPassword or onAuthStateChanged directly.
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Login from './pages/Login';
@@ -36,45 +36,45 @@ import { Search, UserRound, KeyRound, LogOut, CalendarDays, Wifi, WifiOff, Panel
 import SaveToast from './components/SaveToast';
 
 // ── Page components ──────────────────────────────────
-import AHome              from './pages/AHome';
-import WHome from './pages/WHome';
-import BuyEntry from './pages/BuyEntry';
 import ErrorBoundary from './components/ErrorBoundary';
-import RWMarket from './pages/RWMarket';
-import SmartAlerts        from './pages/SmartAlerts';
-import ProfitInsight      from './pages/ProfitInsight';
-import FeedEfficiency     from './pages/FeedEfficiency';
-import PigPerformance     from './pages/PigPerformance';
-import AIAdvisor          from './pages/AIAdvisor';
-import KPIDashboard       from './pages/KPIDashboard';
-import ProfitLossAnalysis from './pages/ProfitLossAnalysis';
-import ReproductionModule from './pages/ReproductionModule';
-import StockManager       from './pages/StockManager';
-import Ledger             from './pages/Ledger';
-import CapitalManager     from './pages/CapitalManager';
-import Pigs               from './pages/Pigs';
-import FeedLog            from './pages/FeedLog';
-import SaleLog            from './pages/SaleLog';
-import DLogs              from './pages/DLogs';
-import SalaryManager      from './pages/SalaryManager';
-import AuditLog           from './pages/AuditLog';
-import PigAssessmentHistory from './pages/PigAssessmentHistory';
-import WeeklyReport       from './pages/WeeklyReport';
-import ProfessionalPDFGenerator from './pages/ProfessionalPDFGenerator';
-import AdvanceManager  from './pages/AdvanceManager';
-import BonusRequestManager from './components/BonusRequestManager';
-import Workers         from './pages/Workers';
-import WorkerPerformance from './pages/WorkerPerformance';
+const AHome = lazy(() => import('./pages/AHome'));
+const WHome = lazy(() => import('./pages/WHome'));
+const BuyEntry = lazy(() => import('./pages/BuyEntry'));
+const RWMarket = lazy(() => import('./pages/RWMarket'));
+const SmartAlerts = lazy(() => import('./pages/SmartAlerts'));
+const ProfitInsight = lazy(() => import('./pages/ProfitInsight'));
+const FeedEfficiency = lazy(() => import('./pages/FeedEfficiency'));
+const PigPerformance = lazy(() => import('./pages/PigPerformance'));
+const AIAdvisor = lazy(() => import('./pages/AIAdvisor'));
+const KPIDashboard = lazy(() => import('./pages/KPIDashboard'));
+const ProfitLossAnalysis = lazy(() => import('./pages/ProfitLossAnalysis'));
+const ReproductionModule = lazy(() => import('./pages/ReproductionModule'));
+const StockManager = lazy(() => import('./pages/StockManager'));
+const Ledger = lazy(() => import('./pages/Ledger'));
+const CapitalManager = lazy(() => import('./pages/CapitalManager'));
+const Pigs = lazy(() => import('./pages/Pigs'));
+const FeedLog = lazy(() => import('./pages/FeedLog'));
+const SaleLog = lazy(() => import('./pages/SaleLog'));
+const DLogs = lazy(() => import('./pages/DLogs'));
+const SalaryManager = lazy(() => import('./pages/SalaryManager'));
+const AuditLog = lazy(() => import('./pages/AuditLog'));
+const PigAssessmentHistory = lazy(() => import('./pages/PigAssessmentHistory'));
+const WeeklyReport = lazy(() => import('./pages/WeeklyReport'));
+const ProfessionalPDFGenerator = lazy(() => import('./pages/ProfessionalPDFGenerator'));
+const AdvanceManager = lazy(() => import('./pages/AdvanceManager'));
+const BonusRequestManager = lazy(() => import('./components/BonusRequestManager'));
+const Workers = lazy(() => import('./pages/Workers'));
+const WorkerPerformance = lazy(() => import('./pages/WorkerPerformance'));
 import NotificationBell from './components/NotificationBell';
-import Fin             from './pages/Fin';
-import AIPrediction       from './pages/AIPrediction';
-import BigData            from './pages/BigData';
-import MigrateData        from './pages/MigrateData';
+const Fin = lazy(() => import('./pages/Fin'));
+const AIPrediction = lazy(() => import('./pages/AIPrediction'));
+const BigData = lazy(() => import('./pages/BigData'));
+const MigrateData = lazy(() => import('./pages/MigrateData'));
 // ── Sub-components used as pages ──────────────────────
-import ApprovalPanel      from './components/ApprovalPanel';
-import TaskManager        from './components/TaskManager';
-import VaccinationTracker from './components/VaccinationTracker';
-import WorkerPigAssessment from './components/WorkerPigAssessment';
+const ApprovalPanel = lazy(() => import('./components/ApprovalPanel'));
+const TaskManager = lazy(() => import('./components/TaskManager'));
+const VaccinationTracker = lazy(() => import('./components/VaccinationTracker'));
+const WorkerPigAssessment = lazy(() => import('./components/WorkerPigAssessment'));
 
 // ── Initial data shapes (keep consistent with HTML version) ──────────────────
 const INIT_USERS = [];
@@ -1102,6 +1102,7 @@ function AppShell() {
           No changes to component logic are needed — just imports.
         ────────────────────────────────────────────────────────────────────── */}
 
+        <Suspense fallback={<div className="fade-in" role="status" style={{ padding: 24, textAlign: 'center' }}>Loading page…</div>}>
         <div key={pageKey} className={pageDir === 'left' ? 'fade-in' : 'fade-in'}>
           {page === 'home'          && isAdmin && <AHome {...commonProps} />}
 {page === 'whome' && <WHome {...commonProps} logout={handleSignOut} />}
@@ -1144,6 +1145,7 @@ function AppShell() {
           {page === 'pigentry'      && <Pigs {...commonProps} />}
           {page === 'assessment'    && <WorkerPigAssessment {...commonProps} />}
         </div>
+        </Suspense>
       </main></ErrorBoundary>
       </div>
 
