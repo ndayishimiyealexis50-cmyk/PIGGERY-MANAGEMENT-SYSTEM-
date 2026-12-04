@@ -671,7 +671,7 @@ function AppShell() {
       { name: 'Insights', items: [{ id: 'profitinsight', icon: '💡', label: 'Profit Insight' }, { id: 'feedefficiency', icon: '🌾', label: 'Feed Efficiency' }, { id: 'pigperformance', icon: '🧬', label: 'Herd Intelligence' }, { id: 'bigdata', icon: '🧠', label: 'Analytics' }] },
     ] },
     { name: 'Admin', icon: '⚙️', groups: [
-      { name: 'Management', items: [{ id: 'tasks', icon: '✅', label: 'Tasks' }, { id: 'settings', icon: '⚙️', label: 'Settings' }, { id: 'audit', icon: '🔐', label: 'Audit Log' }] },
+      { name: 'Management', items: [{ id: 'tasks', icon: '✅', label: 'Tasks' }, { id: 'settings', icon: '⚙️', label: 'Settings' }, { id: 'audit', icon: '🔐', label: 'Audit Log' }, { id: 'migrate', icon: '🔄', label: 'Migrate Data' }] },
       { name: 'Market', items: [{ id: 'market', icon: '📈', label: 'RW Market' }] },
     ] },
   ].map(tab => ({
