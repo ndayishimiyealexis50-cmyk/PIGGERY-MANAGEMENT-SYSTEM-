@@ -17,6 +17,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Login from './pages/Login';
 import Settings from './pages/Settings';
+import MigrateData from './pages/MigrateData';
 
 import {
   isAdminEmail,
@@ -531,6 +532,7 @@ function AppShell() {
     { id: 'payroll',       l: `👷 Payroll${pending.length > 0 ? ` 🔴${pending.length}` : ''}` },
     { id: 'tasks',         l: '✅ Tasks' },
     { id: 'settings',      l: '⚙️ Settings' },
+    { id: 'migrate',       l: '🔄 Migrate Data' },
     { id: 'audit',         l: '🔐 Audit Log' },
   ];
 
@@ -572,14 +574,14 @@ function AppShell() {
       { name: 'Insights', items: [{ id: 'profitinsight', icon: '💡', label: 'Profit Insight' }, { id: 'feedefficiency', icon: '🌾', label: 'Feed Efficiency' }, { id: 'pigperformance', icon: '🧬', label: 'Herd Intelligence' }, { id: 'bigdata', icon: '🧠', label: 'Analytics' }] },
     ] },
     { name: 'Admin', icon: '⚙️', groups: [
-      { name: 'Management', items: [{ id: 'tasks', icon: '✅', label: 'Tasks' }, { id: 'settings', icon: '⚙️', label: 'Settings' }, { id: 'audit', icon: '🔐', label: 'Audit Log' }] },
+      { name: 'Management', items: [{ id: 'tasks', icon: '✅', label: 'Tasks' }, { id: 'settings', icon: '⚙️', label: 'Settings' }, { id: 'migrate', icon: '🔄', label: 'Migrate Data' }, { id: 'audit', icon: '🔐', label: 'Audit Log' }] },
       { name: 'Market', items: [{ id: 'market', icon: '📈', label: 'RW Market' }] },
     ] },
   ].map(tab => ({
     ...tab,
     groups: tab.groups.map(group => ({
       ...group,
-      items: group.items.filter(item => navItems.some(navItem => navItem.id === item.id) || (!isAdmin && item.id === 'whome')),
+      items: group.items.filter(item => navItems.some(navItem => navItem.id === item.id) || item.id === 'migrate' && isAdmin || (!isAdmin && item.id === 'whome')),
     })),
   }));
   const pageRibbonTab = ribbonTabs.find(tab => tab.groups.some(group => group.items.some(item => item.id === page)))?.name;
@@ -599,7 +601,7 @@ function AppShell() {
         { title: 'Finance', ids: ['ledger', 'capital', 'advances', 'financials', 'payroll'] },
         { title: 'People', ids: ['workers', 'performance'] },
         { title: 'Reports', ids: ['weeklyreport', 'pdfreports'] },
-        { title: 'Administration', ids: ['settings', 'audit'] },
+        { title: 'Administration', ids: ['settings', 'migrate', 'audit'] },
       ]
     : [
         { title: 'Overview', ids: ['home'] },
@@ -628,7 +630,7 @@ function AppShell() {
     assessments, setAssessments, capital, setCapital,
     salaries, setSalaries, advances, setAdvances, bonusRequests, setBonusRequests,
     salaryConfigs, setSalaryConfigs, auditLogs, setAuditLogs,
-    users, setUsers,
+    users, setUsers, usersLoaded,
     pushUndo, clearUndo, syncStatus, lastRefresh,
     globalRefreshing, refreshAll, page, setPage,
     allData,
@@ -873,6 +875,7 @@ function AppShell() {
           {page === 'payroll'       && isAdmin && <SalaryManager {...commonProps} />}
           {page === 'tasks'         && <TaskManager {...commonProps} />}
           {page === 'settings'      && <Settings {...commonProps} />}
+          {page === 'migrate'       && isAdmin && <MigrateData users={users} usersLoaded={usersLoaded} isAdmin={isAdmin} />}
           {page === 'audit'         && isAdmin && <AuditLog {...commonProps} />}
           {/* Worker-only routes */}
           {page === 'dailyentry'    && <DLogs {...commonProps} />}
