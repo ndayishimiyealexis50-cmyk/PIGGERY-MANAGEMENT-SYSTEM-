@@ -11,7 +11,7 @@ import {
 import { safeSubmit } from "../utils/safeSubmit";
 
 const toDay = () => new Date().toISOString().slice(0,10);
-function Settings({ pigs = [] }){
+function Settings({ pigs = [], setPage, isAdmin = false }){
   const saved=getWAConfig();
   const [phone,setPhone]=useState(saved.phone||"");
   const [apikey,setApikey]=useState(saved.apikey||"");
@@ -61,6 +61,9 @@ function Settings({ pigs = [] }){
   ];
 
   return(<div className="fade-in">
+    {isAdmin&&<button onClick={()=>setPage('migrate')} style={{...S.btn(C.accent),marginBottom:12}}>
+      🗂️ Migrate Data
+    </button>}
     <div style={S.h1}>📱 WhatsApp Alerts</div>
     <div style={S.sub}>Get real-time farm alerts on WhatsApp via CallMeBot (free service)</div>
 

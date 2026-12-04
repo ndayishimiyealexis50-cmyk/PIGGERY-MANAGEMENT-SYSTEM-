@@ -678,7 +678,7 @@ function AppShell() {
     ...tab,
     groups: tab.groups.map(group => ({
       ...group,
-      items: group.items.filter(item => item.action || navItems.some(navItem => navItem.id === item.id) || (!isAdmin && item.id === 'whome')),
+      items: group.items.filter(item => item.action || navItems.some(navItem => navItem.id === item.id) || (isAdmin && item.id === 'migrate') || (!isAdmin && item.id === 'whome')),
     })),
   }));
   const contextType = ['pigs', 'pigentry'].includes(page) ? 'pigs'
