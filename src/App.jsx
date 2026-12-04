@@ -1194,19 +1194,16 @@ export default function App() {
 
 /** Reads auth state from context and decides what to render. */
 function AppContent() {
-  const { user, loading, pendingApproval } = useAuth();
+  const { user, pendingApproval } = useAuth();
 
   useEffect(() => {
+    document.getElementById('splash')?.remove();
     const saved = localStorage.getItem('farmiq_theme');
     const theme = saved === 'dark' || saved === 'light'
       ? saved
       : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.dataset.theme = theme;
   }, []);
-
-  // Show nothing while Firebase resolves initial auth state.
-  // The splash screen (in index.html / main.jsx) handles the visual gap.
-  if (loading && !user) return null;
 
   // Not logged in → show Login
   if (!user) return <Login />;
