@@ -1,5 +1,5 @@
-import { fsSet, jbinAppend } from '../lib/firestore';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
 import { C, S } from '../utils/constants';
 import { fmtRWF, fmtNum, isAdminUser, capitalTx, uid } from '../utils/helpers';
 import { safeSubmit, showMessage } from '../utils/safeSubmit';
@@ -7,6 +7,8 @@ import AIPrediction from './AIPrediction';
 import PDFBtn from './PDFBtn';
 
 export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, incomes, allData, user, capital, setCapital }) {
+  useEffect(() => subscribeCollection('feeds', setFeeds), [setFeeds]);
+
   const [tab, setTab] = useState('records');
   const [filterWorker, setFilterWorker] = useState('');
   const [filterType, setFilterType] = useState('');
@@ -41,9 +43,8 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
       workerId: user?.uid || user?.id || '',
       approved: isAdmin,
     };
-    const updated = [...feeds, record];
     const result = await safeSubmit(
-      () => fsSet('feeds', updated, { throwOnError: true }),
+      () => addRecord('feeds', record),
       {
         requestKey: `feed-entry:${JSON.stringify({ ...form, workerId: record.workerId })}`,
         onSavingChange: setSaving,
@@ -51,7 +52,7 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
       },
     );
     if (!result.ok) return;
-    setFeeds(updated);
+    setFeeds(prev => [...prev, record]);
     setForm({
       feedType: '',
       kg: '',
@@ -63,21 +64,20 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
   }
 
   async function saveFeedEdit(feed) {
-    const updated = feeds.map(item => item.id === feed.id ? {
-      ...item,
+    const patch = {
       ...editForm,
-      kg: Number(editForm.kg) || item.kg,
-      cost: Number(editForm.cost) || item.cost,
-    } : item);
+      kg: Number(editForm.kg) || feed.kg,
+      cost: Number(editForm.cost) || feed.cost,
+    };
     const result = await safeSubmit(
-      () => fsSet('feeds', updated, { throwOnError: true }),
+      () => updateRecord('feeds', feed.id, patch),
       {
         requestKey: `feed-edit:${feed.id}:${JSON.stringify(editForm)}`,
         onSavingChange: setSaving,
       },
     );
     if (!result.ok) return;
-    setFeeds(updated);
+    setFeeds(prev => prev.map(item => item.id === feed.id ? { ...item, ...patch } : item));
     setEditId(null);
     setEditForm(null);
   }
@@ -289,7 +289,7 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
                       {isAdmin && (
                         <div style={{ display: 'flex', gap: 5, marginTop: 5, justifyContent: 'flex-end' }}>
                           <button onClick={() => { setEditId(f.id); setEditForm({ kg: String(f.kg), cost: String(f.cost), feedType: f.feedType, date: f.date }); }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid ' + C.border, background: 'transparent', color: C.muted, cursor: 'pointer', fontFamily: 'inherit' }}>✏️ Edit</button>
-                          <button onClick={() => { if (window.confirm('Delete this feed record?')) setFeeds(p => { const updated = p.filter(x => x.id !== f.id); jbinAppend('feeds', updated); return updated; }); }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
+                          <button onClick={() => { if (window.confirm('Delete this feed record?')) { setFeeds(p => p.filter(x => x.id !== f.id)); deleteRecord('feeds', f.id).catch(e => console.error('Firestore feed delete error:', e)); } }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
                         </div>
                       )}
                     </div>
