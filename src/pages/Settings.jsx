@@ -62,7 +62,7 @@ function Settings({ pigs = [], setPage, isAdmin = false }){
 
   return(<div className="fade-in">
     {isAdmin&&<button onClick={()=>setPage('migrate')} style={{...S.btn(C.accent),marginBottom:12}}>
-      🗂️ Migrate Data
+      🔄 Migrate Data
     </button>}
     <div style={S.h1}>📱 WhatsApp Alerts</div>
     <div style={S.sub}>Get real-time farm alerts on WhatsApp via CallMeBot (free service)</div>
