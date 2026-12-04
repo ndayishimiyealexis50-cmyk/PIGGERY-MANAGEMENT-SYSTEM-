@@ -1,7 +1,6 @@
 import { C, S } from '../utils/constants';
-import React, { useState, useRef } from "react";
-import { db } from '../lib/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import React, { useState, useRef, useEffect } from "react";
+import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
 import { uid, toDay, fmtRWF, capitalTx } from "../utils/helpers";
 import { getMarketPrice } from "../utils/market";
 import { safeSubmit } from "../utils/safeSubmit";
@@ -11,23 +10,9 @@ const STAGE_CODE = { Piglet:"P", Weaner:"W", Grower:"G", Finisher:"F", Gilt:"GL"
 const BREEDS = ["Landrace","Large White","Duroc","Hampshire","Mixed/Local"];
 const STAGES = ["Piglet","Weaner","Grower","Finisher","Gilt","Sow","Boar"];
 
-// ── Firestore reference ──
-const farmRef = doc(db, 'farmiq', 'farm');
-
-// ── Helper: persist pigs array to Firestore ──
-function savePigs(updatedPigs) {
-  updateDoc(farmRef, { pigs: updatedPigs }).catch(e => console.error("Firestore savePigs error:", e));
-}
-
-function savePigEntry(updatedPigs) {
-  updateDoc(farmRef, { pigs: updatedPigs })
-    .then(() => {
-      window.dispatchEvent(new CustomEvent('app-saved', { detail: { type: 'saved', text: '✅ Saved successfully' } }));
-    })
-    .catch(e => {
-      console.error("Firestore savePigs error:", e);
-      window.dispatchEvent(new CustomEvent('app-saved', { detail: { type: 'error', text: '❌ Not saved. Try again' } }));
-    });
+function savePigPatch(pigId, patch) {
+  updateRecord('pigs', pigId, patch)
+    .catch(e => console.error("Firestore pigs update error:", e));
 }
 
 function breedCode(breed) {
@@ -180,9 +165,9 @@ function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, 
             )}
             <button
               onClick={() => setPigs(prev => {
-                const updated = prev.map(pig => pig.id===p.id ? {...pig, status:pig.status==="active"?"sold":"active"} : pig);
-                savePigs(updated);
-                return updated;
+                const status = p.status==="active"?"sold":"active";
+                savePigPatch(p.id, { status });
+                return prev.map(pig => pig.id===p.id ? {...pig, status} : pig);
               })}
               style={{ flex:1, padding:5, borderRadius:6, border:"1px solid "+C.border, background:"transparent", color:C.faint, fontSize:10, cursor:"pointer" }}>
               {p.status === "active" ? "Mark Sold" : "Reactivate"}
@@ -202,6 +187,8 @@ function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, 
 
 // ── Main Pigs Component ──
 export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital }) {
+  useEffect(() => subscribeCollection('pigs', setPigs), [setPigs]);
+
   function makeBlankForm(breed = "Landrace", stage = "Piglet", existingPigs) {
     return { tag:genPigTag(breed, stage, existingPigs||pigs), breed, gender:"Female", stage, weight:"", length:"", dob:"", arrivalDate:toDay(), source:"", batchName:"", purchasePrice:"" };
   }
@@ -234,16 +221,15 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
     if (!form.tag.trim()) { alert("Tag is required"); return; }
     const price = parseFloat(form.purchasePrice) || 0;
     const newPig = { ...form, id:uid(), weight:parseFloat(form.weight)||0, length:parseFloat(form.length)||null, status:"active", measurements:[] };
-    const updated = [...pigs, newPig];
     const result = await safeSubmit(
-      () => updateDoc(farmRef, { pigs: updated }),
+      () => addRecord('pigs', newPig),
       {
         requestKey: `pig-add:${newPig.id}`,
         onSavingChange: setSavingPig,
       },
     );
     if (!result.ok) return;
-    setPigs(updated);
+    setPigs(prev => [...prev, newPig]);
     if (setCapital && price > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:price, description:`Pig ${form.tag} (${form.stage}, ${form.weight||0}kg) from ${form.source||"unknown source"}`, date:form.arrivalDate||toDay() });
     }
@@ -255,16 +241,15 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
     if (!valid.length) { alert("Fill in at least one tag"); return; }
     const totalPrice = valid.reduce((s, r) => s + (parseFloat(r.purchasePrice)||0), 0);
     const newPigs = valid.map(r => ({ ...r, weight:parseFloat(r.weight)||0, length:parseFloat(r.length)||null, status:"active", measurements:[] }));
-    const updated = [...pigs, ...newPigs];
     const result = await safeSubmit(
-      () => updateDoc(farmRef, { pigs: updated }),
+      () => Promise.all(newPigs.map(pig => addRecord('pigs', pig))),
       {
         requestKey: `pig-batch:${JSON.stringify(valid.map(pig => pig.tag))}`,
         onSavingChange: setSavingPig,
       },
     );
     if (!result.ok) return;
-    setPigs(updated);
+    setPigs(prev => [...prev, ...newPigs]);
     if (setCapital && totalPrice > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:totalPrice, description:`Batch registration: ${valid.length} pigs (${valid[0].batchName||"no batch name"})`, date:valid[0].arrivalDate||toDay() });
     }
@@ -274,9 +259,8 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
   function deletePig(pig) {
     setUndoStack(prev => [...prev, { pig, timestamp:Date.now() }]);
     setPigs(prev => {
-      const updated = prev.filter(p => p.id !== pig.id);
-      savePigs(updated);
-      return updated;
+      deleteRecord('pigs', pig.id).catch(e => console.error("Firestore pigs delete error:", e));
+      return prev.filter(p => p.id !== pig.id);
     });
     setUndoBanner(pig.id);
     setTimeout(() => setUndoBanner(null), 8000);
@@ -286,9 +270,8 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
     const entry = undoStack.find(u => u.pig.id === pigId);
     if (!entry) return;
     setPigs(prev => {
-      const updated = [...prev, entry.pig];
-      savePigs(updated);
-      return updated;
+      addRecord('pigs', entry.pig).catch(e => console.error("Firestore pigs restore error:", e));
+      return [...prev, entry.pig];
     });
     setUndoStack(prev => prev.filter(u => u.pig.id !== pigId));
     setUndoBanner(null);
@@ -297,7 +280,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
   function saveGrowth(pigId, updates) {
     setPigs(prev => {
       const updated = prev.map(p => p.id===pigId ? {...p,...updates} : p);
-      savePigs(updated);
+      savePigPatch(pigId, updates);
       return updated;
     });
     setGrowthPig(null);
@@ -306,9 +289,9 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
   function saveEdit() {
     if (!editForm) return;
     setPigs(prev => {
-      const updated = prev.map(p => p.id===editPigId ? {...p,...editForm, weight:parseFloat(editForm.weight)||p.weight, length:parseFloat(editForm.length)||p.length} : p);
-      savePigs(updated);
-      return updated;
+      const patch = { ...editForm, weight:parseFloat(editForm.weight)||prev.find(p => p.id===editPigId)?.weight, length:parseFloat(editForm.length)||prev.find(p => p.id===editPigId)?.length };
+      savePigPatch(editPigId, patch);
+      return prev.map(p => p.id===editPigId ? {...p,...patch} : p);
     });
     setEditPigId(null); setEditForm(null);
   }
@@ -451,7 +434,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
               {[
                 { icon:"📏", label:"Record Growth", color:C.accent, action:() => { setGrowthPig(longPressedPig); setLongPressedPig(null); } },
                 { icon:"✏️", label:"Edit Pig", color:C.blue||"#3b82f6", action:() => { setEditPigId(longPressedPig.id); setEditForm({ weight:String(longPressedPig.weight), length:String(longPressedPig.length||""), stage:longPressedPig.stage, breed:longPressedPig.breed, source:longPressedPig.source||"" }); setLongPressedPig(null); } },
-                { icon:"🏷️", label:"Mark as Sold", color:C.amber||"#f59e0b", action:() => { setPigs(prev => { const u=prev.map(pig=>pig.id===longPressedPig.id?{...pig,status:"sold"}:pig); savePigs(u); return u; }); setLongPressedPig(null); } },
+                { icon:"🏷️", label:"Mark as Sold", color:C.amber||"#f59e0b", action:() => { setPigs(prev => { savePigPatch(longPressedPig.id, { status:"sold" }); return prev.map(pig=>pig.id===longPressedPig.id?{...pig,status:"sold"}:pig); }); setLongPressedPig(null); } },
                 { icon:"🗑️", label:"Delete Pig", color:C.red||"#ef4444", action:() => { deletePig(longPressedPig); setLongPressedPig(null); } },
                 { icon:"✕", label:"Cancel", color:C.muted||"#94a3b8", action:() => setLongPressedPig(null) },
               ].map(a => (
