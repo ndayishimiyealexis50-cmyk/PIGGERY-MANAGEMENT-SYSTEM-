@@ -36,6 +36,7 @@ import {
   getLatestFarmData,
   setLatestFarmData,
 } from './lib/firestore';
+import { subscribeCollection } from './lib/db';
 import { setDoc } from 'firebase/firestore';
 import { db } from './lib/firebase';
 import { signOut } from 'firebase/auth';
@@ -289,9 +290,6 @@ function AppShell() {
   const lastAppliedServerCapital = useRef(null);
   function applyFarmData(data) {
     if (!data) return;
-    if (Array.isArray(data.pigs))          setPigs(data.pigs);
-    if (Array.isArray(data.feeds))         setFeeds(data.feeds);
-    if (Array.isArray(data.sales))         setSales(data.sales);
     if (Array.isArray(data.logs))          setLogs(data.logs);
     if (Array.isArray(data.expenses))      setExpenses(data.expenses);
     if (Array.isArray(data.incomes))       setIncomes(data.incomes);
@@ -366,6 +364,9 @@ function AppShell() {
     const unsubscribe = subscribeToFarmData((data) => {
       applyFarmData({ ...data, __loadCapital: true });
     });
+    const unsubscribePigs = subscribeCollection('pigs', setPigs);
+    const unsubscribeSales = subscribeCollection('sales', setSales);
+    const unsubscribeFeeds = subscribeCollection('feeds', setFeeds);
 
     // Load all farm data once
     getOnlineFarmData()
@@ -388,6 +389,9 @@ function AppShell() {
 
     return () => {
       unsubscribe();
+      unsubscribePigs();
+      unsubscribeSales();
+      unsubscribeFeeds();
     };
   }, []);
 
