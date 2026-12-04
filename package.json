@@ -6,8 +6,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite --host",
-    "preview": "vite preview",
-    "migrate:farm-arrays": "node scripts/migrate-farm-arrays.js"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@capacitor/android": "^5.7.0",
@@ -21,7 +20,6 @@
   "devDependencies": {
     "@capacitor/cli": "^5.7.0",
     "@vitejs/plugin-react": "^4.3.1",
-    "firebase-admin": "^14.5.1",
     "vite": "^5.3.4"
   },
   "type": "module"

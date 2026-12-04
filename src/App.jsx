@@ -69,6 +69,7 @@ import NotificationBell from './components/NotificationBell';
 import Fin             from './pages/Fin';
 import AIPrediction       from './pages/AIPrediction';
 import BigData            from './pages/BigData';
+import MigrateData        from './pages/MigrateData';
 // ── Sub-components used as pages ──────────────────────
 import ApprovalPanel      from './components/ApprovalPanel';
 import TaskManager        from './components/TaskManager';
@@ -571,6 +572,7 @@ function AppShell() {
     { id: 'tasks',         l: '✅ Tasks' },
     { id: 'settings',      l: '⚙️ Settings' },
     { id: 'audit',         l: '🔐 Audit Log' },
+    { id: 'migrate',       l: '🗂️ Migrate Data' },
   ];
 
   const workerNav = [
@@ -735,7 +737,7 @@ function AppShell() {
     assessments, setAssessments, capital, setCapital,
     salaries, setSalaries, advances, setAdvances, bonusRequests, setBonusRequests,
     salaryConfigs, setSalaryConfigs, auditLogs, setAuditLogs,
-    users, setUsers,
+    users, setUsers, usersLoaded,
     pushUndo, clearUndo, syncStatus, lastRefresh,
     globalRefreshing, refreshAll, page, setPage,
     allData,
@@ -1133,6 +1135,7 @@ function AppShell() {
           {page === 'tasks'         && <TaskManager {...commonProps} />}
           {page === 'settings'      && <Settings {...commonProps} />}
           {page === 'audit'         && isAdmin && <AuditLog {...commonProps} />}
+          {page === 'migrate'       && isAdmin && <MigrateData {...commonProps} />}
           {/* Worker-only routes */}
           {page === 'dailyentry'    && <DLogs {...commonProps} />}
           {page === 'feedentry'     && <FeedLog {...commonProps} />}
