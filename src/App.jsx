@@ -3,7 +3,7 @@ import Settings from "./pages/Settings";
 // ─── Root application component ───────────────────────────────────────────────
 // Responsibilities:
 //   • Wrap everything in <AuthProvider>
-//   • Load / poll all farm data from Firestore on mount
+//   • Load farm data from Firestore and subscribe to live updates
 //   • Handle session timeout (6 min inactivity auto-logout)
 //   • Expose window._addAuditLog globally (used by all child components)
 //   • Render <Login> when unauthenticated, full shell when authenticated
@@ -27,14 +27,9 @@ import {
   subscribeToFarmData,
   setOnlineFarmData,
   getOnlineUsers,
-  FS_FARM_DOC,
   _offlineStatus,
   _syncListeners,
-  getLatestFarmData,
-  setLatestFarmData,
 } from './lib/firestore';
-import { setDoc } from 'firebase/firestore';
-import { db } from './lib/firebase';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
 import { Search, UserRound, KeyRound, LogOut, CalendarDays, Wifi, WifiOff, PanelLeft, PanelLeftClose, Pin, Link2, AlertTriangle, X, ChevronDown, ChevronUp, Download, Plus, ListFilter } from 'lucide-react';
@@ -433,7 +428,7 @@ function AppShell() {
     setGlobalRefreshing(false);
   }
 
-  // ── Initial data load + polling ───────────────────────────────────────────
+  // ── Initial data load + live subscription ─────────────────────────────────
   useEffect(() => {
     // Load users
     getAllUserProfiles()
@@ -455,31 +450,13 @@ function AppShell() {
 
     // Load all farm data once
     getOnlineFarmData()
-      .then(async data => {
+      .then(data => {
         applyFarmData({ ...data, __loadCapital: true });
         dataLoaded.current = true;
         setPigsLoaded(true); setFeedsLoaded(true); setSalesLoaded(true);
         setLogsLoaded(true); setExpensesLoaded(true); setIncomesLoaded(true);
         setMessagesLoaded(true); setReproLoaded(true); setStockLoaded(true);
         setCapitalLoaded(true); setSessionsLoaded(true);
-
-        // ── Bulletproof capital wipe on first load ──────────────────────────
-        // Strips all refId transactions (orphan-prone) from Firestore.
-        // Uses already-loaded data — no extra read needed.
-        try {
-          const oldTxs    = (data?.capital?.transactions) || [];
-          const cleanTxs  = oldTxs.filter(t => !t.refId);
-          const wipedCap  = { ...(data?.capital || { initial: 0 }), transactions: cleanTxs };
-          const latestFarm = getLatestFarmData();
-          await setDoc(FS_FARM_DOC, {
-            ...(data || {}),
-            capital:       wipedCap,
-            _capitalFixed: true,
-            updatedAt:     new Date().toISOString(),
-          });
-          setLatestFarmData({ ...(latestFarm || {}), capital: wipedCap });
-          setCapital(prev => ({ ...prev, transactions: cleanTxs }));
-        } catch (e) { console.error('capital wipe error', e); }
       })
       .catch(e => {
         console.error('initial farm load error', e);
@@ -490,33 +467,8 @@ function AppShell() {
         setCapitalLoaded(true); setSessionsLoaded(true);
       });
 
-    // Poll users every 4 s (catches new worker registrations)
-    const pollUsers = setInterval(async () => {
-      if (document.hidden) return;
-      try {
-        const fresh = await getAllUserProfiles();
-        if (fresh?.length > 0) {
-          setUsers(fresh.map(u => isAdminEmail(u.email) ? { ...u, role: 'admin', approved: true } : u));
-        }
-      } catch (e) { /* network — silently ignore */ }
-    }, 4000);
-
-    // Poll farm data every 4 s
-    const pollFarm = setInterval(async () => {
-      if (document.hidden) return;
-      if (window._farmResetting) return; // pause during SystemReset
-      try {
-        const serverData = await getOnlineFarmData();
-        if (!serverData) return;
-        const { capital: _cap, ...farmWithoutCapital } = serverData;
-        applyFarmData(farmWithoutCapital);
-      } catch (e) { /* offline — silently ignore */ }
-    }, 4000);
-
     return () => {
       unsubscribe();
-      clearInterval(pollUsers);
-      clearInterval(pollFarm);
     };
   }, []);
 
