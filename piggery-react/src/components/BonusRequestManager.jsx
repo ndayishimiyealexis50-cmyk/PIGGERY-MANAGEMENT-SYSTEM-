@@ -13,7 +13,8 @@
 
 import { useState } from "react";
 import { C, S } from "../styles";
-import { fsSet } from "../lib/firestore";
+import { addRecord, updateRecord } from "../lib/db";
+import { auth } from "../lib/firebase";
 import { uid, toDay, isAdminUser, fmtRWF } from "../utils/helpers";
 import { safeSubmit } from "../utils/safeSubmit";
 
@@ -68,7 +69,7 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
     if (!reqForm.reason.trim() || !reqForm.description.trim()) { showToast("Please fill in reason and description.", "error"); return; }
     setSaving(true);
     const rec = {
-      id: uid(), workerId: user.uid || user.id, workerName: user.name,
+      id: uid(), workerId: auth.currentUser?.uid || user.uid || user.id, workerName: user.name,
       reason: reqForm.reason, description: reqForm.description,
       date: reqForm.date, workedHours: reqForm.workedHours || "",
       status: "pending", suggestedAmount: 0, adminNote: "",
@@ -76,7 +77,7 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
     };
     const updated = [...(bonusRequests || []), rec];
     const result = await safeSubmit(
-      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      () => addRecord("bonusRequests", rec),
       { requestKey: `bonus-request:${rec.id}`, onSavingChange: setSaving, successText: "Bonus request submitted" },
     );
     if (!result.ok) { setSaving(false); return; }
@@ -96,7 +97,7 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
       adminNote, consultedAt: new Date().toISOString(), consultedBy: user.name,
     } : r);
     const result = await safeSubmit(
-      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      () => updateRecord("bonusRequests", id, { status: "consulted", suggestedAmount: parseFloat(suggestAmt), adminNote, consultedAt: new Date().toISOString(), consultedBy: user.name }),
       { requestKey: `bonus-consult:${id}:${suggestAmt}`, onSavingChange: setSaving, successText: "Consultation saved" },
     );
     if (!result.ok) { setSaving(false); return; }
@@ -123,7 +124,7 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
       approvedAt: new Date().toISOString(), approvedBy: user.name,
     } : r);
     const result = await safeSubmit(
-      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      () => updateRecord("bonusRequests", id, { status: "approved", suggestedAmount: finalAmount, approvedAt: new Date().toISOString(), approvedBy: user.name }),
       { requestKey: `bonus-approve:${id}:${finalAmount}`, onSavingChange: setSaving, successText: "Bonus approved" },
     );
     if (!result.ok) { setSaving(false); return; }
@@ -143,7 +144,7 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
       rejectedBy: user.name, rejectionReason: reason,
     } : r);
     const result = await safeSubmit(
-      () => fsSet("bonusRequests", updated, { throwOnError: true }),
+      () => updateRecord("bonusRequests", id, { status: "rejected", rejectedAt: new Date().toISOString(), rejectedBy: user.name, rejectionReason: reason }),
       { requestKey: `bonus-reject:${id}:${reason}`, onSavingChange: setSaving, successText: "Bonus request rejected" },
     );
     if (!result.ok) { setSaving(false); return; }

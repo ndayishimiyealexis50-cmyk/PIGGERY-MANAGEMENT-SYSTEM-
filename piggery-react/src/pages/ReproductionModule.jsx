@@ -1,5 +1,4 @@
-import { fsSet } from '../lib/firestore';
-import { getOnlineFarmData, setOnlineFarmData } from '../utils/storage';
+import { addRecord, updateRecord, deleteRecord } from '../lib/db';
 import React, { useState } from 'react';
 import { C, S } from '../utils/constants';
 import {
@@ -49,7 +48,7 @@ export default function ReproductionModule({
     };
     const updated = [newRecord, ...reproductions];
     const result = await safeSubmit(
-      () => fsSet('reproductions', updated, { throwOnError: true }),
+      () => addRecord('reproductions', newRecord),
       {
         requestKey: `reproduction:${JSON.stringify(form)}`,
         onSavingChange: setSaving,
@@ -78,17 +77,20 @@ export default function ReproductionModule({
       ...(weeklyChecks ? { weeklyChecks } : {})
     } : x);
     setReproductions(updated);
-    fsSet('reproductions', updated);
+    const nextStatus = reproductions.find(x => x.id === id);
+    updateRecord('reproductions', id, {
+      status,
+      piglets: piglets || nextStatus?.piglets || 0,
+      stillborn: stillborn || 0,
+      ...(status === 'farrowed' ? { farrowDate: farrowDate || nextStatus?.farrowDate } : {}),
+      ...(weeklyChecks ? { weeklyChecks } : {}),
+    }).catch(e => console.error('Reproduction update error:', e));
     window._addAuditLog && window._addAuditLog('edit', `Reproduction status updated → ${status}${piglets ? ' (' + piglets + ' piglets)' : ''}`);
     if (status === 'farrowed' && piglets > 0 && setCapital) {
       const sow = pigs.find(p => p.id === record?.sowId);
       const pigletValue = piglets * 10000;
       capitalTx(capital, setCapital, { type: 'income', category: 'Piglet Sale', amount: pigletValue, description: `${piglets} piglets born from ${sow ? sow.tag : 'sow'} — est. value @ RWF 10,000/piglet`, date: toDay() });
     }
-    try {
-      const data = await getOnlineFarmData() || {};
-      await setOnlineFarmData({ ...data, reproductions: updated });
-    } catch (e) { console.error(e); }
   }
 
   const pregnant = reproductions.filter(r => r.status === 'pregnant');
@@ -279,7 +281,7 @@ export default function ReproductionModule({
                   <div style={{ display: 'flex', gap: 7 }}>
                     <button style={{ ...S.btn(C.accent), flex: 1, padding: 9, fontSize: 12 }} onClick={() => setFarrowingConfirm(r.id)}>🐣 Approve Birth</button>
                     <button style={{ ...S.btn(C.red), padding: '9px 14px', fontSize: 12 }} onClick={() => { if (window.confirm('Mark as failed/aborted?')) updateStatus(r.id, 'failed', 0, 0); }}>✗ Failed</button>
-                    <button style={{ padding: '9px 10px', borderRadius: 8, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }} onClick={() => { if (window.confirm('Delete this reproduction record?')) { const updated = reproductions.filter(x => x.id !== r.id); setReproductions(updated); fsSet('reproductions', updated); window._addAuditLog && window._addAuditLog('delete', 'Reproduction record deleted'); } }}>🗑️</button>
+                    <button style={{ padding: '9px 10px', borderRadius: 8, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }} onClick={() => { if (window.confirm('Delete this reproduction record?')) { const updated = reproductions.filter(x => x.id !== r.id); setReproductions(updated); deleteRecord('reproductions', r.id).catch(e => console.error('Reproduction delete error:', e)); window._addAuditLog && window._addAuditLog('delete', 'Reproduction record deleted'); } }}>🗑️</button>
                   </div>
                 )}
                 {r.notes && <div style={{ fontSize: 11, color: C.faint, marginTop: 8, fontStyle: 'italic', padding: '5px 9px', background: C.elevated, borderRadius: 6 }}>📝 {r.notes}</div>}
@@ -343,7 +345,7 @@ export default function ReproductionModule({
                       </div>
                       <div style={{ textAlign: 'right', fontSize: 11, color: C.faint, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                         {r.weeklyChecks && <span style={{ padding: '2px 7px', borderRadius: 12, background: pendingChecks.length > 0 ? 'rgba(245,158,11,.12)' : 'var(--primary-soft)', color: pendingChecks.length > 0 ? C.amber : C.accent, fontWeight: 600, fontSize: 10 }}>{pendingChecks.length > 0 ? '⏰ ' + pendingChecks.length + ' check(s) due' : '✅ On track'}</span>}
-                        <button onClick={() => { if (window.confirm('Delete this farrowing record?')) { const updated = reproductions.filter(x => x.id !== r.id); setReproductions(updated); fsSet('reproductions', updated); window._addAuditLog && window._addAuditLog('delete', 'Farrowing record deleted'); } }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
+                        <button onClick={() => { if (window.confirm('Delete this farrowing record?')) { const updated = reproductions.filter(x => x.id !== r.id); setReproductions(updated); deleteRecord('reproductions', r.id).catch(e => console.error('Reproduction delete error:', e)); window._addAuditLog && window._addAuditLog('delete', 'Farrowing record deleted'); } }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
                       </div>
                     </div>
                     {/* Weekly piglet monitoring */}
@@ -361,7 +363,10 @@ export default function ReproductionModule({
                                 onClick={() => {
                                   if (!c.completed) {
                                     const updated = reproductions.map(x => x.id === r.id ? { ...x, weeklyChecks: (x.weeklyChecks || []).map(wc => wc.week === c.week ? { ...wc, completed: true, completedDate: toDay() } : wc) } : x);
-                                    setReproductions(updated); fsSet('reproductions', updated);
+                                    setReproductions(updated);
+                                    updateRecord('reproductions', r.id, {
+                                      weeklyChecks: updated.find(x => x.id === r.id)?.weeklyChecks || [],
+                                    }).catch(e => console.error('Reproduction check update error:', e));
                                     window._addAuditLog && window._addAuditLog('edit', 'Farrowing weekly check marked complete');
                                   }
                                 }}>

@@ -2,7 +2,8 @@ import { AdvanceAdminCard } from "../components/AdvanceManager";
 import { C, S } from '../utils/constants';
 import { useState } from "react";
 import { uid, toDay, fmtRWF } from "../utils/helpers";
-import { fsSet } from "../lib/firestore";
+import { addRecord, updateRecord, deleteRecord } from "../lib/db";
+import { auth } from "../lib/firebase";
 import { capitalTx } from "../utils/capitalUtils";
 import { safeSubmit } from "../utils/safeSubmit";
 
@@ -37,7 +38,7 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
     try {
       const rec = {
         id: uid(),
-        workerId: user.uid || user.id,
+        workerId: auth.currentUser?.uid || user.uid || user.id,
         workerName: user.name,
         amount: parseFloat(form.amount),
         reason: form.reason,
@@ -49,7 +50,7 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
       };
       const updated = [rec, ...(advances || [])];
       const result = await safeSubmit(
-        () => fsSet("advances", updated, { throwOnError: true }),
+        () => addRecord("advances", rec),
         {
           requestKey: `salary-advance:${JSON.stringify({ workerId: rec.workerId, amount: rec.amount, reason: rec.reason, notes: rec.notes, repayMonth: rec.repayMonth, repayYear: rec.repayYear })}`,
           successText: "Submitted ✅",
@@ -86,7 +87,8 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
     const approvedAt = toDay();
     const updatedAdv = (advances || []).map(a => a.id === id ? { ...a, status: "approved", approvedAt: new Date().toISOString(), approvedBy: user.name } : a);
     setAdvances(updatedAdv);
-    try { await fsSet("advances", updatedAdv); } catch (e) {}
+    await updateRecord("advances", id, { status: "approved", approvedAt: new Date().toISOString(), approvedBy: user.name })
+      .catch(e => console.error("Advance approval error:", e));
     const refId = "advance_" + id;
     const alreadyRecorded = (expenses || []).some(e => e.refAdvanceId === id || e.source === "advance_approval_" + id);
     if (!alreadyRecorded) {
@@ -110,7 +112,8 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
     if (!adv) return;
     const updated = (advances || []).map(a => a.id === id ? { ...a, status: "rejected", rejectedAt: new Date().toISOString(), rejectedBy: user.name, rejectionReason: reason || "Not approved" } : a);
     setAdvances(updated);
-    try { await fsSet("advances", updated); } catch (e) {}
+    await updateRecord("advances", id, { status: "rejected", rejectedAt: new Date().toISOString(), rejectedBy: user.name, rejectionReason: reason || "Not approved" })
+      .catch(e => console.error("Advance rejection error:", e));
     showToast(`❌ Advance rejected for ${adv.workerName}`, "error");
     window._addAuditLog?.("reject", `Advance rejected for ${adv.workerName} — ${adv.amount ? fmtRWF(adv.amount) : ""}`);
   }
@@ -120,7 +123,7 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
     const _adv = (advances || []).find(a => a.id === id);
     const updated = (advances || []).filter(x => x.id !== id);
     setAdvances(updated);
-    fsSet("advances", updated);
+    deleteRecord("advances", id).catch(e => console.error("Advance delete error:", e));
     window._addAuditLog?.("delete", `Advance deleted: ${_adv?.workerName} ${_adv ? fmtRWF(_adv.amount) : ""}`);
   }
 

@@ -4,7 +4,9 @@ import { C, S } from "../styles";
 
 import React, { useState, useEffect } from 'react'
 import { getBusinessProfile, downloadContractPDF } from '../utils/pdf'
-import { db as _db } from '../lib/firebase'
+import { where } from 'firebase/firestore'
+import { auth } from '../lib/firebase'
+import { subscribeCollection } from '../lib/db'
 
 const ctypeLabel = { permanent: 'Permanent Employment', fixed: 'Fixed-Term Contract', probation: 'Probationary Contract' }
 const roleLabels = {
@@ -15,6 +17,7 @@ const roleLabels = {
 
 export default function WorkerMyContract({ user }) {
   const [contracts, setContracts] = useState([])
+  const [salaryConfigs, setSalaryConfigs] = useState([])
   const [loading, setLoading] = useState(true)
   const [printing, setPrinting] = useState(false)
   const [popupBlocked, setPopupBlocked] = useState(false)
@@ -23,16 +26,24 @@ export default function WorkerMyContract({ user }) {
     async function load() {
       setLoading(true)
       try {
-        const uid = user.uid || user.id
-        const snap = await _db.collection('contracts').where('workerId', '==', uid).get()
-        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        docs.sort((a, b) => b.createdAt > a.createdAt ? 1 : -1)
-        setContracts(docs)
+        const workerUid = auth.currentUser?.uid || user.uid || user.id
+        const unsubscribeContracts = subscribeCollection('contracts', docs => {
+          const own = docs.filter(d => d.workerId === workerUid)
+          own.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+          setContracts(own)
+        }, [where('workerId', '==', workerUid)])
+        const unsubscribeConfigs = subscribeCollection('salaryConfigs', setSalaryConfigs, [where('workerId', '==', workerUid)])
+        return { unsubscribeContracts, unsubscribeConfigs }
       } catch (e) { console.error('WorkerMyContract load:', e); setContracts([]) }
       setLoading(false)
     }
-    load()
-  }, [])
+    let unsubscribers
+    load().then(cleanups => { unsubscribers = cleanups })
+    return () => {
+      unsubscribers?.unsubscribeContracts?.()
+      unsubscribers?.unsubscribeConfigs?.()
+    }
+  }, [user?.uid, user?.id])
 
   function openContract(c) {
     const w = { name: c.workerName, email: c.workerEmail, jobTitle: c.workerRole, uid: c.workerId }
@@ -77,7 +88,7 @@ export default function WorkerMyContract({ user }) {
                 ['🏢 Employer',  biz.farmName || 'Alexis Gold Piggery'],
                 ['📅 Start Date', c.startDate || '—'],
                 [c.contractType === 'fixed' ? '📅 End Date' : '⏳ Probation', (c.contractType === 'fixed' ? c.endDate : (c.probationWeeks + ' weeks')) || '—'],
-                ['💰 Gross Salary', c.salary ? `RWF ${Number(c.salary).toLocaleString()}/mo` : 'As agreed'],
+                ['💰 Gross Salary', c.salary ? `RWF ${Number(c.salary).toLocaleString()}/mo` : salaryConfigs[0]?.grossSalary ? `RWF ${Number(salaryConfigs[0].grossSalary).toLocaleString()}/mo` : 'As agreed'],
                 ['🕐 Work Hours',  c.workHours || 'Mon–Sat, 07:00–17:00'],
                 ['🏖️ Leave Days', (c.leaveDays || '18') + ' days/year'],
                 ['📋 Notice Period', (c.noticePeriod || '30') + ' days'],

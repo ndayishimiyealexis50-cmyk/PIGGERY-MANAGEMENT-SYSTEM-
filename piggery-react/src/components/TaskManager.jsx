@@ -6,9 +6,9 @@
  * Props (worker): user, users, tasks (pre-filtered to worker), setTasks, feeds
  *
  * External deps expected from shared firebase/db module:
- *   fsSet(key, value)          — saves array to Firestore
- *   getOnlineFarmData()        — returns farm snapshot
- *   setOnlineFarmData(patch)   — merges patch into farm doc
+ *   addRecord(col, item)       — adds a collection record
+ *   updateRecord(col, id, patch) — updates a collection record
+ *   deleteRecord(col, id)      — deletes a collection record
  *   toDay()                    — returns "YYYY-MM-DD" today string
  *   uid()                      — generates a unique id string
  *   isAdminUser(user)          — returns boolean
@@ -18,7 +18,7 @@
 
 import { useState, useEffect } from "react";
 import { C, S } from "../styles";
-import { fsSet, getOnlineFarmData, setOnlineFarmData } from "../lib/firestore";
+import { addRecord, updateRecord, deleteRecord } from "../lib/db";
 import { uid, toDay, isAdminUser } from "../utils/helpers";
 import { safeSubmit } from "../utils/safeSubmit";
 
@@ -58,7 +58,17 @@ function useAutoFeedingTasks(tasks, setTasks, users, feeds) {
       });
     });
 
-    if (changed) { setTasks(updated); fsSet("tasks", updated); }
+    if (changed) {
+      setTasks(updated);
+      updated.forEach(task => {
+        if (!tasks.find(existing => existing.id === task.id)) {
+          addRecord("tasks", task).catch(e => console.error("Task add error:", e));
+        } else if (task.status === "done" && tasks.find(existing => existing.id === task.id)?.status !== "done") {
+          updateRecord("tasks", task.id, { status: "done", completedAt: task.completedAt, autoCompletedAt: task.autoCompletedAt })
+            .catch(e => console.error("Task update error:", e));
+        }
+      });
+    }
   }, [users, feeds, tasks.length]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -162,7 +172,7 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
     const newTask = { ...form, id: uid(), createdBy: user.name, createdAt: toDay(), status: "pending", workerId: isAdmin ? form.workerId : user.id };
     const updated = [...tasks, newTask];
     const result = await safeSubmit(
-      () => fsSet("tasks", updated, { throwOnError: true }),
+      () => addRecord("tasks", newTask),
       { requestKey: `task-add:${newTask.id}`, onSavingChange: setSaved, successText: "Task saved" },
     );
     if (!result.ok) return;
@@ -175,12 +185,9 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
     const tsk = tasks.find(t => t.id === id);
     const updated = tasks.map(t => t.id === id ? { ...t, status, completedAt: status === "done" ? toDay() : undefined } : t);
     setTasks(updated);
-    fsSet("tasks", updated);
+    updateRecord("tasks", id, { status, completedAt: status === "done" ? toDay() : null })
+      .catch(e => console.error("Task update error:", e));
     window._addAuditLog?.(status === "done" ? "edit" : "edit", `Task ${status === "done" ? "completed" : "re-opened"}: "${tsk?.title || id}"`);
-    try {
-      const data = await getOnlineFarmData() || {};
-      await setOnlineFarmData({ ...data, tasks: updated });
-    } catch (e) { console.error("task update error", e); }
   }
 
   const pending = myTasks.filter(t => t.status === "pending");
@@ -279,7 +286,7 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                   <button onClick={() => {
                     if (window.confirm("Delete this task?")) {
                       const updated = tasks.filter(x => x.id !== t.id);
-                      setTasks(updated); fsSet("tasks", updated);
+                      setTasks(updated); deleteRecord("tasks", t.id).catch(e => console.error("Task delete error:", e));
                       window._addAuditLog?.("delete", `Task deleted: "${t.title}"`);
                     }
                   }} style={{ fontSize: 10, padding: "4px 10px", borderRadius: 6, border: "1px solid rgba(239,68,68,.3)", background: "transparent", color: C.red, cursor: "pointer", fontFamily: "inherit", marginTop: 6, width: "100%" }}>
@@ -298,7 +305,10 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                   <button onClick={() => {
                     if (!window.confirm(`Delete all ${done.length} completed task(s)?`)) return;
                     const updated = tasks.filter(t => t.status !== "done");
-                    setTasks(updated); fsSet("tasks", updated);
+                    setTasks(updated);
+                    tasks.filter(t => t.status === "done").forEach(doneTask =>
+                      deleteRecord("tasks", doneTask.id).catch(e => console.error("Task delete error:", e))
+                    );
                     window._addAuditLog?.("delete", `${done.length} completed tasks cleared`);
                   }} style={{ fontSize: 11, padding: "4px 11px", borderRadius: 6, border: "1px solid rgba(239,68,68,.4)", background: "rgba(239,68,68,.07)", color: C.red, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>
                     🗑️ Clear All Completed
@@ -315,7 +325,7 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                       {isAdmin && (
                         <button onClick={() => {
                           const updated = tasks.filter(x => x.id !== t.id);
-                          setTasks(updated); fsSet("tasks", updated);
+                          setTasks(updated); deleteRecord("tasks", t.id).catch(e => console.error("Task delete error:", e));
                           window._addAuditLog?.("delete", `Task deleted: "${t.title}"`);
                         }} style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, border: "1px solid rgba(239,68,68,.3)", background: "transparent", color: C.red, cursor: "pointer", fontFamily: "inherit" }}>🗑️</button>
                       )}

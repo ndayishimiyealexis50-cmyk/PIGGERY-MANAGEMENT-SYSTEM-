@@ -20,6 +20,8 @@
 import { useState, useEffect, useRef } from "react";
 import { C, S } from "../styles";
 import { fsSet } from "../lib/firestore";
+import { addRecord, updateRecord, deleteRecord } from "../lib/db";
+import { auth } from "../lib/firebase";
 import { uid, toDay, isAdminUser, fmtRWF } from "../utils/helpers";
 import { capitalTx } from "../utils/capitalUtils";
 import { safeSubmit } from "../utils/safeSubmit";
@@ -229,10 +231,16 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     if (existing) {
       updated = (salaryConfigs || []).map(c => c.workerId === configForm.workerId ? { ...c, grossSalary: parseFloat(configForm.grossSalary), notes: configForm.notes, updatedAt: new Date().toISOString(), updatedBy: user.name } : c);
     } else {
-      updated = [...(salaryConfigs || []), { id: uid(), workerId: configForm.workerId, workerName: worker?.name || "", grossSalary: parseFloat(configForm.grossSalary), notes: configForm.notes, createdAt: new Date().toISOString(), createdBy: user.name, updatedAt: new Date().toISOString(), updatedBy: user.name }];
+      updated = [...(salaryConfigs || []), { id: uid(), workerId: configForm.workerId, workerName: worker?.name || "", grossSalary: parseFloat(configForm.grossSalary), notes: configForm.notes, createdAt: new Date().toISOString(), createdBy: auth.currentUser?.uid || user.uid || user.id, updatedAt: new Date().toISOString(), updatedBy: auth.currentUser?.uid || user.uid || user.id }];
     }
     if (setSalaryConfigs) setSalaryConfigs(updated);
-    await fsSet("salaryConfigs", updated);
+    if (existing) {
+      await updateRecord("salaryConfigs", existing.id, { grossSalary: parseFloat(configForm.grossSalary), notes: configForm.notes, updatedAt: new Date().toISOString(), updatedBy: auth.currentUser?.uid || user.uid || user.id })
+        .catch(e => console.error("Salary config update error:", e));
+    } else {
+      await addRecord("salaryConfigs", updated[updated.length - 1])
+        .catch(e => console.error("Salary config add error:", e));
+    }
     setConfigForm({ workerId: "", grossSalary: "", notes: "" });
     showToast(`✅ Monthly salary of ${fmtRWF(parseFloat(configForm.grossSalary))} set for ${worker?.name || "worker"}.`);
     window._addAuditLog?.("edit", `Salary config set: ${fmtRWF(parseFloat(configForm.grossSalary))}/month for ${worker?.name || "worker"}`);
@@ -256,7 +264,10 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     setSaving(true);
     const { gross, totalBonus, totalDeduct, subtotal, net } = calcNetPay(form.amount, form.deductions, form.bonuses);
     const rec = {
-      id: uid(), workerId: form.workerId, workerName: form.workerName,
+      id: uid(), workerId: (() => {
+        const worker = workers.find(w => w.uid === form.workerId || w.id === form.workerId);
+        return worker?.uid || worker?.id || form.workerId;
+      })(), workerName: form.workerName,
       gross, deductions: form.deductions.map(d => ({ ...d, amount: parseFloat(d.amount) || 0 })),
       bonuses: form.bonuses.map(b => ({ ...b, amount: parseFloat(b.amount) || 0 })),
       totalBonus, totalDeduct, subtotal, net, amount: net,
@@ -266,7 +277,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     };
     const updated = [...(salaries || []), rec];
     setSalaries(updated);
-    await fsSet("salaries", updated);
+    await addRecord("salaries", rec).catch(e => console.error("Salary record add error:", e));
     showToast(`✅ Salary scheduled for ${rec.workerName} — Net: ${fmtRWF(net)}`);
     window._addAuditLog?.("add", `Salary scheduled for ${rec.workerName} — Net: ${fmtRWF(net)}`);
     setForm(defForm); setSaving(false); setTab("history");
@@ -280,7 +291,8 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     const netAmt  = sal.net || sal.amount || 0;
     const updatedSalaries = (salaries || []).map(s => s.id === sal.id ? { ...s, status: "paid", paidAt, paidBy: user.name } : s);
     setSalaries(updatedSalaries);
-    await fsSet("salaries", updatedSalaries);
+    await updateRecord("salaries", sal.id, { status: "paid", paidAt, paidBy: user.name })
+      .catch(e => console.error("Salary payment error:", e));
     const alreadyRecorded = (expenses || []).some(e => e.refSalaryId === sal.id);
     if (!alreadyRecorded) {
       const desc = `Salary — ${sal.workerName} (${MONTHS_LBL[(sal.month || 1) - 1]} ${sal.year}) via ${sal.method}`;
@@ -299,7 +311,8 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     setSaving(true);
     const updated = (salaries || []).map(s => s.id === salId ? { ...s, adminApproved: true, adminApprovedAt: new Date().toISOString(), adminApprovedBy: user.name } : s);
     setSalaries(updated);
-    await fsSet("salaries", updated);
+    await updateRecord("salaries", salId, { adminApproved: true, adminApprovedAt: new Date().toISOString(), adminApprovedBy: user.name })
+      .catch(e => console.error("Salary approval error:", e));
     showToast("✅ Salary approved! Worker can now see their approved salary.");
     setSaving(false);
   }
@@ -310,7 +323,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     if (!window.confirm(`Delete this salary record?`)) return;
     const updatedSal = (salaries || []).filter(s => s.id !== salId);
     setSalaries(updatedSal);
-    await fsSet("salaries", updatedSal);
+    await deleteRecord("salaries", salId).catch(e => console.error("Salary delete error:", e));
     window._addAuditLog?.("delete", `Salary record deleted for ${sal?.workerName || "worker"}`);
     showToast("🗑️ Salary record deleted.");
   }

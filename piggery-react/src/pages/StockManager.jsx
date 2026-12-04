@@ -1,9 +1,11 @@
-import { fsSet, jbinAppend } from '../lib/firestore';
-import React, { useState } from 'react';
+import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
+import React, { useState, useEffect } from 'react';
 import { C, S } from '../utils/constants';
 import { uid, toDay, fmtRWF, fmtNum, capitalTx } from '../utils/helpers';
 
 export default function StockManager({ stock, setStock, feeds, pigs, capital, setCapital }) {
+  useEffect(() => subscribeCollection('stock', setStock), [setStock]);
+
   const [tab, setTab] = useState('inventory');
   const [form, setForm] = useState({ name: '', category: 'Feed', quantity: '', unit: 'kg', minLevel: '', costPerUnit: '', notes: '' });
   const [saved, setSaved] = useState(false);
@@ -26,12 +28,10 @@ export default function StockManager({ stock, setStock, feeds, pigs, capital, se
     const qty = parseFloat(form.quantity) || 0;
     const cpu = parseFloat(form.costPerUnit) || 0;
     const totalCost = qty * cpu;
-    setStock(p => {
-      const updated = [...p, { ...form, id: uid(), quantity: qty, minLevel: parseFloat(form.minLevel) || 0, costPerUnit: cpu, lastUpdated: toDay() }];
-      jbinAppend('stock', updated);
-      window._addAuditLog && window._addAuditLog('add', `Stock item added: ${form.name} (${qty}${form.unit})`);
-      return updated;
-    });
+    const record = { ...form, id: uid(), quantity: qty, minLevel: parseFloat(form.minLevel) || 0, costPerUnit: cpu, lastUpdated: toDay() };
+    setStock(p => [...p, record]);
+    addRecord('stock', record).catch(e => console.error('Firestore stock add error:', e));
+    window._addAuditLog && window._addAuditLog('add', `Stock item added: ${form.name} (${qty}${form.unit})`);
     if (setCapital && totalCost > 0) {
       const cat = form.category === 'Medicine' ? 'Medicine' : form.category === 'Vaccine' ? 'Veterinary' : form.category === 'Feed' ? 'Feed Purchase' : 'Equipment';
       capitalTx(capital, setCapital, { type: 'expense', category: cat, amount: totalCost, description: `Purchased ${qty} ${form.unit} of ${form.name}`, date: toDay() });
@@ -42,12 +42,11 @@ export default function StockManager({ stock, setStock, feeds, pigs, capital, se
 
   function adjust(id, delta) {
     const _stk = stock.find(s => s.id === id);
-    setStock(p => {
-      const updated = p.map(s => s.id === id ? { ...s, quantity: Math.max(0, s.quantity + delta), lastUpdated: toDay() } : s);
-      jbinAppend('stock', updated);
-      window._addAuditLog && window._addAuditLog('edit', `Stock adjusted: ${_stk ? _stk.name : 'item'} ${delta > 0 ? '+' : ''}${delta}`);
-      return updated;
-    });
+    const quantity = Math.max(0, (_stk?.quantity || 0) + delta);
+    const lastUpdated = toDay();
+    setStock(p => p.map(s => s.id === id ? { ...s, quantity, lastUpdated } : s));
+    updateRecord('stock', id, { quantity, lastUpdated }).catch(e => console.error('Firestore stock update error:', e));
+    window._addAuditLog && window._addAuditLog('edit', `Stock adjusted: ${_stk ? _stk.name : 'item'} ${delta > 0 ? '+' : ''}${delta}`);
   }
 
   function applyAdj(id) {
@@ -151,7 +150,11 @@ export default function StockManager({ stock, setStock, feeds, pigs, capital, se
                         <button onClick={() => setAdjId(s.id)} style={{ padding: '4px 12px', borderRadius: 6, border: '1px solid ' + C.border, background: C.elevated, color: C.muted, fontSize: 12, cursor: 'pointer', flex: 1 }}>Adjust Qty</button>
                       )}
                       <button onClick={() => adjust(s.id, 1)} style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid ' + C.border, background: C.elevated, color: C.text, fontSize: 12, cursor: 'pointer' }}>+</button>
-                      <button onClick={() => setStock(p => p.filter(x => x.id !== s.id))} style={{ padding: '4px 8px', borderRadius: 6, border: 'none', background: 'transparent', color: C.red, fontSize: 11, cursor: 'pointer' }}>🗑</button>
+                      <button onClick={() => {
+                        setStock(p => p.filter(x => x.id !== s.id));
+                        deleteRecord('stock', s.id).catch(e => console.error('Firestore stock delete error:', e));
+                        window._addAuditLog && window._addAuditLog('delete', `Stock item deleted: ${s.name}`);
+                      }} style={{ padding: '4px 8px', borderRadius: 6, border: 'none', background: 'transparent', color: C.red, fontSize: 11, cursor: 'pointer' }}>🗑</button>
                     </div>
                   </div>
                 ))}

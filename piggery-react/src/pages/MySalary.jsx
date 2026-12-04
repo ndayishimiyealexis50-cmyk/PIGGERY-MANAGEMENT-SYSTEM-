@@ -5,8 +5,21 @@ const card = {
   border: '1px solid rgba(128,128,128,0.25)',
 }
 
+import React, { useEffect, useState } from 'react';
+import { where } from 'firebase/firestore';
+import { auth } from '../lib/firebase';
+import { subscribeCollection } from '../lib/db';
+
 export default function MySalary({ user, salaries }) {
-  const mine = (salaries || [])
+  const [ownSalaries, setOwnSalaries] = useState(salaries || []);
+
+  useEffect(() => {
+    const workerUid = auth.currentUser?.uid || user?.uid || user?.id;
+    if (!workerUid) return;
+    return subscribeCollection('salaries', setOwnSalaries, [where('workerId', '==', workerUid)]);
+  }, [user?.uid, user?.id]);
+
+  const mine = (ownSalaries || [])
     .filter(s => s.workerId === user?.uid || s.workerId === user?.id)
     .sort((a, b) => String(b.dueDate || '').localeCompare(String(a.dueDate || '')))
   const amt = s => Number(s.net || s.amount || 0)

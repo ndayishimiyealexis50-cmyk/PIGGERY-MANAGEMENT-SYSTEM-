@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { C, S } from '../styles/theme';
 import { uid, toDay, fmtRWF } from '../utils/helpers';
 import { fsSet } from '../lib/firestore';
+import { addRecord, updateRecord } from '../lib/db';
 import { capitalTx } from '../utils/helpers';
 import { FX } from '../utils/fx';
 import { autoAddToStock, autoRegisterPigsFromPurchase, genPigTag } from '../utils/pigUtils';
@@ -100,8 +101,11 @@ export default function ApprovalPanel({
     const pig = pendingPigList.find(x => x.id === id); if (!pig) return;
     const finalPig = { ...(editedForm || pig), id: uid(), status: 'active', measurements: [], approved: true };
     const updPending = (pendingPigs || []).map(x => x.id === id ? { ...x, approved: true } : x);
-    setPendingPigs(updPending); fsSet('pendingPigs', updPending);
-    setPigs(p => { const u = [...p, finalPig]; fsSet('pigs', u); return u; });
+    setPendingPigs(updPending);
+    updateRecord('pendingPigs', id, { approved: true })
+      .catch(e => console.error('Pending pig approval error:', e));
+    setPigs(p => { const u = [...p, finalPig]; return u; });
+    addRecord('pigs', finalPig).catch(e => console.error('Approved pig add error:', e));
     if (setCapital && parseFloat(finalPig.purchasePrice) > 0) {
       capitalTx(capital, setCapital, { type: 'expense', category: 'Pig Purchase', amount: parseFloat(finalPig.purchasePrice), description: `Pig ${finalPig.tag} (${finalPig.stage}) from ${finalPig.source || 'worker submission'}`, date: finalPig.arrivalDate || toDay() });
     }
@@ -113,7 +117,9 @@ export default function ApprovalPanel({
 
   function rejectPig(id, note) {
     const updPending = (pendingPigs || []).map(x => x.id === id ? { ...x, rejected: true, adminNote: note || 'Rejected by admin' } : x);
-    setPendingPigs(updPending); fsSet('pendingPigs', updPending);
+    setPendingPigs(updPending);
+    updateRecord('pendingPigs', id, { rejected: true, adminNote: note || 'Rejected by admin' })
+      .catch(e => console.error('Pending pig rejection error:', e));
     showToast('✗ Pig registration rejected', 'error');
     window._addAuditLog?.('reject', `Pig registration rejected: ${note || 'Rejected by admin'}`);
   }

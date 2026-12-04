@@ -13,7 +13,7 @@
 import { useState } from 'react';
 import { C, S } from '../styles/theme';
 import { uid, toDay, fmtNum, addDays, daysDiff } from '../lib/utils';
-import { fsSet, jbinAppend } from '../lib/firestore';
+import { addRecord, deleteRecord } from '../lib/db';
 import { capitalTx } from '../utils/capitalUtils';
 import { safeSubmit } from '../utils/safeSubmit';
 
@@ -42,7 +42,7 @@ export default function VaccinationTracker({
 
     const updated = [newVac, ...vaccinations];
     const result = await safeSubmit(
-      () => jbinAppend('vaccinations', newVac, { throwOnError: true }),
+      () => addRecord('vaccinations', newVac),
       {
         requestKey: `vaccination:${JSON.stringify(form)}`,
         onSavingChange: setSaving,
@@ -164,7 +164,7 @@ export default function VaccinationTracker({
                       const _vac = v;
                       setVaccinations(p => {
                         const updated = p.filter(x => x.id !== v.id);
-                        fsSet('vaccinations', updated);
+                        deleteRecord('vaccinations', v.id).catch(e => console.error('Vaccination delete error:', e));
                         window._addAuditLog?.('delete', `Vaccination deleted: ${_vac.vaccine} for pig ${_vac.pigId} (${_vac.date})`);
                         return updated;
                       });

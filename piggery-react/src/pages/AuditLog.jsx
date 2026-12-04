@@ -1,4 +1,4 @@
-import { setOnlineFarmData } from '../utils/storage';
+import { deleteRecord } from '../lib/db';
 // ════════════════════════════════════════════════════════════════
 // FarmIQ — Admin Audit Log (Module #27)
 // Migrated from near §21 of index_migration_to_vite_react.html
@@ -50,9 +50,10 @@ export default function AuditLog({ auditLogs, setAuditLogs }) {
     if (!window.confirm('Delete this audit entry?')) return;
     const sorted = [...(auditLogs || [])].sort((a, b) => b.ts.localeCompare(a.ts));
     const entry  = sorted[idx];
-    const updated = (auditLogs || []).filter((l) => l !== entry);
+    if (!entry) return;
+    const updated = (auditLogs || []).filter((l) => l.id !== entry.id);
     setAuditLogs(updated);
-    setOnlineFarmData({ auditLogs: updated });
+    deleteRecord('auditLogs', entry.id).catch(e => console.error('Audit log delete error:', e));
   }
 
   function clearOld(days) {
@@ -60,15 +61,20 @@ export default function AuditLog({ auditLogs, setAuditLogs }) {
     const count  = (auditLogs || []).filter((l) => (l.ts || '').slice(0, 10) < cutoff).length;
     if (count === 0) { alert(`No entries older than ${days} days found.`); return; }
     if (!window.confirm(`Delete ${count} audit entries older than ${days} days?`)) return;
+    const oldEntries = (auditLogs || []).filter((l) => (l.ts || '').slice(0, 10) < cutoff);
     const updated = (auditLogs || []).filter((l) => (l.ts || '').slice(0, 10) >= cutoff);
     setAuditLogs(updated);
-    setOnlineFarmData({ auditLogs: updated });
+    oldEntries.forEach(entry =>
+      deleteRecord('auditLogs', entry.id).catch(e => console.error('Audit log delete error:', e))
+    );
   }
 
   function clearAll() {
     if (!window.confirm(`Delete ALL ${(auditLogs || []).length} audit log entries? This cannot be undone.`)) return;
+    (auditLogs || []).forEach(entry =>
+      deleteRecord('auditLogs', entry.id).catch(e => console.error('Audit log delete error:', e))
+    );
     setAuditLogs([]);
-    setOnlineFarmData({ auditLogs: [] });
   }
 
   // ── Derived ──────────────────────────────────────────────────

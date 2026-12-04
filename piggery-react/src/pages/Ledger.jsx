@@ -1,5 +1,6 @@
-import { fsSet, jbinAppend } from '../lib/firestore';
-import React, { useState } from 'react';
+import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
+import { jbinAppend } from '../lib/firestore';
+import React, { useState, useEffect } from 'react';
 import { C, S } from '../utils/constants';
 import {
   uid, toDay, fmtRWF, capitalTx,
@@ -11,6 +12,9 @@ export default function Ledger({
   feeds, setFeeds, sales, setSales,
   capital, setCapital
 }) {
+  useEffect(() => subscribeCollection('expenses', setExpenses), [setExpenses]);
+  useEffect(() => subscribeCollection('incomes', setIncomes), [setIncomes]);
+
   const [tab, setTab] = useState('overview');
   const [eForm, setEForm] = useState({ date: toDay(), category: 'Feed Purchase', amount: '', description: '' });
   const [iForm, setIForm] = useState({ date: toDay(), category: 'Pig Sale', amount: '', description: '' });
@@ -62,7 +66,8 @@ export default function Ledger({
   function addExpense() {
     if (!eForm.amount) return;
     const newE = { ...eForm, id: uid(), amount: parseFloat(eForm.amount), worker: 'Admin' };
-    setExpenses(p => { const updated = [...p, newE]; jbinAppend('expenses', updated); return updated; });
+    setExpenses(p => [...p, newE]);
+    addRecord('expenses', newE).catch(e => console.error('Firestore expense add error:', e));
     if (setCapital) capitalTx(capital, setCapital, { type: 'expense', category: eForm.category, amount: parseFloat(eForm.amount), description: eForm.description, date: eForm.date });
     window._addAuditLog && window._addAuditLog('add', `Expense added: ${eForm.category} ${fmtRWF(parseFloat(eForm.amount))} (${eForm.date})`);
     setESaved(true);
@@ -72,7 +77,8 @@ export default function Ledger({
   function addIncome() {
     if (!iForm.amount) return;
     const newI = { ...iForm, id: uid(), amount: parseFloat(iForm.amount), worker: 'Admin' };
-    setIncomes(p => { const updated = [...p, newI]; fsSet('incomes', updated); return updated; });
+    setIncomes(p => [...p, newI]);
+    addRecord('incomes', newI).catch(e => console.error('Firestore income add error:', e));
     if (setCapital) capitalTx(capital, setCapital, { type: 'income', category: iForm.category, amount: parseFloat(iForm.amount), description: iForm.description, date: iForm.date });
     window._addAuditLog && window._addAuditLog('add', `Income added: ${iForm.category} ${fmtRWF(parseFloat(iForm.amount))} (${iForm.date})`);
     setISaved(true);
@@ -81,20 +87,30 @@ export default function Ledger({
 
   function deleteIncome(id) {
     const _inc = incomes.find(i => i.id === id);
-    setIncomes(p => { const updated = p.filter(i => i.id !== id); fsSet('incomes', updated); return updated; });
+    setIncomes(p => p.filter(i => i.id !== id));
+    deleteRecord('incomes', id).catch(e => console.error('Firestore income delete error:', e));
     window._addAuditLog && window._addAuditLog('delete', `Income deleted: ${_inc ? _inc.category + ' ' + fmtRWF(_inc.amount) : ''}`);
   }
 
   function deleteExpense(id) {
     const _exp = expenses.find(e => e.id === id);
-    setExpenses(p => { const updated = p.filter(e => e.id !== id); jbinAppend('expenses', updated); return updated; });
+    setExpenses(p => p.filter(e => e.id !== id));
+    deleteRecord('expenses', id).catch(e => console.error('Firestore expense delete error:', e));
     window._addAuditLog && window._addAuditLog('delete', `Expense deleted: ${_exp ? _exp.category + ' ' + fmtRWF(_exp.amount) : ''}`);
   }
 
   function saveEdit() {
     if (!editItem) return;
-    if (editItem.src === 'income') setIncomes(p => { const updated = p.map(i => i.id === editItem.id ? { ...i, ...editItem, amount: parseFloat(editItem.amount) || i.amount } : i); fsSet('incomes', updated); return updated; });
-    if (editItem.src === 'expense') setExpenses(p => { const updated = p.map(e => e.id === editItem.id ? { ...e, ...editItem, amount: parseFloat(editItem.amount) || e.amount } : e); jbinAppend('expenses', updated); return updated; });
+    if (editItem.src === 'income') {
+      const patch = { ...editItem, amount: parseFloat(editItem.amount) || 0 };
+      setIncomes(p => p.map(i => i.id === editItem.id ? { ...i, ...patch } : i));
+      updateRecord('incomes', editItem.id, patch).catch(e => console.error('Firestore income update error:', e));
+    }
+    if (editItem.src === 'expense') {
+      const patch = { ...editItem, amount: parseFloat(editItem.amount) || 0 };
+      setExpenses(p => p.map(e => e.id === editItem.id ? { ...e, ...patch } : e));
+      updateRecord('expenses', editItem.id, patch).catch(e => console.error('Firestore expense update error:', e));
+    }
     window._addAuditLog && window._addAuditLog('edit', `${editItem.src === 'income' ? 'Income' : 'Expense'} edited: ${editItem.category} ${fmtRWF(parseFloat(editItem.amount) || 0)}`);
     setEditItem(null);
   }

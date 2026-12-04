@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { uid, toDay, capitalTx } from '../utils/helpers';
-import { fsSet } from '../lib/firestore';
+import { addRecord, updateRecord } from '../lib/db';
 import { safeSubmit } from '../utils/safeSubmit';
 
 export default function BuyEntry({ stock, setStock, capital, setCapital, setPage, user }) {
@@ -18,16 +18,24 @@ export default function BuyEntry({ stock, setStock, capital, setCapital, setPage
 
     const existing = (stock || []).find(s => s.name.toLowerCase() === form.name.toLowerCase() && s.category === form.category);
     let updated;
+    let writeStock;
     if (existing) {
       updated = (stock || []).map(s => s.id === existing.id
         ? { ...s, quantity: s.quantity + qty, costPerUnit: cpu, lastUpdated: toDay() }
         : s);
+      writeStock = updateRecord('stock', existing.id, {
+        quantity: existing.quantity + qty,
+        costPerUnit: cpu,
+        lastUpdated: toDay(),
+      });
     } else {
-      updated = [...(stock || []), { id: uid(), name: form.name, category: form.category, quantity: qty, unit: form.unit, costPerUnit: cpu, minLevel: 0, notes: form.notes, lastUpdated: toDay() }];
+      const record = { id: uid(), name: form.name, category: form.category, quantity: qty, unit: form.unit, costPerUnit: cpu, minLevel: 0, notes: form.notes, lastUpdated: toDay() };
+      updated = [...(stock || []), record];
+      writeStock = addRecord('stock', record);
     }
     const cat = form.category === 'Medicine' ? 'Medicine' : form.category === 'Vaccine' ? 'Veterinary' : form.category === 'Feed' ? 'Feed Purchase' : 'Equipment';
     const result = await safeSubmit(
-      () => fsSet('stock', updated, { throwOnError: true }),
+      () => writeStock,
       {
       requestKey: `buy-entry:${JSON.stringify(form)}`,
       onSavingChange: setSaving,

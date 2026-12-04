@@ -1,5 +1,4 @@
-import { setOnlineFarmData } from '../utils/storage';
-import { fsSet, jbinAppend } from '../lib/firestore';
+import { updateRecord, deleteRecord } from '../lib/db';
 /**
  * §36 — PigAssessmentHistory
  * Page key: "assessmenthistory"
@@ -13,8 +12,7 @@ import { fsSet, jbinAppend } from '../lib/firestore';
  *   📋 History   — filterable approved record grid
  *
  * Dependencies:
- *   fsSet(key, list)                              — write array to Firestore
- *   getOnlineFarmData() / setOnlineFarmData(patch) — Firestore r/w
+ *   updateRecord(col, id, patch) / deleteRecord(col, id) — Firestore collection r/w
  *   toDay()                                       — Rwanda UTC+2 date string
  *   Toast (component)                             — shared toast UI
  *   C, S                                          — style constants
@@ -44,16 +42,15 @@ export default function PigAssessmentHistory({ pigs, setPigs, assessments, setAs
   function approve(a) {
     setPigs(p => {
       const u = p.map(pig => pig.id === a.pigId ? { ...pig, weight: a.weight } : pig);
-      jbinAppend('pigs', u);
+      u.filter(pig => pig.id === a.pigId).forEach(pig =>
+        updateRecord('pigs', pig.id, { weight: pig.weight }).catch(e => console.error('Pig assessment weight update error:', e))
+      );
       return u;
     });
     const updated = (assessments || []).map(x => x.id === a.id ? { ...x, approved: true, approvedAt: toDay() } : x);
     setAssessments(updated);
-    fsSet('assessments', updated);
-    getOnlineFarmData().then(data => setOnlineFarmData({
-      ...data, assessments: updated,
-      pigs: pigs.map(pig => pig.id === a.pigId ? { ...pig, weight: a.weight } : pig),
-    })).catch(() => {});
+    updateRecord('assessments', a.id, { approved: true, approvedAt: toDay() })
+      .catch(e => console.error('Assessment approval error:', e));
     window._addAuditLog?.('approve', `Assessment approved: ${a.pigTag} weight ${a.weight}kg (${a.worker || ''})`);
     setToast({ type: 'success', message: `✅ Approved! ${a.pigTag} weight updated to ${a.weight}kg` });
   }
@@ -62,11 +59,15 @@ export default function PigAssessmentHistory({ pigs, setPigs, assessments, setAs
     let updatedPigs = [...pigs];
     batch.forEach(a => { updatedPigs = updatedPigs.map(pig => pig.id === a.pigId ? { ...pig, weight: a.weight } : pig); });
     setPigs(updatedPigs);
-    jbinAppend('pigs', updatedPigs);
+    updatedPigs.filter(pig => batch.some(a => a.pigId === pig.id)).forEach(pig =>
+      updateRecord('pigs', pig.id, { weight: pig.weight }).catch(e => console.error('Pig assessment weight update error:', e))
+    );
     const updatedA = (assessments || []).map(x => batch.find(b => b.id === x.id) ? { ...x, approved: true, approvedAt: toDay() } : x);
     setAssessments(updatedA);
-    fsSet('assessments', updatedA);
-    getOnlineFarmData().then(data => setOnlineFarmData({ ...data, assessments: updatedA, pigs: updatedPigs })).catch(() => {});
+    batch.forEach(a =>
+      updateRecord('assessments', a.id, { approved: true, approvedAt: toDay() })
+        .catch(e => console.error('Assessment bulk approval error:', e))
+    );
     window._addAuditLog?.('approve', `Bulk assessment approval: ${batch.length} measurements approved`);
     setToast({ type: 'success', message: `✅ Approved ${batch.length} assessments! Pig weights updated.` });
   }
@@ -74,8 +75,7 @@ export default function PigAssessmentHistory({ pigs, setPigs, assessments, setAs
   function reject(id) {
     const updated = (assessments || []).filter(x => x.id !== id);
     setAssessments(updated);
-    fsSet('assessments', updated);
-    getOnlineFarmData().then(data => setOnlineFarmData({ ...data, assessments: updated })).catch(() => {});
+    deleteRecord('assessments', id).catch(e => console.error('Assessment delete error:', e));
     window._addAuditLog?.('reject', 'Assessment rejected and removed.');
     setToast({ type: 'error', message: '🗑️ Assessment rejected and removed.' });
   }

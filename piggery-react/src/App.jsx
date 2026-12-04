@@ -36,8 +36,8 @@ import {
   getLatestFarmData,
   setLatestFarmData,
 } from './lib/firestore';
-import { subscribeCollection } from './lib/db';
-import { setDoc } from 'firebase/firestore';
+import { addRecord, subscribeCollection } from './lib/db';
+import { setDoc, where } from 'firebase/firestore';
 import { db } from './lib/firebase';
 import { signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
@@ -201,11 +201,8 @@ function AppShell() {
       detail: detail || '',
       actor:  actor || (user?.name || user?.email || 'unknown'),
     };
-    setAuditLogs(prev => {
-      const updated = [entry, ...prev].slice(0, 500);
-      setOnlineFarmData({ auditLogs: updated });
-      return updated;
-    });
+    setAuditLogs(prev => [entry, ...prev].slice(0, 500));
+    addRecord('auditLogs', entry).catch(e => console.error('Audit log add error:', e));
   }
   // Expose globally so all child components can log without prop-drilling
   window._addAuditLog = addAuditLog;
@@ -291,22 +288,8 @@ function AppShell() {
   function applyFarmData(data) {
     if (!data) return;
     if (Array.isArray(data.logs))          setLogs(data.logs);
-    if (Array.isArray(data.expenses))      setExpenses(data.expenses);
-    if (Array.isArray(data.incomes))       setIncomes(data.incomes);
     if (Array.isArray(data.messages))      setMessages(data.messages);
-    if (Array.isArray(data.reproductions)) setReproductions(data.reproductions);
-    if (Array.isArray(data.stock))         setStock(data.stock);
-    else if (data.hasOwnProperty?.('stock')) setStock([]);
-    if (Array.isArray(data.tasks))         setTasks(data.tasks);
-    if (Array.isArray(data.vaccinations))  setVaccinations(data.vaccinations);
     if (Array.isArray(data.sessions))      setSessions(data.sessions);
-    if (Array.isArray(data.pendingPigs))   setPendingPigs(data.pendingPigs);
-    if (Array.isArray(data.assessments))   setAssessments(data.assessments);
-    if (Array.isArray(data.salaries))      setSalaries(data.salaries);
-    if (Array.isArray(data.advances))      setAdvances(data.advances);
-    if (Array.isArray(data.bonusRequests)) setBonusRequests(data.bonusRequests);
-    if (Array.isArray(data.salaryConfigs)) setSalaryConfigs(data.salaryConfigs);
-    if (Array.isArray(data.auditLogs))     setAuditLogs(data.auditLogs);
     // Restore market surveys and biz profile from Firestore into localStorage
     if (Array.isArray(data.marketSurveys) && data.marketSurveys.length > 0) {
       try { localStorage.setItem('farmiq_market_surveys', JSON.stringify(data.marketSurveys)); } catch (e) { /* */ }
@@ -367,6 +350,43 @@ function AppShell() {
     const unsubscribePigs = subscribeCollection('pigs', setPigs);
     const unsubscribeSales = subscribeCollection('sales', setSales);
     const unsubscribeFeeds = subscribeCollection('feeds', setFeeds);
+    const unsubscribeExpenses = subscribeCollection('expenses', items => {
+      setExpenses(items);
+      setExpensesLoaded(true);
+    });
+    const unsubscribeIncomes = subscribeCollection('incomes', items => {
+      setIncomes(items);
+      setIncomesLoaded(true);
+    });
+    const unsubscribeStock = subscribeCollection('stock', items => {
+      setStock(items);
+      setStockLoaded(true);
+    });
+    const unsubscribeTasks = subscribeCollection('tasks', setTasks);
+    const unsubscribeVaccinations = subscribeCollection('vaccinations', setVaccinations);
+    const unsubscribeReproductions = subscribeCollection('reproductions', items => {
+      setReproductions(items);
+      setReproLoaded(true);
+    });
+    const unsubscribePendingPigs = subscribeCollection('pendingPigs', setPendingPigs);
+    const unsubscribeAssessments = subscribeCollection('assessments', setAssessments);
+    const isAdmin = isAdminEmail(user?.email) || user?.role?.toLowerCase() === 'admin';
+    const workerUid = auth.currentUser?.uid || user?.uid || user?.id;
+    const unsubscribeAdvances = subscribeCollection('advances', setAdvances);
+    const unsubscribeBonusRequests = subscribeCollection('bonusRequests', setBonusRequests);
+    const unsubscribeSalaries = isAdmin
+      ? subscribeCollection('salaries', setSalaries)
+      : workerUid
+        ? subscribeCollection('salaries', setSalaries, [where('workerId', '==', workerUid)])
+        : () => {};
+    const unsubscribeSalaryConfigs = isAdmin
+      ? subscribeCollection('salaryConfigs', setSalaryConfigs)
+      : workerUid
+        ? subscribeCollection('salaryConfigs', setSalaryConfigs, [where('workerId', '==', workerUid)])
+        : () => {};
+    const unsubscribeAuditLogs = isAdmin
+      ? subscribeCollection('auditLogs', setAuditLogs)
+      : () => {};
 
     // Load all farm data once
     getOnlineFarmData()
@@ -392,6 +412,19 @@ function AppShell() {
       unsubscribePigs();
       unsubscribeSales();
       unsubscribeFeeds();
+      unsubscribeExpenses();
+      unsubscribeIncomes();
+      unsubscribeStock();
+      unsubscribeTasks();
+      unsubscribeVaccinations();
+      unsubscribeReproductions();
+      unsubscribePendingPigs();
+      unsubscribeAssessments();
+      unsubscribeAdvances();
+      unsubscribeBonusRequests();
+      unsubscribeSalaries();
+      unsubscribeSalaryConfigs();
+      unsubscribeAuditLogs();
     };
   }, []);
 
