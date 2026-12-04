@@ -1,5 +1,5 @@
-import { fsSet, jbinAppend } from '../lib/firestore';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
 import { addDoc, collection } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { C, S } from '../utils/constants';
@@ -9,6 +9,8 @@ import PDFBtn from './PDFBtn';
 import { safeSubmit } from '../utils/safeSubmit';
 
 export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, incomes, allData, user, capital, setCapital }) {
+  useEffect(() => subscribeCollection('sales', setSales), [setSales]);
+
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -35,8 +37,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
     let payload = entry;
     const result = await safeSubmit(async () => {
       if (isAdmin) {
-        const updated = [...sales, entry];
-        await jbinAppend('sales', entry, { throwOnError: true });
+        await addRecord('sales', entry);
       } else {
         const workerId = String(auth.currentUser?.uid || '').trim();
         if (!workerId) throw new Error('Authenticated worker UID is unavailable');
@@ -72,7 +73,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
     const total = weight * priceKg;
     const updated = sales.map(x => x.id === s.id ? { ...x, ...editForm, weight, priceKg, total } : x);
     const result = await safeSubmit(
-      () => fsSet('sales', updated, { throwOnError: true }),
+      () => updateRecord('sales', s.id, { ...editForm, weight, priceKg, total }),
       {
         requestKey: `sale-edit:${JSON.stringify({ id: s.id, ...editForm })}`,
         onSavingChange: setSaving,
@@ -169,7 +170,7 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
                 {isAdmin && (
                   <div style={{ display: 'flex', gap: 5, marginTop: 4, justifyContent: 'flex-end' }}>
                     <button onClick={() => { setEditId(s.id); setEditForm({ buyer: s.buyer || '', weight: String(s.weight || ''), priceKg: String(s.priceKg || ''), date: s.date }); }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid ' + C.border, background: 'transparent', color: C.muted, cursor: 'pointer', fontFamily: 'inherit' }}>✏️ Edit</button>
-                    <button onClick={() => { if (window.confirm('Delete this sale record?')) { const u = sales.filter(x => x.id !== s.id); setSales(u); jbinAppend('sales', u); } }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
+                    <button onClick={() => { if (window.confirm('Delete this sale record?')) { setSales(sales.filter(x => x.id !== s.id)); deleteRecord('sales', s.id).catch(e => console.error('Firestore sale delete error:', e)); } }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
                   </div>
                 )}
               </>
