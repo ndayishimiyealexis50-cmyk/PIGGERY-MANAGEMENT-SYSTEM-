@@ -25,6 +25,7 @@ function calcNetPay(gross, deductions = [], bonuses = []) {
 
 export default function SalaryManager({ user, users, salaries, setSalaries, expenses, setExpenses, capital, setCapital, bonusRequests, setBonusRequests, salaryConfigs, setSalaryConfigs, advances }) {
   const isAdmin = user?.role?.toLowerCase() === "admin";
+  const canViewAll = ["admin", "hr", "human resources", "human_resources"].includes(user?.role?.toLowerCase().trim());
   const now = new Date();
 
   const [tab, setTab]               = useState(isAdmin ? "overview" : "history");
@@ -186,7 +187,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     setSaving(false);
   }
 
-  const visibleSalaries = isAdmin
+  const visibleSalaries = canViewAll
     ? (salaries || [])
     : (salaries || []).filter(s => {
         const isOwn = s.workerId === user.uid || s.workerId === user.id;

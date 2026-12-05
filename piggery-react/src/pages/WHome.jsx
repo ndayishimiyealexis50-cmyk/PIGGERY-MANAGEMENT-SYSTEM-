@@ -43,6 +43,7 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
     { label: '💰 Sale Entry', page: 'saleentry' },
     { label: '🛒 Buy Entry', page: 'buyentry' },
     { label: '🐷 Register Pig', page: 'pigentry' },
+    { label: '💵 Salary', page: 'mysalary' },
   ];
 
   return (

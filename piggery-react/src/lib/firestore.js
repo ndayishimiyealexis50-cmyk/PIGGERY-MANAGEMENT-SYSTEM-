@@ -22,13 +22,33 @@ export const FS_USERS_DOC = doc(db, 'farmiq', 'users');
 const LS_FARM  = 'farmiq_local_farm';
 const LS_USERS = 'farmiq_local_users';
 
+function withoutLegacyPayroll(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+  const safeData = { ...data };
+  delete safeData.salaries;
+  delete safeData.salaryConfigs;
+  return safeData;
+}
+
+function sanitizeFarmCache(key) {
+  try {
+    const cached = localStorage.getItem(key);
+    if (cached) localStorage.setItem(key, JSON.stringify(withoutLegacyPayroll(JSON.parse(cached))));
+  } catch (e) {
+    console.warn(`Could not sanitize cached farm data (${key}):`, e);
+  }
+}
+
+sanitizeFarmCache(LS_FARM);
+sanitizeFarmCache('farmiq_farm');
+
 // ── Local cache helpers ───────────────────────────────────────────────────────
 function lsGetFarm()  {
-  try { const v = localStorage.getItem(LS_FARM);  return v ? JSON.parse(v) : null; }
+  try { const v = localStorage.getItem(LS_FARM);  return v ? withoutLegacyPayroll(JSON.parse(v)) : null; }
   catch { return null; }
 }
 function lsSetFarm(d) {
-  try { localStorage.setItem(LS_FARM, JSON.stringify(d)); }
+  try { localStorage.setItem(LS_FARM, JSON.stringify(withoutLegacyPayroll(d))); }
   catch (e) { console.warn('localStorage full', e); }
 }
 function lsGetUsers() {
@@ -65,7 +85,7 @@ let _saveQueue         = Promise.resolve();
 export function getLatestFarmData() { return _latestFarmData; }
 
 /** Directly overwrite the in-memory cache (used after capital wipe in App). */
-export function setLatestFarmData(data) { _latestFarmData = data; }
+export function setLatestFarmData(data) { _latestFarmData = withoutLegacyPayroll(data); }
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -109,7 +129,7 @@ export async function getOnlineFarmData() {
   try {
     const snap = await getDoc(FS_FARM_DOC);
     if (snap.exists()) {
-      const data = snap.data();
+      const data = withoutLegacyPayroll(snap.data());
       if (_pendingWriteCount === 0) {
         _latestFarmData = data;
         lsSetFarm(data);
@@ -163,6 +183,9 @@ function _setOnlineFarmDataRaw(data, { throwOnError = false } = {}) {
 
 /** Shorthand: persist a single keyed list to the farm document. */
 export function fsSet(key, list, options = {}) {
+  if (key === 'salaries' || key === 'salaryConfigs') {
+    throw new Error('Payroll records must be stored in their own Firestore collections.');
+  }
   return setOnlineFarmData({ [key]: list }, options);
 }
 
@@ -171,9 +194,12 @@ export function fsSet(key, list, options = {}) {
  * Reads the latest server state, merges newItem (de-duped by id), then writes.
  */
 export async function jbinAppend(key, newItem, { throwOnError = false } = {}) {
+  if (key === 'salaries' || key === 'salaryConfigs') {
+    throw new Error('Payroll records must be stored in their own Firestore collections.');
+  }
   try {
     const snap       = await getDoc(FS_FARM_DOC);
-    const serverData = snap.exists() ? snap.data() : {};
+    const serverData = snap.exists() ? withoutLegacyPayroll(snap.data()) : {};
     const base       = _pendingWriteCount > 0
       ? { ...serverData, ...(_latestFarmData || {}) }
       : serverData;
@@ -218,7 +244,7 @@ export async function jbinAppend(key, newItem, { throwOnError = false } = {}) {
 export function subscribeToFarmData(callback) {
   return onSnapshot(FS_FARM_DOC, (snap) => {
     if (snap.exists()) {
-      const data = snap.data();
+      const data = withoutLegacyPayroll(snap.data());
       _latestFarmData = data;
       try { localStorage.setItem('farmiq_farm', JSON.stringify(data)); } catch(e) {}
       callback(data);
@@ -227,6 +253,7 @@ export function subscribeToFarmData(callback) {
 }
 
 export function setOnlineFarmData(data, options = {}) {
-  try { diffNotify(_latestFarmData, data); } catch (e) { console.error(e); }
-  return _setOnlineFarmDataRaw(data, options);
+  const safeData = withoutLegacyPayroll(data);
+  try { diffNotify(_latestFarmData, safeData); } catch (e) { console.error(e); }
+  return _setOnlineFarmDataRaw(safeData, options);
 }

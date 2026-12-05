@@ -49,10 +49,10 @@ export async function deleteRecord(col, id) {
   return deleteDoc(recordRef(col, id));
 }
 
-export function subscribeCollection(col, cb, constraints = []) {
+export function subscribeCollection(col, cb, constraints = [], onError) {
   const collectionRef = collection(db, col);
   const target = constraints.length ? query(collectionRef, ...constraints) : collectionRef;
   return onSnapshot(target, snapshot => {
     cb(snapshot.docs.map(record => ({ ...record.data(), id: record.id })));
-  });
+  }, onError);
 }

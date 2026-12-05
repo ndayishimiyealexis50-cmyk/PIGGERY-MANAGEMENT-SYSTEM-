@@ -93,6 +93,12 @@ function rwandaISO() {
   return d.toISOString().slice(0, 19).replace('Z', '') + '+02:00';
 }
 
+function canManagePayroll(user) {
+  const role = user?.role?.toLowerCase().trim();
+  return isAdminEmail(user?.email) ||
+    ['admin', 'hr', 'human resources', 'human_resources'].includes(role);
+}
+
 // ── useSyncStatus hook — kept here so it can be used by App shell ─────────────
 function useSyncStatus() {
   const [status, setStatus] = useState({ ..._offlineStatus });
@@ -370,16 +376,16 @@ function AppShell() {
     });
     const unsubscribePendingPigs = subscribeCollection('pendingPigs', setPendingPigs);
     const unsubscribeAssessments = subscribeCollection('assessments', setAssessments);
-    const isAdmin = isAdminEmail(user?.email) || user?.role?.toLowerCase() === 'admin';
-    const workerUid = auth.currentUser?.uid || user?.uid || user?.id;
+    const payrollManager = canManagePayroll(user);
+    const workerUid = auth.currentUser?.uid;
     const unsubscribeAdvances = subscribeCollection('advances', setAdvances);
     const unsubscribeBonusRequests = subscribeCollection('bonusRequests', setBonusRequests);
-    const unsubscribeSalaries = isAdmin
+    const unsubscribeSalaries = payrollManager
       ? subscribeCollection('salaries', setSalaries)
       : workerUid
         ? subscribeCollection('salaries', setSalaries, [where('workerId', '==', workerUid)])
         : () => {};
-    const unsubscribeSalaryConfigs = isAdmin
+    const unsubscribeSalaryConfigs = payrollManager
       ? subscribeCollection('salaryConfigs', setSalaryConfigs)
       : workerUid
         ? subscribeCollection('salaryConfigs', setSalaryConfigs, [where('workerId', '==', workerUid)])
@@ -461,6 +467,7 @@ function AppShell() {
   }, [user?.uid, emailIsAdmin]);
 
   const isAdmin = emailIsAdmin || (user?.role?.toLowerCase() === 'admin');
+  const payrollManager = canManagePayroll(user);
 
   // ── Memoised allData passed to components that need it ───────────────────
   const allData = useMemo(
@@ -544,7 +551,11 @@ function AppShell() {
     { id: 'mysalary', l: 'My Salary' },
   ];
 
-  const navItems = isAdmin ? adminNav : workerNav;
+  const navItems = isAdmin
+    ? adminNav
+    : payrollManager
+      ? [...workerNav, adminNav.find(item => item.id === 'payroll')]
+      : workerNav;
   const ribbonTabs = [
     { name: 'Home', icon: '⌂', groups: [{ name: 'Workspace', items: [{ id: isAdmin ? 'home' : 'whome', icon: '🏠', label: isAdmin ? 'Overview' : 'My Home' }, { id: 'alerts', icon: '🔔', label: 'Alerts' }] }] },
     { name: 'Farm', icon: '🐖', groups: [
@@ -603,6 +614,7 @@ function AppShell() {
         { title: 'Sales & Purchases', ids: ['saleentry', 'buyentry'] },
         { title: 'Requests', ids: ['advances', 'bonus'] },
         { title: 'My Account', ids: ['mycontract', 'mysalary'] },
+        ...(payrollManager ? [{ title: 'Payroll', ids: ['payroll'] }] : []),
       ];
   const navGroups = navGroupDefinitions.map(group => ({
     ...group,
@@ -866,7 +878,7 @@ function AppShell() {
           {page === 'sales'         && <SaleLog {...commonProps} />}
           {page === 'daylogs'       && <DLogs {...commonProps} />}
           {page === 'health'        && <VaccinationTracker {...commonProps} />}
-          {page === 'payroll'       && isAdmin && <SalaryManager {...commonProps} />}
+          {page === 'payroll'       && payrollManager && <SalaryManager {...commonProps} />}
           {page === 'tasks'         && <TaskManager {...commonProps} />}
           {page === 'settings'      && <Settings {...commonProps} />}
           {page === 'migrate'       && isAdmin && <MigrateData users={users} usersLoaded={usersLoaded} isAdmin={isAdmin} />}

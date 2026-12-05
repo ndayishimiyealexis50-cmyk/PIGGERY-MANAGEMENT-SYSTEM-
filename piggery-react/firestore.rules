@@ -1,0 +1,126 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && getUserRole() == 'admin';
+    }
+
+    function isPayrollManager() {
+      return isSignedIn() &&
+        getUserRole() in ['admin', 'hr', 'human resources', 'human_resources'];
+    }
+
+    function isApproved() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approved == true;
+    }
+
+    function isReasonableSize() {
+      return request.resource.data.size() < 50;
+    }
+
+    match /farmiq/{doc} {
+      allow read: if isApproved() &&
+        (doc != 'farm' || isPayrollManager() ||
+          !resource.data.keys().hasAny(['salaries', 'salaryConfigs']));
+      allow create: if isAdmin() && isReasonableSize();
+      allow update: if (isAdmin() && isReasonableSize() &&
+          (request.resource.data.keys().hasAll(resource.data.keys()) ||
+            resource.data.diff(request.resource.data).affectedKeys()
+              .hasOnly(['salaries', 'salaryConfigs']))) ||
+        (isApproved() && isReasonableSize() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'advances', 'bonusRequests', 'tasks', 'logs', 'sessions',
+            'pendingPigs', 'assessments', 'messages', 'sales',
+            'vaccinations', 'updatedAt',
+          ]));
+      allow delete: if isAdmin();
+    }
+
+    match /{col}/{id} {
+      allow read, write: if isAdmin() &&
+        col in [
+          'pigs', 'feeds', 'sales', 'logs', 'expenses', 'incomes',
+          'vaccinations', 'tasks', 'assessments', 'reproductions', 'stock',
+          'salaries', 'advances', 'bonusRequests', 'salaryConfigs',
+          'pendingPigs', 'auditLogs',
+        ];
+    }
+
+    match /salaries/{salaryId} {
+      allow read: if isPayrollManager() ||
+        (isApproved() && resource.data.workerId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /advances/{advanceId} {
+      allow read: if isPayrollManager() ||
+        (isApproved() && resource.data.workerId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /bonusRequests/{bonusRequestId} {
+      allow read: if isPayrollManager() ||
+        (isApproved() && resource.data.workerId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /salaryConfigs/{configId} {
+      allow read: if isPayrollManager() ||
+        (isApproved() && resource.data.workerId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() &&
+        (request.auth.uid == uid || isPayrollManager());
+      allow create: if isSignedIn() &&
+        request.auth.uid == uid &&
+        isReasonableSize() &&
+        request.resource.data.role == 'worker' &&
+        request.resource.data.approved == false;
+      allow update: if (isSignedIn() && request.auth.uid == uid &&
+          isReasonableSize() &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approved'])) ||
+        isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /passwordOTPs/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.used == false &&
+        request.resource.data.keys().hasOnly([
+          'code', 'expiresAt', 'used', 'createdAt', 'attempts',
+        ]);
+      allow delete: if false;
+    }
+
+    match /auditLog/{entry} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /notifications/{id} {
+      allow create: if isApproved() &&
+        request.resource.data.from == request.auth.uid;
+      allow read: if isApproved() && (
+        resource.data.to == request.auth.uid ||
+        resource.data.to == 'all-workers' ||
+        (resource.data.to == 'admin' && isAdmin())
+      );
+      allow update: if isApproved() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+  }
+}

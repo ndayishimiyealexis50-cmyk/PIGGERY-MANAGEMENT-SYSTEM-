@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { doc, getDoc, writeBatch } from 'firebase/firestore';
+import { deleteField, doc, getDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
 const COLLECTIONS = [
@@ -21,7 +21,7 @@ const COLLECTIONS = [
   'pendingPigs',
   'auditLogs',
 ];
-const WORKER_COLLECTIONS = new Set(['salaries', 'advances', 'bonusRequests']);
+const WORKER_COLLECTIONS = new Set(['salaries', 'salaryConfigs', 'advances', 'bonusRequests']);
 const CHUNK_SIZE = 400;
 
 function addAlias(index, value, uid) {
@@ -64,8 +64,14 @@ async function inspectMigration(users) {
   const plans = [];
   const unmatched = [];
   const invalid = [];
+  const legacyPayrollFields = ['salaries', 'salaryConfigs'].filter(name =>
+    Object.prototype.hasOwnProperty.call(source, name)
+  );
 
   for (const name of COLLECTIONS) {
+    if (source[name] !== undefined && !Array.isArray(source[name])) {
+      invalid.push({ collection: name, id: 'source', reason: 'Source field is not an array.' });
+    }
     const records = Array.isArray(source[name]) ? source[name] : [];
     const seenIds = new Set();
     const candidates = [];
@@ -123,7 +129,7 @@ async function inspectMigration(users) {
     });
   }
 
-  return { plans, unmatched, invalid };
+  return { plans, unmatched, invalid, legacyPayrollFields };
 }
 
 function summarizePlans(plans, unmatched, invalid) {
@@ -174,7 +180,7 @@ export default function MigrateData({ users = [], usersLoaded, isAdmin }) {
   }, [preview, usersLoaded]);
 
   async function applyMigration() {
-    if (!window.confirm('Copy eligible records into their collections? Existing destination records and farmiq/farm will be left unchanged.')) return;
+    if (!window.confirm('Copy eligible records into their collections? After all payroll records are migrated, the legacy salaries and salaryConfigs arrays will be removed from farmiq/farm so workers cannot read other workers’ payroll data. Other farm data will remain unchanged.')) return;
     setBusy(true);
     setError('');
     setResult(null);
@@ -218,10 +224,28 @@ export default function MigrateData({ users = [], usersLoaded, isAdmin }) {
         currentCollectionResult = null;
       }
 
+      const payrollCollections = new Set(['salaries', 'salaryConfigs']);
+      const payrollIssues = [...inspection.unmatched, ...inspection.invalid]
+        .some(record => payrollCollections.has(record.collection));
+      const removedPayrollFields = inspection.legacyPayrollFields.length && !payrollIssues
+        ? inspection.legacyPayrollFields
+        : [];
+      if (removedPayrollFields.length) {
+        await updateDoc(doc(db, 'farmiq', 'farm'), Object.fromEntries(
+          removedPayrollFields.map(field => [field, deleteField()])
+        ));
+      }
+
       setSummary(summarizePlans(inspection.plans, inspection.unmatched, inspection.invalid));
       setUnmatched(inspection.unmatched);
       setInvalid(inspection.invalid);
-      setResult({ collections: collectionResults, unmatched: inspection.unmatched.length, invalid: inspection.invalid.length });
+      setResult({
+        collections: collectionResults,
+        unmatched: inspection.unmatched.length,
+        invalid: inspection.invalid.length,
+        removedPayrollFields,
+        retainedPayrollFields: inspection.legacyPayrollFields.filter(field => !removedPayrollFields.includes(field)),
+      });
     } catch (e) {
       setError(e.message || 'Migration failed. Some earlier batches may already have been copied.');
       if (inspection && (collectionResults.length || currentCollectionResult)) {
@@ -245,7 +269,7 @@ export default function MigrateData({ users = [], usersLoaded, isAdmin }) {
     <section style={{ maxWidth: 1000, margin: '0 auto', padding: 24 }}>
       <h1 style={{ margin: '0 0 8px' }}>Migrate Data</h1>
       <p style={{ margin: '0 0 20px', color: 'var(--muted, #64748b)' }}>
-        Preview copies records from <code>farmiq/farm</code> into separate collections. The source document is never modified.
+        Preview copies records from <code>farmiq/farm</code> into separate collections. When all salary and salary configuration records are eligible, applying the migration removes only those legacy arrays from the shared source document.
       </p>
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
@@ -293,6 +317,8 @@ export default function MigrateData({ users = [], usersLoaded, isAdmin }) {
             ))}
           </ul>
           <p>Unmatched worker records: {result.unmatched}. Invalid records: {result.invalid}.</p>
+          {!!result.removedPayrollFields?.length && <p>Removed legacy payroll data from farmiq/farm: {result.removedPayrollFields.join(', ')}.</p>}
+          {!!result.retainedPayrollFields?.length && <p role="alert">Legacy payroll data was retained because some records are unmatched or invalid: {result.retainedPayrollFields.join(', ')}. Resolve those records and apply the migration again.</p>}
         </section>
       )}
 
