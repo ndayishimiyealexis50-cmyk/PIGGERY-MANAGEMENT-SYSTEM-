@@ -176,10 +176,9 @@ function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, 
           </div>}
           {(canEdit || canDelete) && <div style={{ display:"flex", gap:5 }}>
             {canEdit && <button onClick={() => { setEditPigId(p.id); setEditForm({ weight:String(p.weight), length:String(p.length||""), stage:p.stage, breed:p.breed, source:p.source||"" }); }}
-              style={{ flex:1, padding:"4px", borderRadius:6, border:"1px solid "+C.border, background:"transparent", color:C.muted, fontSize:10, cursor:"pointer" }}>✏️ Edit</button>
+              style={{ flex:1, padding:"4px", borderRadius:6, border:"1px solid "+C.border, background:"transparent", color:C.muted, fontSize:10, cursor:"pointer" }}>✏️ Edit</button>}
             {canDelete && <button onClick={() => deletePig(p)}
-              style={{ flex:1, padding:"4px", borderRadius:6, border:"1px solid rgba(239,68,68,.3)", background:"transparent", color:C.red, fontSize:10, cursor:"pointer" }}>🗑️ Delete</button>
-            }
+              style={{ flex:1, padding:"4px", borderRadius:6, border:"1px solid rgba(239,68,68,.3)", background:"transparent", color:C.red, fontSize:10, cursor:"pointer" }}>🗑️ Delete</button>}
           </div>}
         </>
       )}
