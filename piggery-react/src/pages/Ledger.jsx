@@ -1,6 +1,6 @@
-import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
+import { addRecord, updateRecord, deleteRecord } from '../lib/db';
 import { jbinAppend } from '../lib/firestore';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { C, S } from '../utils/constants';
 import {
   uid, toDay, fmtRWF, capitalTx,
@@ -12,9 +12,6 @@ export default function Ledger({
   feeds, setFeeds, sales, setSales,
   capital, setCapital
 }) {
-  useEffect(() => subscribeCollection('expenses', setExpenses), [setExpenses]);
-  useEffect(() => subscribeCollection('incomes', setIncomes), [setIncomes]);
-
   const [tab, setTab] = useState('overview');
   const [eForm, setEForm] = useState({ date: toDay(), category: 'Feed Purchase', amount: '', description: '' });
   const [iForm, setIForm] = useState({ date: toDay(), category: 'Pig Sale', amount: '', description: '' });

@@ -15,8 +15,9 @@ import { useState } from "react";
 import { C, S } from "../styles";
 import { addRecord, updateRecord } from "../lib/db";
 import { auth } from "../lib/firebase";
-import { uid, toDay, isAdminUser, fmtRWF } from "../utils/helpers";
+import { uid, toDay, fmtRWF } from "../utils/helpers";
 import { safeSubmit } from "../utils/safeSubmit";
+import { canAccess } from "../lib/roles";
 
 const BONUS_REASONS = [
   "Night duty / overnight watch",
@@ -45,7 +46,7 @@ function StatusBadge({ status }) {
 }
 
 export default function BonusRequestManager({ user, users, bonusRequests, setBonusRequests, salaries, setSalaries }) {
-  const isAdmin = isAdminUser(user);
+  const isAdmin = canAccess(user, "collections", "bonusRequests", "edit");
   const [tab, setTab]       = useState(isAdmin ? "pending" : "request");
   const [toast, setToast]   = useState(null);
   const [saving, setSaving] = useState(false);

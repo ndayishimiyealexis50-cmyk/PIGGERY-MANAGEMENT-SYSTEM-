@@ -1,9 +1,10 @@
 import { C, S } from '../utils/constants';
-import React, { useState, useRef, useEffect } from "react";
-import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
+import React, { useState, useRef } from "react";
+import { addRecord, updateRecord, deleteRecord } from '../lib/db';
 import { uid, toDay, fmtRWF, capitalTx } from "../utils/helpers";
 import { getMarketPrice } from "../utils/market";
 import { safeSubmit } from "../utils/safeSubmit";
+import { canAccess } from "../lib/roles";
 
 // ── Constants ──
 const STAGE_CODE = { Piglet:"P", Weaner:"W", Grower:"G", Finisher:"F", Gilt:"GL", Sow:"S", Boar:"B" };
@@ -110,7 +111,7 @@ function useLongPress(onLongPress, ms = 500) {
 }
 
 // ── PigCard ──
-function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, saveEdit, setGrowthPig, setPigs, deletePig, onLongPress }) {
+function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, saveEdit, setGrowthPig, setPigs, deletePig, canEdit, canDelete, onLongPress }) {
   const lpHandlers = useLongPress(onLongPress);
   return (
     <div {...lpHandlers} style={{ ...S.card, marginBottom:0, opacity:p.status==="active"?1:0.55, border:"1px solid "+(p.status==="active"?C.border:"rgba(100,116,139,.2)"), position:"relative", cursor:"default", userSelect:"none" }}>
@@ -159,7 +160,7 @@ function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, 
               </div>
             );
           })()}
-          <div style={{ display:"flex", gap:5, marginBottom:6 }}>
+          {canEdit && <div style={{ display:"flex", gap:5, marginBottom:6 }}>
             {p.status === "active" && (
               <button onClick={() => setGrowthPig(p)} style={{ flex:1, padding:"5px", borderRadius:6, border:"1px solid "+C.border, background:C.accentSoft, color:C.accent, fontSize:10, cursor:"pointer", fontWeight:600 }}>📏 Record Growth</button>
             )}
@@ -172,13 +173,14 @@ function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, 
               style={{ flex:1, padding:5, borderRadius:6, border:"1px solid "+C.border, background:"transparent", color:C.faint, fontSize:10, cursor:"pointer" }}>
               {p.status === "active" ? "Mark Sold" : "Reactivate"}
             </button>
-          </div>
-          <div style={{ display:"flex", gap:5 }}>
-            <button onClick={() => { setEditPigId(p.id); setEditForm({ weight:String(p.weight), length:String(p.length||""), stage:p.stage, breed:p.breed, source:p.source||"" }); }}
+          </div>}
+          {(canEdit || canDelete) && <div style={{ display:"flex", gap:5 }}>
+            {canEdit && <button onClick={() => { setEditPigId(p.id); setEditForm({ weight:String(p.weight), length:String(p.length||""), stage:p.stage, breed:p.breed, source:p.source||"" }); }}
               style={{ flex:1, padding:"4px", borderRadius:6, border:"1px solid "+C.border, background:"transparent", color:C.muted, fontSize:10, cursor:"pointer" }}>✏️ Edit</button>
-            <button onClick={() => deletePig(p)}
+            {canDelete && <button onClick={() => deletePig(p)}
               style={{ flex:1, padding:"4px", borderRadius:6, border:"1px solid rgba(239,68,68,.3)", background:"transparent", color:C.red, fontSize:10, cursor:"pointer" }}>🗑️ Delete</button>
-          </div>
+            }
+          </div>}
         </>
       )}
     </div>
@@ -186,9 +188,11 @@ function PigCard({ p, sc, logs, editPigId, editForm, setEditPigId, setEditForm, 
 }
 
 // ── Main Pigs Component ──
-export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital }) {
-  useEffect(() => subscribeCollection('pigs', setPigs), [setPigs]);
-
+export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital, user }) {
+  const canCreatePig = canAccess(user, 'collections', 'pigs', 'create');
+  const canEditPig = canAccess(user, 'collections', 'pigs', 'edit');
+  const canDeletePig = canAccess(user, 'collections', 'pigs', 'delete');
+  const canRecordPurchase = canAccess(user, 'collections', 'expenses', 'create');
   function makeBlankForm(breed = "Landrace", stage = "Piglet", existingPigs) {
     return { tag:genPigTag(breed, stage, existingPigs||pigs), breed, gender:"Female", stage, weight:"", length:"", dob:"", arrivalDate:toDay(), source:"", batchName:"", purchasePrice:"" };
   }
@@ -220,7 +224,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
   async function addSingle() {
     if (!form.tag.trim()) { alert("Tag is required"); return; }
     const price = parseFloat(form.purchasePrice) || 0;
-    const newPig = { ...form, id:uid(), weight:parseFloat(form.weight)||0, length:parseFloat(form.length)||null, status:"active", measurements:[] };
+    const newPig = { ...form, id:uid(), workerId:user?.uid || user?.id || '', weight:parseFloat(form.weight)||0, length:parseFloat(form.length)||null, status:"active", measurements:[] };
     const result = await safeSubmit(
       () => addRecord('pigs', newPig),
       {
@@ -230,7 +234,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
     );
     if (!result.ok) return;
     setPigs(prev => [...prev, newPig]);
-    if (setCapital && price > 0) {
+    if (canRecordPurchase && setCapital && price > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:price, description:`Pig ${form.tag} (${form.stage}, ${form.weight||0}kg) from ${form.source||"unknown source"}`, date:form.arrivalDate||toDay() });
     }
     setForm(makeBlankForm()); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
@@ -240,7 +244,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
     const valid = batchRows.filter(r => r.tag.trim());
     if (!valid.length) { alert("Fill in at least one tag"); return; }
     const totalPrice = valid.reduce((s, r) => s + (parseFloat(r.purchasePrice)||0), 0);
-    const newPigs = valid.map(r => ({ ...r, weight:parseFloat(r.weight)||0, length:parseFloat(r.length)||null, status:"active", measurements:[] }));
+    const newPigs = valid.map(r => ({ ...r, workerId:user?.uid || user?.id || '', weight:parseFloat(r.weight)||0, length:parseFloat(r.length)||null, status:"active", measurements:[] }));
     const result = await safeSubmit(
       () => Promise.all(newPigs.map(pig => addRecord('pigs', pig))),
       {
@@ -250,7 +254,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
     );
     if (!result.ok) return;
     setPigs(prev => [...prev, ...newPigs]);
-    if (setCapital && totalPrice > 0) {
+    if (canRecordPurchase && setCapital && totalPrice > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:totalPrice, description:`Batch registration: ${valid.length} pigs (${valid[0].batchName||"no batch name"})`, date:valid[0].arrivalDate||toDay() });
     }
     setBatchRows([]); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
@@ -323,10 +327,10 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
           <div style={S.h1}>🐷 Pig Records</div>
           <div style={S.sub}>{activePigs.length} active · {pigs.filter(p => p.status==="sold").length} sold</div>
         </div>
-        <div style={{ display:"flex", gap:7, flexWrap:"wrap" }}>
+        {canCreatePig && <div style={{ display:"flex", gap:7, flexWrap:"wrap" }}>
           <button style={S.btn()} onClick={() => setMode(mode==="single"?null:"single")}>+ Add Pig</button>
           <button style={{ ...S.btn("#1d4ed8") }} onClick={() => { setMode(mode==="batch"?null:"batch"); initBatch(); }}>📋 Batch Register</button>
-        </div>
+        </div>}
       </div>
 
       {/* SINGLE PIG FORM */}
@@ -351,11 +355,11 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
             <div><label style={S.lbl}>Arrival Date</label><input type="date" value={form.arrivalDate} onChange={e => setForm({...form, arrivalDate:e.target.value})} style={S.inp} /></div>
             <div><label style={S.lbl}>Source Farm / Supplier</label><input placeholder="e.g. Musanze Farm" value={form.source} onChange={e => setForm({...form, source:e.target.value})} style={S.inp} /></div>
             <div><label style={S.lbl}>Batch Name (optional)</label><input placeholder="e.g. Batch-2025-A" value={form.batchName} onChange={e => setForm({...form, batchName:e.target.value})} style={S.inp} /></div>
-            <div style={{ gridColumn:"1/-1" }}>
+            {canRecordPurchase && <div style={{ gridColumn:"1/-1" }}>
               <label style={S.lbl}>Purchase Price (RWF) — deducted from capital</label>
               <input type="number" placeholder="e.g. 35000" value={form.purchasePrice} onChange={e => setForm({...form, purchasePrice:e.target.value})} style={S.inp} />
               {form.purchasePrice && parseFloat(form.purchasePrice) > 0 && <div style={{ fontSize:11, color:C.red, marginTop:3 }}>💰 {fmtRWF(parseFloat(form.purchasePrice))} will be recorded as Pig Purchase expense</div>}
-            </div>
+            </div>}
           </div>
           <div style={{ display:"flex", gap:8 }}>
             <button disabled={savingPig} style={{ ...S.btn(), flex:1, padding:11 }} onClick={addSingle}>{savingPig ? "Saving..." : "✅ Register Pig"}</button>
@@ -437,7 +441,7 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
                 { icon:"🏷️", label:"Mark as Sold", color:C.amber||"#f59e0b", action:() => { setPigs(prev => { savePigPatch(longPressedPig.id, { status:"sold" }); return prev.map(pig=>pig.id===longPressedPig.id?{...pig,status:"sold"}:pig); }); setLongPressedPig(null); } },
                 { icon:"🗑️", label:"Delete Pig", color:C.red||"#ef4444", action:() => { deletePig(longPressedPig); setLongPressedPig(null); } },
                 { icon:"✕", label:"Cancel", color:C.muted||"#94a3b8", action:() => setLongPressedPig(null) },
-              ].map(a => (
+              ].filter(a => a.label === 'Cancel' || (a.label === 'Delete Pig' ? canDeletePig : canEditPig)).map(a => (
                 <button key={a.label} onClick={a.action} style={{ width:"100%", padding:"10px 14px", borderRadius:10, border:"1px solid "+(a.color+"33"), background:a.color+"0d", color:a.color, fontWeight:700, fontSize:13, cursor:"pointer", fontFamily:"inherit", textAlign:"left", display:"flex", alignItems:"center", gap:10 }}>
                   <span style={{ fontSize:16 }}>{a.icon}</span>{a.label}
                 </button>
@@ -455,7 +459,8 @@ export default function Pigs({ pigs, setPigs, logs, allData, capital, setCapital
             setEditPigId={setEditPigId} setEditForm={setEditForm}
             saveEdit={saveEdit} setGrowthPig={setGrowthPig}
             setPigs={setPigs} deletePig={deletePig}
-            onLongPress={() => setLongPressedPig(p)} />
+            onLongPress={() => (canEditPig || canDeletePig) && setLongPressedPig(p)}
+            canEdit={canEditPig} canDelete={canDeletePig} />
         ))}
       </div>
       {filtered.length === 0 && pigs.length > 0 && (

@@ -6,12 +6,13 @@ import { addRecord, updateRecord, deleteRecord } from "../lib/db";
 import { auth } from "../lib/firebase";
 import { capitalTx } from "../utils/capitalUtils";
 import { safeSubmit } from "../utils/safeSubmit";
+import { canAccess } from "../lib/roles";
 
 const ADVANCE_REASONS = ["Medical Emergency", "School Fees", "Rent", "Travel", "Family Emergency", "Other"];
 const ADVANCE_MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 export default function AdvanceManager({ user, users, advances, setAdvances, salaries, setSalaries, expenses, setExpenses, capital, setCapital }) {
-  const isAdmin = user?.role?.toLowerCase() === "admin";
+  const isAdmin = canAccess(user, "collections", "advances", "edit");
   const now = new Date();
 
   const [tab, setTab] = useState(isAdmin ? "pending" : "request");
@@ -100,7 +101,7 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
       };
       const updatedExp = [...(expenses || []), expRec];
       if (setExpenses) setExpenses(updatedExp);
-      try { await fsSet("expenses", updatedExp); } catch (e) {}
+      await addRecord("expenses", expRec).catch(e => console.error("Advance expense record error:", e));
       if (capital && setCapital) capitalTx(capital, setCapital, { type: "expense", category: "Salary Advance", amount: adv.amount, description: desc, date: approvedAt, refId });
     }
     showToast(`✅ Advance of ${fmtRWF(adv.amount)} approved for ${adv.workerName} — expense recorded`);

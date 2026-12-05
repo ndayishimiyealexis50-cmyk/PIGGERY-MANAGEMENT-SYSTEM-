@@ -1,8 +1,8 @@
-import { fsSet, jbinAppend } from '../lib/firestore';
 import React, { useState } from 'react';
 import { C, S } from '../utils/constants';
 import { isAdminUser, uid } from '../utils/helpers';
 import { safeSubmit, showMessage } from '../utils/safeSubmit';
+import { addRecord, deleteRecord } from '../lib/db';
 import AIPrediction from './AIPrediction';
 import PDFBtn from './PDFBtn';
 
@@ -37,9 +37,8 @@ export default function DLogs({ logs, setLogs, pigs, feeds, sales, expenses, inc
       workerId: user?.uid || user?.id || '',
       approved: isAdmin,
     };
-    const updated = [...logs, record];
     const result = await safeSubmit(
-      () => fsSet('logs', updated, { throwOnError: true }),
+      () => addRecord('logs', record),
       {
         requestKey: `daily-log:${JSON.stringify({ ...form, workerId: record.workerId })}`,
         onSavingChange: setSaving,
@@ -47,7 +46,7 @@ export default function DLogs({ logs, setLogs, pigs, feeds, sales, expenses, inc
       },
     );
     if (!result.ok) return;
-    setLogs(updated);
+    setLogs(current => [...current, record]);
     setForm({
       date: new Date().toISOString().slice(0, 10),
       checked: String(pigs.filter(p => p.status === 'active').length),
@@ -124,9 +123,8 @@ export default function DLogs({ logs, setLogs, pigs, feeds, sales, expenses, inc
                 <button
                   onClick={() => {
                     if (window.confirm('Delete this log?')) {
-                      const u = logs.filter(l => l.id !== log.id);
-                      setLogs(u);
-                      jbinAppend('logs', u);
+                      setLogs(current => current.filter(l => l.id !== log.id));
+                      deleteRecord('logs', log.id).catch(error => console.error('Log delete error:', error));
                     }
                   }}
                   style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}

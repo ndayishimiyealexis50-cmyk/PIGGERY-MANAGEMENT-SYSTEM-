@@ -5,15 +5,11 @@
 //
 // ⚠️  SECURITY NOTES (read before editing)
 // ─────────────────────────────────────────────────────────────
-//  • ADMIN_EMAIL is a CLIENT-SIDE UI hint ONLY — not a security
-//    boundary. Real access control lives in Firestore Rules via
-//    the server-authoritative `role` field in users/{uid}.
+//  • Access is granted by the Firestore `role` field, never by e-mail.
 //
 //  • OTPs are stored as SHA-256 hashes, never plaintext.
 //
-//  • `ensureUserProfile` never accepts role/approved from the
-//    caller — it always computes them server-side to prevent
-//    privilege escalation.
+//  • `ensureUserProfile` creates new accounts as unapproved workers.
 //
 //  • Keep this file free of any secret keys or credentials.
 //    All Firebase config belongs in firebase.js (via .env).
@@ -47,14 +43,11 @@ export function isAdminEmail(email) {
 
 /**
  * True if a logged-in user object is the admin.
- * Prefers the Firestore `role` field (server-set) over e-mail comparison.
+ * Uses the Firestore role; e-mail addresses never grant privileges.
  * This is a UI gate; actual access control is enforced by Firestore Rules.
  */
 export function isAdminUser(user) {
-  return !!(
-    user &&
-    (user.role?.toLowerCase().trim() === "admin" || isAdminEmail(user.email))
-  );
+  return user?.role?.toLowerCase().trim() === "admin";
 }
 
 // ── Profile cache (prevents double Firestore read on login) ──────────────────
@@ -64,25 +57,10 @@ export const _profileCache = new Map();
 /**
  * Get or create the Firestore profile for a Firebase Auth user.
  *
- * SECURITY:
- *  - `role` and `approved` are ALWAYS computed here; they are NEVER taken
- *    from `extraFields` to prevent a caller from passing role:"admin".
- *  - Admin profile is corrected on every login (role forced to "admin").
+ * New profiles are always workers awaiting administrator approval.
  */
 export async function ensureUserProfile(firebaseUser, extraFields = {}) {
   const ref = doc(db, "users", firebaseUser.uid);
-  const isAdmin = firebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
-  // Return cached profile when no extra fields need writing
-  if (_profileCache.has(firebaseUser.uid) && !Object.keys(extraFields).length) {
-    const cached = {
-      ..._profileCache.get(firebaseUser.uid),
-      uid: firebaseUser.uid,
-      id: firebaseUser.uid,
-    };
-    return isAdmin ? { ...cached, role: "admin", approved: true } : cached;
-  }
-
   const snap = await getDoc(ref);
 
   if (!snap.exists()) {
@@ -100,8 +78,8 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
         extraFields.name ||
         firebaseUser.displayName ||
         firebaseUser.email.split("@")[0],
-      role: isAdmin ? "admin" : "worker",
-      approved: isAdmin ? true : false,
+      role: "worker",
+      approved: false,
       createdAt: new Date().toISOString(),
       ...safeExtra,
     };
@@ -115,20 +93,6 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
     uid: firebaseUser.uid,
     id: firebaseUser.uid,
   };
-
-  // Always fix admin profile — force role to "admin" in Firestore permanently
-  if (isAdmin) {
-    const fixed = { ...existing, role: "admin", approved: true };
-    if (existing.role !== "admin" || !existing.approved) {
-      await updateDoc(ref, {
-        role: "admin",
-        approved: true,
-        email: firebaseUser.email || existing.email || null,
-      });
-    }
-    _profileCache.set(firebaseUser.uid, fixed);
-    return fixed; // always return fixed regardless of DB state
-  }
 
   _profileCache.set(firebaseUser.uid, existing);
   return existing;

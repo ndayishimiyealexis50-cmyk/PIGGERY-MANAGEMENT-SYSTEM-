@@ -6,22 +6,156 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function getUserRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function role() {
+      return isSignedIn() ? userProfile().role : null;
     }
 
     function isAdmin() {
-      return isSignedIn() && getUserRole() == 'admin';
-    }
-
-    function isPayrollManager() {
-      return isSignedIn() &&
-        getUserRole() in ['admin', 'hr', 'human resources', 'human_resources'];
+      return isSignedIn() && role() == 'admin' && userProfile().approved == true;
     }
 
     function isApproved() {
-      return isSignedIn() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approved == true;
+      return isSignedIn() && userProfile().approved == true;
+    }
+
+    function hasRole(roles) {
+      return isApproved() && role() in roles;
+    }
+
+    function isPayrollManager() {
+      return isAdmin() || hasRole(['hr', 'human resources', 'human_resources']);
+    }
+
+    function isFarmManager() {
+      return hasRole(['farm_manager']);
+    }
+
+    function isVeterinary() {
+      return hasRole(['veterinary']);
+    }
+
+    function isDataEntry() {
+      return hasRole(['data_entry']);
+    }
+
+    function isWorker() {
+      return hasRole(['worker']);
+    }
+
+    function isValidRole(value) {
+      return value in [
+        'admin', 'farm_manager', 'hr', 'veterinary', 'data_entry', 'worker',
+        'human resources', 'human_resources',
+      ];
+    }
+
+    function canReadCollection(col) {
+      return isAdmin() ||
+        (isFarmManager() && col in [
+          'pigs', 'feeds', 'sales', 'logs', 'expenses', 'incomes',
+          'vaccinations', 'tasks', 'assessments', 'reproductions', 'stock',
+          'pendingPigs', 'auditLogs', 'activities', 'marketSurveys',
+        ]) ||
+        (isVeterinary() && col in [
+          'pigs', 'logs', 'vaccinations', 'assessments', 'reproductions', 'tasks',
+        ]) ||
+        (isDataEntry() && col in [
+          'pigs', 'feeds', 'sales', 'logs', 'stock', 'assessments',
+          'pendingPigs',
+        ]) ||
+        (isWorker() && col in [
+          'pigs', 'stock', 'feeds', 'sales', 'logs', 'tasks', 'assessments', 'pendingPigs',
+          'salaries', 'salaryConfigs', 'advances', 'bonusRequests', 'contracts',
+        ]);
+    }
+
+    function canCreateCollection(col) {
+      return isAdmin() ||
+        (isFarmManager() && col in [
+          'pigs', 'feeds', 'sales', 'logs', 'expenses', 'incomes',
+          'vaccinations', 'tasks', 'assessments', 'reproductions', 'stock',
+          'pendingPigs', 'marketSurveys',
+        ]) ||
+        (isVeterinary() && col in [
+          'logs', 'vaccinations', 'assessments', 'reproductions',
+        ]) ||
+        (isDataEntry() && col in [
+          'pigs', 'feeds', 'sales', 'logs', 'stock', 'assessments',
+          'pendingPigs', 'activities',
+        ]) ||
+        (isWorker() && col in [
+          'pigs', 'stock', 'feeds', 'sales', 'logs', 'assessments', 'pendingPigs', 'advances',
+          'bonusRequests', 'activities',
+        ]);
+    }
+
+    function canUpdateCollection(col) {
+      return isAdmin() ||
+        (isFarmManager() && col in [
+          'pigs', 'feeds', 'sales', 'logs', 'expenses', 'incomes',
+          'vaccinations', 'tasks', 'assessments', 'reproductions', 'stock',
+          'pendingPigs', 'activities', 'marketSurveys',
+        ]) ||
+        (isVeterinary() && col in [
+          'pigs', 'logs', 'vaccinations', 'assessments', 'reproductions', 'tasks',
+        ]) ||
+        (isDataEntry() && col in [
+          'pigs', 'feeds', 'sales', 'logs', 'stock', 'pendingPigs',
+        ]) ||
+        (isWorker() && col in ['tasks', 'stock']);
+    }
+
+    function canDeleteCollection(col) {
+      return isAdmin() ||
+        (isFarmManager() && col in [
+          'pigs', 'feeds', 'sales', 'logs', 'expenses', 'incomes',
+          'vaccinations', 'tasks', 'assessments', 'reproductions', 'stock',
+          'pendingPigs', 'marketSurveys',
+        ]) ||
+        (isVeterinary() && col in [
+          'vaccinations', 'assessments', 'reproductions',
+        ]);
+    }
+
+    function ownerRead(col) {
+      return (isPayrollManager() ||
+          !(col in ['salaries', 'salaryConfigs', 'advances', 'bonusRequests', 'contracts']) ||
+          resource.data.workerId == request.auth.uid) &&
+        (!isWorker() ||
+          !(col in ['pigs', 'feeds', 'sales', 'logs', 'tasks', 'assessments', 'pendingPigs']) ||
+          resource.data.workerId == request.auth.uid);
+    }
+
+    function ownerCreate(col) {
+      return (!(col in ['advances', 'bonusRequests']) ||
+          request.resource.data.workerId == request.auth.uid ||
+          isPayrollManager()) &&
+        (!isWorker() ||
+          !(col in [
+            'pigs', 'feeds', 'sales', 'logs', 'assessments', 'pendingPigs',
+            'advances', 'bonusRequests',
+          ]) ||
+          request.resource.data.workerId == request.auth.uid);
+    }
+
+    function ownerUpdate(col) {
+      return (!(col in ['advances', 'bonusRequests']) ||
+          resource.data.workerId == request.auth.uid ||
+          isPayrollManager()) &&
+        (!isWorker() ||
+          !(col in ['tasks']) ||
+          resource.data.workerId == request.auth.uid);
+    }
+
+    function workerTaskUpdateOnlyStatus() {
+      return !isWorker() ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'completedAt', 'autoCompletedAt',
+        ]);
     }
 
     function isReasonableSize() {
@@ -29,60 +163,77 @@ service cloud.firestore {
     }
 
     match /farmiq/{doc} {
-      allow read: if isApproved() &&
-        (doc != 'farm' || isPayrollManager() ||
-          !resource.data.keys().hasAny(['salaries', 'salaryConfigs']));
+      allow read: if isAdmin();
       allow create: if isAdmin() && isReasonableSize();
-      allow update: if (isAdmin() && isReasonableSize() &&
-          (request.resource.data.keys().hasAll(resource.data.keys()) ||
-            resource.data.diff(request.resource.data).affectedKeys()
-              .hasOnly(['salaries', 'salaryConfigs']))) ||
-        (isApproved() && isReasonableSize() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'advances', 'bonusRequests', 'tasks', 'logs', 'sessions',
-            'pendingPigs', 'assessments', 'messages', 'sales',
-            'vaccinations', 'updatedAt',
-          ]));
+      allow update: if isAdmin() && isReasonableSize();
       allow delete: if isAdmin();
     }
 
     match /{col}/{id} {
-      allow read, write: if isAdmin() &&
-        col in [
-          'pigs', 'feeds', 'sales', 'logs', 'expenses', 'incomes',
-          'vaccinations', 'tasks', 'assessments', 'reproductions', 'stock',
-          'salaries', 'advances', 'bonusRequests', 'salaryConfigs',
-          'pendingPigs', 'auditLogs',
-        ];
+      allow read: if !(col in [
+          'salaries', 'salaryConfigs', 'advances', 'bonusRequests', 'contracts',
+          'users', 'notifications', 'passwordOTPs', 'auditLog',
+        ]) && canReadCollection(col) && ownerRead(col);
+      allow create: if canCreateCollection(col) &&
+        !(col in [
+          'salaries', 'salaryConfigs', 'advances', 'bonusRequests', 'contracts',
+          'users', 'notifications', 'passwordOTPs', 'auditLog',
+        ]) &&
+        isReasonableSize() &&
+        ownerCreate(col);
+      allow update: if canUpdateCollection(col) &&
+        !(col in [
+          'salaries', 'salaryConfigs', 'advances', 'bonusRequests', 'contracts',
+          'users', 'notifications', 'passwordOTPs', 'auditLog',
+        ]) &&
+        isReasonableSize() &&
+        ownerUpdate(col) &&
+        workerTaskUpdateOnlyStatus();
+      allow delete: if canDeleteCollection(col) &&
+        !(col in [
+          'salaries', 'salaryConfigs', 'advances', 'bonusRequests', 'contracts',
+          'users', 'notifications', 'passwordOTPs', 'auditLog',
+        ]) &&
+        ownerUpdate(col);
     }
 
     match /salaries/{salaryId} {
       allow read: if isPayrollManager() ||
-        (isApproved() && resource.data.workerId == request.auth.uid);
-      allow create, update, delete: if isAdmin();
-    }
-
-    match /advances/{advanceId} {
-      allow read: if isPayrollManager() ||
-        (isApproved() && resource.data.workerId == request.auth.uid);
-      allow create, update, delete: if isAdmin();
-    }
-
-    match /bonusRequests/{bonusRequestId} {
-      allow read: if isPayrollManager() ||
-        (isApproved() && resource.data.workerId == request.auth.uid);
+        (isWorker() && resource.data.workerId == request.auth.uid);
       allow create, update, delete: if isAdmin();
     }
 
     match /salaryConfigs/{configId} {
       allow read: if isPayrollManager() ||
-        (isApproved() && resource.data.workerId == request.auth.uid);
+        (isWorker() && resource.data.workerId == request.auth.uid);
       allow create, update, delete: if isAdmin();
+    }
+
+    match /advances/{advanceId} {
+      allow read: if isPayrollManager() ||
+        (isWorker() && resource.data.workerId == request.auth.uid);
+      allow create: if isApproved() &&
+        request.resource.data.workerId == request.auth.uid;
+      allow update, delete: if isPayrollManager();
+    }
+
+    match /bonusRequests/{bonusRequestId} {
+      allow read: if isPayrollManager() ||
+        (isWorker() && resource.data.workerId == request.auth.uid);
+      allow create: if isApproved() &&
+        request.resource.data.workerId == request.auth.uid;
+      allow update, delete: if isPayrollManager();
+    }
+
+    match /contracts/{contractId} {
+      allow read: if isPayrollManager() ||
+        (isWorker() && resource.data.workerId == request.auth.uid);
+      allow create, update, delete: if isPayrollManager();
     }
 
     match /users/{uid} {
       allow read: if isSignedIn() &&
-        (request.auth.uid == uid || isPayrollManager());
+        (request.auth.uid == uid || isPayrollManager() || isFarmManager());
       allow create: if isSignedIn() &&
         request.auth.uid == uid &&
         isReasonableSize() &&
@@ -90,8 +241,11 @@ service cloud.firestore {
         request.resource.data.approved == false;
       allow update: if (isSignedIn() && request.auth.uid == uid &&
           isReasonableSize() &&
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approved'])) ||
-        isAdmin();
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['role', 'approved', 'removed'])) ||
+        (isAdmin() && request.auth.uid != uid && isReasonableSize() &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) ||
+            isValidRole(request.resource.data.role)));
       allow delete: if isAdmin();
     }
 

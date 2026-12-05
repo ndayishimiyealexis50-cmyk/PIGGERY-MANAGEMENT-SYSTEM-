@@ -19,7 +19,8 @@
 import { useState, useEffect } from "react";
 import { C, S } from "../styles";
 import { addRecord, updateRecord, deleteRecord } from "../lib/db";
-import { uid, toDay, isAdminUser } from "../utils/helpers";
+import { uid, toDay } from "../utils/helpers";
+import { canAccess } from "../lib/roles";
 import { safeSubmit } from "../utils/safeSubmit";
 
 /* ─── Auto Feeding Task Generator hook ─────────────────────────── */
@@ -158,7 +159,7 @@ export function WorkerTaskChart({ users, tasks }) {
 
 /* ─── TaskManager (main component) ──────────────────────────────── */
 export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
-  const isAdmin = isAdminUser(user);
+  const isAdmin = canAccess(user, "collections", "tasks", "create");
   const workers = users.filter(u => u.role === "worker" && u.approved);
   const [form, setForm] = useState({ title: "", desc: "", workerId: "", priority: "Normal", due: toDay() });
   const [saved, setSaved] = useState(false);

@@ -15,7 +15,6 @@
 import { useState } from 'react';
 import { C, S } from '../styles/theme';
 import { uid, toDay, fmtRWF } from '../utils/helpers';
-import { fsSet } from '../lib/firestore';
 import { addRecord, updateRecord } from '../lib/db';
 import { capitalTx } from '../utils/helpers';
 import { FX } from '../utils/fx';
@@ -46,7 +45,8 @@ export default function ApprovalPanel({
     if (type === 'feed') {
       const item = feeds.find(x => x.id === id); if (!item) return;
       const updated = feeds.map(x => x.id === id ? { ...x, approved: true } : x);
-      setFeeds(updated); fsSet('feeds', updated);
+      setFeeds(updated);
+      updateRecord('feeds', id, { approved: true }).catch(e => console.error('Feed approval error:', e));
       capitalTx(capital, setCapital, { type: 'expense', category: 'Feed Purchase', amount: item.cost, description: `${item.kg}kg ${item.feedType} — by ${item.worker}`, date: item.date, refId: 'feed_' + id });
       FX.approve();
       showToast(`✅ Feed log by ${item.worker} approved`);
@@ -54,7 +54,8 @@ export default function ApprovalPanel({
     } else if (type === 'log') {
       const item = logs.find(x => x.id === id);
       const updated = logs.map(x => x.id === id ? { ...x, approved: true } : x);
-      setLogs(updated); fsSet('logs', updated);
+      setLogs(updated);
+      updateRecord('logs', id, { approved: true }).catch(e => console.error('Daily log approval error:', e));
       if (item && item.deaths > 0 && parseFloat(item.deathLossAmount) > 0) {
         capitalTx(capital, setCapital, { type: 'expense', category: 'Pig Death Loss', amount: parseFloat(item.deathLossAmount), description: `${item.deaths} pig(s) died — ${item.worker}`, date: item.date });
       }
@@ -64,8 +65,13 @@ export default function ApprovalPanel({
     } else if (type === 'sale') {
       const item = sales.find(x => x.id === id); if (!item) return;
       const updated = sales.map(x => x.id === id ? { ...x, approved: true } : x);
-      setSales(updated); fsSet('sales', updated);
-      if (item.pigId) setPigs(p => { const u = p.map(pig => pig.id === item.pigId ? { ...pig, status: 'sold' } : pig); fsSet('pigs', u); return u; });
+      setSales(updated);
+      updateRecord('sales', id, { approved: true }).catch(e => console.error('Sale approval error:', e));
+      if (item.pigId) setPigs(p => {
+        const u = p.map(pig => pig.id === item.pigId ? { ...pig, status: 'sold' } : pig);
+        updateRecord('pigs', item.pigId, { status: 'sold' }).catch(e => console.error('Sold pig update error:', e));
+        return u;
+      });
       capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: item.total, description: `${item.weight}kg @ RWF ${item.priceKg}/kg to ${item.buyer || 'buyer'} — by ${item.worker}`, date: item.date, refId: 'sale_' + id });
       FX.approve();
       showToast(`✅ Sale of ${fmtRWF(item.total)} by ${item.worker} approved`);
@@ -73,7 +79,8 @@ export default function ApprovalPanel({
     } else if (type === 'expense') {
       const item = expenses.find(x => x.id === id); if (!item) return;
       const updated = expenses.map(x => x.id === id ? { ...x, approved: true } : x);
-      setExpenses(updated); fsSet('expenses', updated);
+      setExpenses(updated);
+      updateRecord('expenses', id, { approved: true }).catch(e => console.error('Expense approval error:', e));
       capitalTx(capital, setCapital, { type: 'expense', category: item.category, amount: item.amount, description: `${item.item || item.category} — by ${item.worker}`, date: item.date, refId: 'exp_' + id });
       FX.approve();
       showToast(`✅ Purchase of ${fmtRWF(item.amount)} by ${item.worker} approved`);
@@ -90,10 +97,31 @@ export default function ApprovalPanel({
     const rejectedAt = new Date().toISOString();
     const rejectionReason = reason.trim() || 'Rejected by admin';
     const patch = x => x.id === id ? { ...x, rejected: true, approved: false, rejectionReason, rejectedAt } : x;
-    if (type === 'feed')    { const u = feeds.map(patch);    setFeeds(u);    fsSet('feeds', u);    showToast('✗ Feed log rejected — worker can edit & resubmit', 'error'); window._addAuditLog?.('reject', `Feed log rejected: ${rejectionReason}`); }
-    if (type === 'log')     { const u = logs.map(patch);     setLogs(u);     fsSet('logs', u);     showToast('✗ Daily log rejected — worker can edit & resubmit', 'error'); window._addAuditLog?.('reject', `Daily log rejected: ${rejectionReason}`); }
-    if (type === 'sale')    { const u = sales.map(patch);    setSales(u);    fsSet('sales', u);    showToast('✗ Sale rejected — worker can edit & resubmit', 'error'); window._addAuditLog?.('reject', `Sale rejected: ${rejectionReason}`); }
-    if (type === 'expense') { const u = expenses.map(patch); setExpenses(u); fsSet('expenses', u); showToast('✗ Purchase rejected — worker can edit & resubmit', 'error'); window._addAuditLog?.('reject', `Purchase rejected: ${rejectionReason}`); }
+    const rejectionPatch = { rejected: true, approved: false, rejectionReason, rejectedAt };
+    if (type === 'feed') {
+      setFeeds(feeds.map(patch));
+      updateRecord('feeds', id, rejectionPatch).catch(e => console.error('Feed rejection error:', e));
+      showToast('✗ Feed log rejected — worker can edit & resubmit', 'error');
+      window._addAuditLog?.('reject', `Feed log rejected: ${rejectionReason}`);
+    }
+    if (type === 'log') {
+      setLogs(logs.map(patch));
+      updateRecord('logs', id, rejectionPatch).catch(e => console.error('Log rejection error:', e));
+      showToast('✗ Daily log rejected — worker can edit & resubmit', 'error');
+      window._addAuditLog?.('reject', `Daily log rejected: ${rejectionReason}`);
+    }
+    if (type === 'sale') {
+      setSales(sales.map(patch));
+      updateRecord('sales', id, rejectionPatch).catch(e => console.error('Sale rejection error:', e));
+      showToast('✗ Sale rejected — worker can edit & resubmit', 'error');
+      window._addAuditLog?.('reject', `Sale rejected: ${rejectionReason}`);
+    }
+    if (type === 'expense') {
+      setExpenses(expenses.map(patch));
+      updateRecord('expenses', id, rejectionPatch).catch(e => console.error('Expense rejection error:', e));
+      showToast('✗ Purchase rejected — worker can edit & resubmit', 'error');
+      window._addAuditLog?.('reject', `Purchase rejected: ${rejectionReason}`);
+    }
   }
 
   // ── Approve pig registration ───────────────────────────────────
@@ -125,12 +153,25 @@ export default function ApprovalPanel({
   }
 
   // ── Approve all ────────────────────────────────────────────────
-  function approveAll() {
+  async function approveAll() {
     if (!window.confirm(`Approve all ${total} pending entries?`)) return;
-    if (pendingFeeds.length)  { const u = feeds.map(x => x.approved === false ? { ...x, approved: true } : x); setFeeds(u); fsSet('feeds', u); pendingFeeds.forEach(f => capitalTx(capital, setCapital, { type: 'expense', category: 'Feed Purchase', amount: f.cost, description: `${f.kg}kg ${f.feedType} — by ${f.worker}`, date: f.date, refId: 'feed_' + f.id })); }
-    if (pendingLogs.length)   { const u = logs.map(x => x.approved === false ? { ...x, approved: true } : x); setLogs(u); fsSet('logs', u); }
-    if (pendingSales.length)  { const u = sales.map(x => x.approved === false ? { ...x, approved: true } : x); setSales(u); fsSet('sales', u); pendingSales.forEach(s => { capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: s.total, description: `${s.weight}kg @ RWF ${s.priceKg}/kg to ${s.buyer || 'buyer'}`, date: s.date, refId: 'sale_' + s.id }); if (s.pigId) setPigs(p => { const pu = p.map(pig => pig.id === s.pigId ? { ...pig, status: 'sold' } : pig); fsSet('pigs', pu); return pu; }); }); }
-    if (pendingExp.length)    { const u = expenses.map(x => x.approved === false ? { ...x, approved: true } : x); setExpenses(u); fsSet('expenses', u); pendingExp.forEach(e => { capitalTx(capital, setCapital, { type: 'expense', category: e.category, amount: e.amount, description: `${e.item || e.category} — by ${e.worker}`, date: e.date, refId: 'exp_' + e.id }); if (['Feed Purchase', 'Medicine', 'Equipment'].includes(e.category) && e.quantity) autoAddToStock(e, stock, setStock); if (e.category === 'Pig Purchase') autoRegisterPigsFromPurchase(e, pigs, setPigs, capital, setCapital); }); }
+    const updates = [
+      ...pendingFeeds.map(item => updateRecord('feeds', item.id, { approved: true })),
+      ...pendingLogs.map(item => updateRecord('logs', item.id, { approved: true })),
+      ...pendingSales.map(item => updateRecord('sales', item.id, { approved: true })),
+      ...pendingExp.map(item => updateRecord('expenses', item.id, { approved: true })),
+    ];
+    try {
+      await Promise.all(updates);
+    } catch (error) {
+      console.error('Bulk approval failed:', error);
+      showToast('Could not approve all entries. No local changes were applied.', 'error');
+      return;
+    }
+    if (pendingFeeds.length)  { setFeeds(feeds.map(x => x.approved === false ? { ...x, approved: true } : x)); pendingFeeds.forEach(f => capitalTx(capital, setCapital, { type: 'expense', category: 'Feed Purchase', amount: f.cost, description: `${f.kg}kg ${f.feedType} — by ${f.worker}`, date: f.date, refId: 'feed_' + f.id })); }
+    if (pendingLogs.length)   setLogs(logs.map(x => x.approved === false ? { ...x, approved: true } : x));
+    if (pendingSales.length)  { setSales(sales.map(x => x.approved === false ? { ...x, approved: true } : x)); pendingSales.forEach(s => { capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: s.total, description: `${s.weight}kg @ RWF ${s.priceKg}/kg to ${s.buyer || 'buyer'}`, date: s.date, refId: 'sale_' + s.id }); if (s.pigId) setPigs(p => { const pu = p.map(pig => pig.id === s.pigId ? { ...pig, status: 'sold' } : pig); updateRecord('pigs', s.pigId, { status: 'sold' }).catch(e => console.error('Sold pig update error:', e)); return pu; }); }); }
+    if (pendingExp.length)    { setExpenses(expenses.map(x => x.approved === false ? { ...x, approved: true } : x)); pendingExp.forEach(e => { capitalTx(capital, setCapital, { type: 'expense', category: e.category, amount: e.amount, description: `${e.item || e.category} — by ${e.worker}`, date: e.date, refId: 'exp_' + e.id }); if (['Feed Purchase', 'Medicine', 'Equipment'].includes(e.category) && e.quantity) autoAddToStock(e, stock, setStock); if (e.category === 'Pig Purchase') autoRegisterPigsFromPurchase(e, pigs, setPigs, capital, setCapital); }); }
     FX.approve();
     showToast(`✅ All ${total} entries approved!`);
     window._addAuditLog?.('approve', `Bulk approve: ${total} entries`);

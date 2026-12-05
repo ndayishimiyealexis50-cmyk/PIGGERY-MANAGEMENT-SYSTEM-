@@ -1,7 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
-import { addDoc, collection } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import React, { useState } from 'react';
+import { addRecord, updateRecord, deleteRecord } from '../lib/db';
 import { C, S } from '../utils/constants';
 import { fmtRWF, isAdminUser, capitalTx } from '../utils/helpers';
 import AIPrediction from './AIPrediction';
@@ -9,8 +7,6 @@ import PDFBtn from './PDFBtn';
 import { safeSubmit } from '../utils/safeSubmit';
 
 export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, incomes, allData, user, capital, setCapital }) {
-  useEffect(() => subscribeCollection('sales', setSales), [setSales]);
-
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -28,41 +24,27 @@ export default function SaleLog({ sales, setSales, pigs, feeds, logs, expenses, 
     if (!Number.isFinite(total)) return alert('Enter valid amounts.');
     const entry = {
       id: `sale_${Date.now()}`,
+      workerId: user?.uid || user?.id || '',
+      worker: user?.name || user?.email || 'Farm worker',
       buyer,
       weight: Number(weight) || 0,
       priceKg: Number(priceKg) || 0,
       total: Number(total) || 0,
       date,
+      approved: isAdmin,
+      status: isAdmin ? 'approved' : 'pending',
     };
-    let payload = entry;
     const result = await safeSubmit(async () => {
-      if (isAdmin) {
-        await addRecord('sales', entry);
-      } else {
-        const workerId = String(auth.currentUser?.uid || '').trim();
-        if (!workerId) throw new Error('Authenticated worker UID is unavailable');
-        payload = {
-          workerId,
-          status: 'pending',
-          type: 'sale',
-          buyer,
-          kg: weight,
-          price: priceKg,
-          date,
-          total,
-        };
-        await addDoc(collection(db, 'activities'), payload);
-      }
+      if (!entry.workerId) throw new Error('Authenticated worker UID is unavailable');
+      await addRecord('sales', entry);
     }, {
       requestKey: `sale:${JSON.stringify({ buyer, weight, priceKg, date })}`,
       onSavingChange: setSaving,
       successText: isAdmin ? 'Saved' : 'Request sent',
     });
     if (!result.ok) return;
-    if (isAdmin) {
-      setSales([...sales, entry]);
-      if (capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${buyer}`, date });
-    }
+    setSales([...sales, entry]);
+    if (isAdmin && capital && setCapital) capitalTx(capital, setCapital, { type: 'income', category: 'Pig Sale', amount: total, description: `Sold ${weight}kg to ${buyer}`, date });
     setAddForm({ buyer: '', weight: '', priceKg: '', date: new Date().toISOString().slice(0, 10) });
     setShowForm(false);
   };

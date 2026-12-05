@@ -1,11 +1,9 @@
-import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
-import React, { useState, useEffect } from 'react';
+import { addRecord, updateRecord, deleteRecord } from '../lib/db';
+import React, { useState } from 'react';
 import { C, S } from '../utils/constants';
 import { uid, toDay, fmtRWF, fmtNum, capitalTx } from '../utils/helpers';
 
 export default function StockManager({ stock, setStock, feeds, pigs, capital, setCapital }) {
-  useEffect(() => subscribeCollection('stock', setStock), [setStock]);
-
   const [tab, setTab] = useState('inventory');
   const [form, setForm] = useState({ name: '', category: 'Feed', quantity: '', unit: 'kg', minLevel: '', costPerUnit: '', notes: '' });
   const [saved, setSaved] = useState(false);

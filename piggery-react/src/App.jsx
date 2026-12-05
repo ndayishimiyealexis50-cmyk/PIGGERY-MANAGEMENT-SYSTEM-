@@ -20,10 +20,8 @@ import Settings from './pages/Settings';
 import MigrateData from './pages/MigrateData';
 
 import {
-  isAdminEmail,
   isAdminUser,
   getAllUserProfiles,
-  ADMIN_EMAIL,
 } from './lib/firebase';
 import {
   getOnlineFarmData,
@@ -41,6 +39,7 @@ import { setDoc, where } from 'firebase/firestore';
 import { db } from './lib/firebase';
 import { signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
+import { canAccess, normalizeRole } from './lib/roles';
 
 // ── Page components ──────────────────────────────────
 import AHome              from './pages/AHome';
@@ -93,10 +92,8 @@ function rwandaISO() {
   return d.toISOString().slice(0, 19).replace('Z', '') + '+02:00';
 }
 
-function canManagePayroll(user) {
-  const role = user?.role?.toLowerCase().trim();
-  return isAdminEmail(user?.email) ||
-    ['admin', 'hr', 'human resources', 'human_resources'].includes(role);
+function canViewAllPayroll(user) {
+  return canAccess(user, 'screens', 'payroll');
 }
 
 // ── useSyncStatus hook — kept here so it can be used by App shell ─────────────
@@ -115,6 +112,7 @@ function useSyncStatus() {
 // ═════════════════════════════════════════════════════════════════════════════
 function AppShell() {
   const { user, setUser, logout } = useAuth();
+  const isAdmin = normalizeRole(user?.role) === 'admin';
 
   // ── All farm data states ──────────────────────────────────────────────────
   const [users,          setUsers]          = useState(INIT_USERS);
@@ -175,7 +173,7 @@ function AppShell() {
   const INACTIVITY_MS = 6 * 60 * 1000; // 6 minutes
 
   // ── Navigate to home when user resolves ──────────────────────────────────
-  useEffect(() => { if (user?.uid) { const admin = isAdminEmail(user.email) || user.role?.toLowerCase() === "admin"; setPage(admin ? "home" : "whome"); } }, [user?.uid]);
+  useEffect(() => { if (user?.uid) setPage(isAdmin ? 'home' : 'whome'); }, [user?.uid, isAdmin]);
 
   // ── Mobile resize ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -187,7 +185,7 @@ function AppShell() {
   // ── Auto-delete messages older than 2 days ────────────────────────────────
   const toDay = () => new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10);
   useEffect(() => {
-    if (!messages.length) return;
+    if (!isAdmin || !messages.length) return;
     const cutoff    = new Date();
     cutoff.setDate(cutoff.getDate() - 2);
     const cutoffStr = cutoff.toISOString().slice(0, 10);
@@ -196,10 +194,11 @@ function AppShell() {
       setMessages(fresh);
       setOnlineFarmData({ messages: fresh });
     }
-  }, [messages.length]);
+  }, [messages.length, isAdmin]);
 
   // ── Audit log helper ──────────────────────────────────────────────────────
   function addAuditLog(action, detail, actor) {
+    if (!canAccess(user, 'collections', 'auditLogs', 'create')) return;
     const entry = {
       id:     'al_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       ts:     rwandaISO(),
@@ -252,9 +251,10 @@ function AppShell() {
   // ── Mobile swipe navigation ───────────────────────────────────────────────
   const swipeRef = useRef({ x: 0, y: 0, startY: 0 });
   const pageList = useCallback(() => {
-    return isAdminEmail(user?.email) || user?.role?.toLowerCase() === 'admin'
+    const candidates = normalizeRole(user?.role) === 'admin'
       ? ['home', 'alerts', 'pigs', 'feeding', 'sales', 'daylogs', 'reproduction', 'stock', 'ledger', 'capital', 'pnl', 'bigdata', 'ai']
-      : ['home', 'dailyentry', 'feedentry', 'saleentry', 'buyentry', 'pigentry', 'assessment'];
+      : ['whome', 'dailyentry', 'feedentry', 'saleentry', 'buyentry', 'pigentry', 'assessment', 'mysalary', 'mycontract', 'payroll'];
+    return candidates.filter(route => canAccess(user, 'screens', route));
   }, [user]);
 
   useEffect(() => {
@@ -316,16 +316,15 @@ function AppShell() {
 
   // ── Refresh all data ──────────────────────────────────────────────────────
   async function refreshAll() {
+    if (!isAdmin && !canAccess(user, 'collections', 'users', 'view')) return;
     if (globalRefreshing) return;
     setGlobalRefreshing(true);
     try {
-      const [freshUsers, freshFarm] = await Promise.all([getAllUserProfiles(), getOnlineFarmData()]);
-      if (freshUsers?.length > 0) {
-        const corrected = freshUsers.map(u =>
-          isAdminEmail(u.email) ? { ...u, role: 'admin', approved: true } : u
-        );
-        setUsers(corrected);
-      }
+      const [freshUsers, freshFarm] = await Promise.all([
+        getAllUserProfiles(),
+        isAdmin ? getOnlineFarmData() : Promise.resolve(null),
+      ]);
+      if (freshUsers?.length > 0) setUsers(freshUsers);
       if (freshFarm) applyFarmData({ ...freshFarm, __loadCapital: true });
       setLastRefresh(
         new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali' })
@@ -336,85 +335,91 @@ function AppShell() {
 
   // ── Initial data load + polling ───────────────────────────────────────────
   useEffect(() => {
+    if (!canAccess(user, 'collections', 'users', 'view')) setUsers([]);
     // Load users
-    getAllUserProfiles()
+    (canAccess(user, 'collections', 'users', 'view') ? getAllUserProfiles() : Promise.resolve([]))
       .then(fresh => {
-        if (fresh?.length > 0) {
-          const corrected = fresh.map(u =>
-            isAdminEmail(u.email) ? { ...u, role: 'admin', approved: true } : u
-          );
-          setUsers(corrected);
-        }
+        if (fresh?.length > 0) setUsers(fresh);
         setUsersLoaded(true);
       })
       .catch(() => setUsersLoaded(true));
 
-    // Subscribe to real-time Firestore updates
-    const unsubscribe = subscribeToFarmData((data) => {
+    const unsubscribeFarm = isAdmin ? subscribeToFarmData(data => {
       applyFarmData({ ...data, __loadCapital: true });
-    });
-    const unsubscribePigs = subscribeCollection('pigs', setPigs);
-    const unsubscribeSales = subscribeCollection('sales', setSales);
-    const unsubscribeFeeds = subscribeCollection('feeds', setFeeds);
-    const unsubscribeExpenses = subscribeCollection('expenses', items => {
+    }) : () => {};
+    const subscribeAllowed = (name, callback, constraints = []) => {
+      if (!canAccess(user, 'collections', name, 'view')) {
+        callback([]);
+        return () => {};
+      }
+      const ownerScoped = ['salaries', 'salaryConfigs', 'advances', 'bonusRequests'].includes(name)
+        || (normalizeRole(user?.role) === 'worker' && ['pigs', 'feeds', 'sales'].includes(name))
+        || (normalizeRole(user?.role) === 'worker' && ['logs', 'tasks', 'assessments', 'pendingPigs'].includes(name));
+      if (ownerScoped && !canViewAllPayroll(user)) {
+        const workerUid = auth.currentUser?.uid;
+        if (!workerUid) {
+          callback([]);
+          return () => {};
+        }
+        constraints = [...constraints, where('workerId', '==', workerUid)];
+      }
+      return subscribeCollection(name, callback, constraints);
+    };
+    const unsubscribePigs = subscribeAllowed('pigs', setPigs);
+    const unsubscribeSales = subscribeAllowed('sales', setSales);
+    const unsubscribeFeeds = subscribeAllowed('feeds', setFeeds);
+    const unsubscribeLogs = subscribeAllowed('logs', setLogs);
+    const unsubscribeExpenses = subscribeAllowed('expenses', items => {
       setExpenses(items);
       setExpensesLoaded(true);
     });
-    const unsubscribeIncomes = subscribeCollection('incomes', items => {
+    const unsubscribeIncomes = subscribeAllowed('incomes', items => {
       setIncomes(items);
       setIncomesLoaded(true);
     });
-    const unsubscribeStock = subscribeCollection('stock', items => {
+    const unsubscribeStock = subscribeAllowed('stock', items => {
       setStock(items);
       setStockLoaded(true);
     });
-    const unsubscribeTasks = subscribeCollection('tasks', setTasks);
-    const unsubscribeVaccinations = subscribeCollection('vaccinations', setVaccinations);
-    const unsubscribeReproductions = subscribeCollection('reproductions', items => {
+    const unsubscribeTasks = subscribeAllowed('tasks', setTasks);
+    const unsubscribeVaccinations = subscribeAllowed('vaccinations', setVaccinations);
+    const unsubscribeReproductions = subscribeAllowed('reproductions', items => {
       setReproductions(items);
       setReproLoaded(true);
     });
-    const unsubscribePendingPigs = subscribeCollection('pendingPigs', setPendingPigs);
-    const unsubscribeAssessments = subscribeCollection('assessments', setAssessments);
-    const payrollManager = canManagePayroll(user);
-    const workerUid = auth.currentUser?.uid;
-    const unsubscribeAdvances = subscribeCollection('advances', setAdvances);
-    const unsubscribeBonusRequests = subscribeCollection('bonusRequests', setBonusRequests);
-    const unsubscribeSalaries = payrollManager
-      ? subscribeCollection('salaries', setSalaries)
-      : workerUid
-        ? subscribeCollection('salaries', setSalaries, [where('workerId', '==', workerUid)])
-        : () => {};
-    const unsubscribeSalaryConfigs = payrollManager
-      ? subscribeCollection('salaryConfigs', setSalaryConfigs)
-      : workerUid
-        ? subscribeCollection('salaryConfigs', setSalaryConfigs, [where('workerId', '==', workerUid)])
-        : () => {};
-    const unsubscribeAuditLogs = isAdmin
-      ? subscribeCollection('auditLogs', setAuditLogs)
-      : () => {};
+    const unsubscribePendingPigs = subscribeAllowed('pendingPigs', setPendingPigs);
+    const unsubscribeAssessments = subscribeAllowed('assessments', setAssessments);
+    const unsubscribeAdvances = subscribeAllowed('advances', setAdvances);
+    const unsubscribeBonusRequests = subscribeAllowed('bonusRequests', setBonusRequests);
+    const unsubscribeSalaries = subscribeAllowed('salaries', setSalaries);
+    const unsubscribeSalaryConfigs = subscribeAllowed('salaryConfigs', setSalaryConfigs);
+    const unsubscribeAuditLogs = subscribeAllowed('auditLogs', setAuditLogs);
 
-    // Load all farm data once
-    getOnlineFarmData()
-      .then(async data => {
-        applyFarmData({ ...data, __loadCapital: true });
+    setUsersLoaded(true);
+    setMessagesLoaded(true);
+    setSessionsLoaded(true);
+    setCapitalLoaded(true);
+    setPigsLoaded(true);
+    setFeedsLoaded(true);
+    setSalesLoaded(true);
+    setLogsLoaded(true);
+    setExpensesLoaded(true);
+    setIncomesLoaded(true);
+    setReproLoaded(true);
+    setStockLoaded(true);
+
+    (isAdmin ? getOnlineFarmData() : Promise.resolve(null))
+      .then(data => {
+        if (data) applyFarmData({ ...data, __loadCapital: true });
         dataLoaded.current = true;
-        setPigsLoaded(true); setFeedsLoaded(true); setSalesLoaded(true);
-        setLogsLoaded(true); setExpensesLoaded(true); setIncomesLoaded(true);
-        setMessagesLoaded(true); setReproLoaded(true); setStockLoaded(true);
-        setCapitalLoaded(true); setSessionsLoaded(true);
       })
       .catch(e => {
         console.error('initial farm load error', e);
         dataLoaded.current = true;
-        setPigsLoaded(true); setFeedsLoaded(true); setSalesLoaded(true);
-        setLogsLoaded(true); setExpensesLoaded(true); setIncomesLoaded(true);
-        setMessagesLoaded(true); setReproLoaded(true); setStockLoaded(true);
-        setCapitalLoaded(true); setSessionsLoaded(true);
       });
 
     return () => {
-      unsubscribe();
+      unsubscribeFarm();
       unsubscribePigs();
       unsubscribeSales();
       unsubscribeFeeds();
@@ -426,6 +431,7 @@ function AppShell() {
       unsubscribeReproductions();
       unsubscribePendingPigs();
       unsubscribeAssessments();
+      unsubscribeLogs();
       unsubscribeAdvances();
       unsubscribeBonusRequests();
       unsubscribeSalaries();
@@ -437,7 +443,7 @@ function AppShell() {
   // ── Persist capital to Firestore whenever it changes (after initial load) ─
   const capitalSynced = useRef(false);
   useEffect(() => {
-    if (!capitalLoaded) return;
+    if (!isAdmin || !capitalLoaded) return;
     if (!capitalSynced.current) { capitalSynced.current = true; return; }
     const capitalToSave = {
       ...capital,
@@ -448,26 +454,15 @@ function AppShell() {
     lastAppliedServerCapital.current = null;
     if (cameFromServer) return;
     setOnlineFarmData({ capital: capitalToSave });
-  }, [capital, capitalLoaded]);
+  }, [capital, capitalLoaded, isAdmin]);
 
   // ── Persist sessions whenever they change ─────────────────────────────────
   const sessionsSynced = useRef(false);
   useEffect(() => {
-    if (!sessionsLoaded) return;
+    if (!isAdmin || !sessionsLoaded) return;
     if (!sessionsSynced.current) { sessionsSynced.current = true; return; }
     setOnlineFarmData({ sessions });
-  }, [sessions, sessionsLoaded]);
-
-  // ── Fix admin role if stale cache has wrong role ──────────────────────────
-  const emailIsAdmin = isAdminEmail(user?.email);
-  useEffect(() => {
-    if (user && emailIsAdmin && user.role?.toLowerCase() !== 'admin') {
-      setUser(u => ({ ...u, role: 'admin', approved: true }));
-    }
-  }, [user?.uid, emailIsAdmin]);
-
-  const isAdmin = emailIsAdmin || (user?.role?.toLowerCase() === 'admin');
-  const payrollManager = canManagePayroll(user);
+  }, [sessions, sessionsLoaded, isAdmin]);
 
   // ── Memoised allData passed to components that need it ───────────────────
   const allData = useMemo(
@@ -487,7 +482,7 @@ function AppShell() {
   // ─────────────────────────────────────────────────────────────────────────
 
   // Computed nav helpers
-  const pending         = users.filter(u => u.role === 'worker' && !u.approved && !u.removed);
+  const pending         = users.filter(u => !u.approved && !u.removed);
   const lowStockCount   = (stock || []).filter(s => s.quantity <= s.minLevel).length;
   const daysDiff        = dateStr => dateStr ? Math.round((new Date(dateStr) - new Date()) / (1000 * 60 * 60 * 24)) : 999;
   const upcomingFarrows = reproductions.filter(r => r.status === 'pregnant' && daysDiff(r.expectedFarrow) >= 0 && daysDiff(r.expectedFarrow) <= 7).length;
@@ -538,7 +533,7 @@ function AppShell() {
   ];
 
   const workerNav = [
-    { id: 'home',        l: '🏠 My Home' },
+    { id: 'whome',       l: '🏠 My Home' },
     { id: 'dailyentry',  l: '📋 Daily Report' },
     { id: 'feedentry',   l: '🌾 Feed Entry' },
     { id: 'saleentry',   l: '💵 Sale Entry' },
@@ -551,11 +546,8 @@ function AppShell() {
     { id: 'mysalary', l: 'My Salary' },
   ];
 
-  const navItems = isAdmin
-    ? adminNav
-    : payrollManager
-      ? [...workerNav, adminNav.find(item => item.id === 'payroll')]
-      : workerNav;
+  const allNavItems = [...new Map([...adminNav, ...workerNav].map(item => [item.id, item])).values()];
+  const navItems = allNavItems.filter(item => canAccess(user, 'screens', item.id));
   const ribbonTabs = [
     { name: 'Home', icon: '⌂', groups: [{ name: 'Workspace', items: [{ id: isAdmin ? 'home' : 'whome', icon: '🏠', label: isAdmin ? 'Overview' : 'My Home' }, { id: 'alerts', icon: '🔔', label: 'Alerts' }] }] },
     { name: 'Farm', icon: '🐖', groups: [
@@ -586,20 +578,25 @@ function AppShell() {
     ...tab,
     groups: tab.groups.map(group => ({
       ...group,
-      items: group.items.filter(item => navItems.some(navItem => navItem.id === item.id) || item.id === 'migrate' && isAdmin || (!isAdmin && item.id === 'whome')),
+      items: group.items.filter(item => navItems.some(navItem => navItem.id === item.id)),
     })),
-  }));
-  const pageRibbonTab = ribbonTabs.find(tab => tab.groups.some(group => group.items.some(item => item.id === page)))?.name;
+  })).filter(tab => tab.groups.some(group => group.items.length > 0));
+  const displayedPage = canAccess(user, 'screens', page) ? page : isAdmin ? 'home' : 'whome';
+  const navigateToPage = id => {
+    const target = id === 'home' && !isAdmin ? 'whome' : id;
+    if (!canAccess(user, 'screens', target)) return;
+    setPage(target);
+    setPageKey(key => key + 1);
+  };
+  const pageRibbonTab = ribbonTabs.find(tab => tab.groups.some(group => group.items.some(item => item.id === displayedPage)))?.name;
   useEffect(() => {
     if (pageRibbonTab) setActiveRibbonTab(pageRibbonTab);
   }, [pageRibbonTab]);
   const activeRibbon = ribbonTabs.find(tab => tab.name === activeRibbonTab) || ribbonTabs[0];
   function navigateFromRibbon(id) {
-    setPage(id);
-    setPageKey(key => key + 1);
+    navigateToPage(id);
   }
-  const navGroupDefinitions = isAdmin
-    ? [
+  const navGroupDefinitions = [
         { title: 'Overview & Insights', ids: ['home', 'alerts', 'profitinsight', 'feedefficiency', 'pigperformance', 'ai', 'bigdata', 'pnl', 'market', 'kpi'] },
         { title: 'Farm Operations', ids: ['reproduction', 'stock', 'pigs', 'feeding', 'sales', 'daylogs', 'health'] },
         { title: 'Approvals & Tasks', ids: ['approvals', 'tasks'] },
@@ -607,24 +604,21 @@ function AppShell() {
         { title: 'People', ids: ['workers', 'performance'] },
         { title: 'Reports', ids: ['weeklyreport', 'pdfreports'] },
         { title: 'Administration', ids: ['settings', 'migrate', 'audit'] },
-      ]
-    : [
-        { title: 'Overview', ids: ['home'] },
+        { title: 'My Workspace', ids: ['whome'] },
         { title: 'Daily Work', ids: ['dailyentry', 'feedentry', 'pigentry', 'assessment'] },
         { title: 'Sales & Purchases', ids: ['saleentry', 'buyentry'] },
         { title: 'Requests', ids: ['advances', 'bonus'] },
         { title: 'My Account', ids: ['mycontract', 'mysalary'] },
-        ...(payrollManager ? [{ title: 'Payroll', ids: ['payroll'] }] : []),
       ];
   const navGroups = navGroupDefinitions.map(group => ({
     ...group,
     items: group.ids.map(id => navItems.find(item => item.id === id)).filter(Boolean),
-  }));
+  })).filter(group => group.items.length > 0);
 
   useEffect(() => {
-    const activeGroup = navGroups.find(group => group.items.some(item => item.id === page));
+    const activeGroup = navGroups.find(group => group.items.some(item => item.id === displayedPage));
     if (activeGroup) setExpandedNavGroup(activeGroup.title);
-  }, [page, isAdmin]);
+  }, [displayedPage]);
 
   // ── Common props passed to all page components ────────────────────────────
   const commonProps = {
@@ -638,7 +632,7 @@ function AppShell() {
     salaryConfigs, setSalaryConfigs, auditLogs, setAuditLogs,
     users, setUsers, usersLoaded,
     pushUndo, clearUndo, syncStatus, lastRefresh,
-    globalRefreshing, refreshAll, page, setPage,
+    globalRefreshing, refreshAll, page: displayedPage, setPage: navigateToPage,
     allData,
   };
 
@@ -718,12 +712,12 @@ function AppShell() {
                   </span>
                 </button>
                 {expanded && items.map(({ id, l }) => {
-                  const active = page === id;
+                  const active = displayedPage === id;
                   return (
                     <button
                       key={id}
                       className="side-nav-btn"
-                      onClick={() => { setPage(id); setPageKey(k => k + 1); if (isMobile) setSideOpen(false); }}
+                      onClick={() => { navigateToPage(id); if (isMobile) setSideOpen(false); }}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
                         padding: '9px 16px 9px 20px',
@@ -795,7 +789,7 @@ function AppShell() {
                     <button
                       type="button"
                       key={item.id}
-                      className={`ribbon-tool${page === item.id ? ' ribbon-tool-active' : ''}`}
+                      className={`ribbon-tool${displayedPage === item.id ? ' ribbon-tool-active' : ''}`}
                       onClick={() => navigateFromRibbon(item.id)}
                       title={item.label}
                     >
@@ -841,55 +835,55 @@ function AppShell() {
             setOnlineFarmData, getOnlineFarmData,
   subscribeToFarmData, fsSet, jbinAppend
 
-          And these from firebase.js:
-            isAdminUser, isAdminEmail, ADMIN_EMAIL
+          And this from firebase.js:
+            isAdminUser
 
           No changes to component logic are needed — just imports.
         ────────────────────────────────────────────────────────────────────── */}
 
         <div key={pageKey} className={pageDir === 'left' ? 'fade-in' : 'fade-in'}>
-          {page === 'home'          && isAdmin && <AHome {...commonProps} />}
-{page === 'whome' && <WHome {...commonProps} logout={handleSignOut} />}
-          {page === 'alerts'        && <SmartAlerts {...commonProps} />}
-          {page === 'profitinsight' && <ProfitInsight {...commonProps} />}
-          {page === 'feedefficiency'&& <FeedEfficiency {...commonProps} />}
-          {page === 'pigperformance'&& <PigPerformance {...commonProps} />}
-          {page === 'approvals'     && isAdmin && <ApprovalPanel {...commonProps} />}
-          {page === 'ai'            && isAdmin && <AIAdvisor {...commonProps} />}
-          {page === 'bigdata'       && isAdmin && <BigData {...commonProps} />}
-          {page === 'market'        && <RWMarket {...commonProps} />}
-          {page === 'reproduction'  && isAdmin && <ReproductionModule {...commonProps} />}
-          {page === 'stock'         && isAdmin && <StockManager {...commonProps} />}
-          {page === 'pigs'          && <Pigs {...commonProps} />}
-          {page === 'feeding'       && <FeedLog {...commonProps} />}
-              {page === 'ledger'      && isAdmin && <Ledger {...commonProps} />}
-              {page === 'capital'     && isAdmin && <CapitalManager {...commonProps} />}
-              {page === 'advances'    && <AdvanceManager {...commonProps} />}
-            {page === 'bonus' && <BonusRequestManager {...commonProps} />}
-              {page === 'financials'  && isAdmin && <Fin {...commonProps} />}
-              {page === 'pnl'         && isAdmin && <ProfitLossAnalysis {...commonProps} />}
-              {page === 'workers'     && isAdmin && <Workers {...commonProps} />}
-              {page === 'performance' && isAdmin && <WorkerPerformance {...commonProps} />}
-              {page === 'weeklyreport' && <WeeklyReport {...commonProps} />}
-                {page === 'mycontract' && <WorkerMyContract {...commonProps} />}
-                {page === 'mysalary' && <MySalary {...commonProps} />}
-                {page === 'pdfreports' && <ProfessionalPDFGenerator {...commonProps} />}
-              {page === 'kpi'         && isAdmin && <KPIDashboard {...commonProps} />}
-          {page === 'sales'         && <SaleLog {...commonProps} />}
-          {page === 'daylogs'       && <DLogs {...commonProps} />}
-          {page === 'health'        && <VaccinationTracker {...commonProps} />}
-          {page === 'payroll'       && payrollManager && <SalaryManager {...commonProps} />}
-          {page === 'tasks'         && <TaskManager {...commonProps} />}
-          {page === 'settings'      && <Settings {...commonProps} />}
-          {page === 'migrate'       && isAdmin && <MigrateData users={users} usersLoaded={usersLoaded} isAdmin={isAdmin} />}
-          {page === 'audit'         && isAdmin && <AuditLog {...commonProps} />}
+         {displayedPage === 'home'          && <AHome {...commonProps} />}
+         {displayedPage === 'whome' && <WHome {...commonProps} logout={handleSignOut} />}
+         {displayedPage === 'alerts'        && <SmartAlerts {...commonProps} />}
+         {displayedPage === 'profitinsight' && <ProfitInsight {...commonProps} />}
+         {displayedPage === 'feedefficiency'&& <FeedEfficiency {...commonProps} />}
+         {displayedPage === 'pigperformance'&& <PigPerformance {...commonProps} />}
+         {displayedPage === 'approvals'     && <ApprovalPanel {...commonProps} />}
+         {displayedPage === 'ai'            && <AIAdvisor {...commonProps} />}
+         {displayedPage === 'bigdata'       && <BigData {...commonProps} />}
+         {displayedPage === 'market'        && <RWMarket {...commonProps} />}
+         {displayedPage === 'reproduction'  && <ReproductionModule {...commonProps} />}
+         {displayedPage === 'stock'         && <StockManager {...commonProps} />}
+         {displayedPage === 'pigs'          && <Pigs {...commonProps} />}
+         {displayedPage === 'feeding'       && <FeedLog {...commonProps} />}
+             {displayedPage === 'ledger'      && <Ledger {...commonProps} />}
+             {displayedPage === 'capital'     && <CapitalManager {...commonProps} />}
+             {displayedPage === 'advances'    && <AdvanceManager {...commonProps} />}
+           {displayedPage === 'bonus' && <BonusRequestManager {...commonProps} />}
+             {displayedPage === 'financials'  && <Fin {...commonProps} />}
+             {displayedPage === 'pnl'         && <ProfitLossAnalysis {...commonProps} />}
+             {displayedPage === 'workers'     && <Workers {...commonProps} />}
+             {displayedPage === 'performance' && <WorkerPerformance {...commonProps} />}
+             {displayedPage === 'weeklyreport' && <WeeklyReport {...commonProps} />}
+               {displayedPage === 'mycontract' && <WorkerMyContract {...commonProps} />}
+               {displayedPage === 'mysalary' && <MySalary {...commonProps} />}
+               {displayedPage === 'pdfreports' && <ProfessionalPDFGenerator {...commonProps} />}
+             {displayedPage === 'kpi'         && <KPIDashboard {...commonProps} />}
+         {displayedPage === 'sales'         && <SaleLog {...commonProps} />}
+         {displayedPage === 'daylogs'       && <DLogs {...commonProps} />}
+         {displayedPage === 'health'        && <VaccinationTracker {...commonProps} />}
+         {displayedPage === 'payroll'       && <SalaryManager {...commonProps} />}
+         {displayedPage === 'tasks'         && <TaskManager {...commonProps} />}
+         {displayedPage === 'settings'      && <Settings {...commonProps} />}
+         {displayedPage === 'migrate'       && <MigrateData users={users} usersLoaded={usersLoaded} isAdmin={isAdmin} />}
+         {displayedPage === 'audit'         && <AuditLog {...commonProps} />}
           {/* Worker-only routes */}
-          {page === 'dailyentry'    && <DLogs {...commonProps} />}
-          {page === 'feedentry'     && <FeedLog {...commonProps} />}
-          {page === 'saleentry'     && <SaleLog {...commonProps} />}
-          {page === 'buyentry' && <BuyEntry {...commonProps} />}
-          {page === 'pigentry'      && <Pigs {...commonProps} />}
-          {page === 'assessment'    && <WorkerPigAssessment {...commonProps} />}
+          {displayedPage === 'dailyentry'    && <DLogs {...commonProps} />}
+          {displayedPage === 'feedentry'     && <FeedLog {...commonProps} />}
+          {displayedPage === 'saleentry'     && <SaleLog {...commonProps} />}
+          {displayedPage === 'buyentry' && <BuyEntry {...commonProps} />}
+          {displayedPage === 'pigentry'      && <Pigs {...commonProps} />}
+          {displayedPage === 'assessment'    && <WorkerPigAssessment {...commonProps} />}
         </div>
       </main></ErrorBoundary>
 
@@ -898,8 +892,8 @@ function AppShell() {
         {(isAdmin
           ? [['home','📊','Home'],['alerts','🔔','Alerts'],['pigs','🐷','Pigs'],['feeding','🌾','Feed'],['sales','💵','Sales']]
           : [['whome','🏠','Home'],['dailyentry','📋','Report'],['feedentry','🌾','Feed'],['saleentry','💵','Sale'],['pigentry','🐷','Pig']]
-        ).map(([id, icon, label]) => (
-          <button key={id} className={`mob-nav-btn${page === id ? ' mob-active' : ''}`} onClick={() => { setPage(id); setPageKey(k => k + 1); }}>
+        ).filter(([id]) => canAccess(user, 'screens', id)).map(([id, icon, label]) => (
+          <button key={id} className={`mob-nav-btn${displayedPage === id ? ' mob-active' : ''}`} onClick={() => navigateToPage(id)}>
             <span className="mob-icon">{icon}</span>
             {label}
           </button>

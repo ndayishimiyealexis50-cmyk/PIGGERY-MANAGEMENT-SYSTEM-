@@ -4,7 +4,7 @@
 
 import { useEffect } from 'react';
 import { toDay } from '../lib/utils';
-import { fsSet } from '../lib/firestore';
+import { addRecord, updateRecord } from '../lib/db';
 
 /**
  * Automatically creates two "feeding reminder" tasks per worker per day
@@ -21,6 +21,7 @@ export function useAutoFeedingTasks(tasks, setTasks, users, feeds) {
     const today = toDay();
     let changed = false;
     const updated = [...tasks];
+    const writes = [];
 
     workers.forEach(w => {
       ['AM', 'PM'].forEach(slot => {
@@ -38,14 +39,16 @@ export function useAutoFeedingTasks(tasks, setTasks, users, feeds) {
         );
 
         if (!exists) {
-          updated.push({
+          const task = {
             id: taskId, title, desc,
             workerId: w.uid || w.id,
             priority: 'High', due: today,
             createdBy: '🤖 AI Auto-Task', createdAt: today,
             status: fedToday ? 'done' : 'pending',
             autoFeed: true, slot,
-          });
+          };
+          updated.push(task);
+          writes.push(addRecord('tasks', task));
           changed = true;
         } else if (exists.status === 'pending' && fedToday) {
           const idx = updated.findIndex(t => t.id === taskId);
@@ -55,6 +58,10 @@ export function useAutoFeedingTasks(tasks, setTasks, users, feeds) {
               status: 'done',
               autoCompletedAt: new Date().toISOString(),
             };
+            writes.push(updateRecord('tasks', taskId, {
+              status: 'done',
+              autoCompletedAt: updated[idx].autoCompletedAt,
+            }));
             changed = true;
           }
         }
@@ -63,7 +70,7 @@ export function useAutoFeedingTasks(tasks, setTasks, users, feeds) {
 
     if (changed) {
       setTasks(updated);
-      fsSet('tasks', updated);
+      Promise.all(writes).catch(error => console.error('Auto-feeding task sync failed:', error));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [users, feeds, tasks.length]);

@@ -4,7 +4,7 @@
 //
 // Provides:
 //   user              — resolved Firestore profile, or null
-//   setUser           — manual override (used when App repairs role)
+//   setUser           — manual profile state update
 //   loading           — true while the initial auth state is being determined
 //   pendingApproval   — true when a worker registered but admin hasn't approved yet
 //   setPendingApproval
@@ -25,11 +25,12 @@ import {
   signInWithRedirect,
   getRedirectResult,
 } from 'firebase/auth';
+import { doc, onSnapshot } from 'firebase/firestore';
 import {
   auth,
+  db,
   googleProvider,
   ensureUserProfile,
-  isAdminEmail,
 } from '../lib/firebase';
 
 const AuthContext = createContext(null);
@@ -52,6 +53,7 @@ export function AuthProvider({ children }) {
   useEffect(() => { setActor(user); }, [user]);
 
   useEffect(() => {
+    let profileUnsubscribe = null;
     // ── Handle Google Redirect ───────────────────────────────────────────────
     // Must be called on every page load. When the user returns from Google
     // sign-in (signInWithRedirect), this resolves the pending result BEFORE
@@ -75,9 +77,10 @@ export function AuthProvider({ children }) {
 
     // ── Auth State Listener ──────────────────────────────────────────────────
     const unsubscribe = onAuthStateChanged(auth, async fbUser => {
+      profileUnsubscribe?.();
+      profileUnsubscribe = null;
       if (fbUser) {
         try {
-          const forceAdmin = isAdminEmail(fbUser.email);
           const profile    = await ensureUserProfile(fbUser);
 
           if (!profile) {
@@ -91,7 +94,7 @@ export function AuthProvider({ children }) {
 
           // ── Block removed workers ──────────────────────────────────────────
           // Soft-deleted workers can still authenticate but should be rejected here.
-          if (!forceAdmin && profile.removed) {
+          if (profile.removed) {
             localStorage.removeItem('farmiq_user_cache');
             await signOut(auth);
             window.__workerRemoved = true;
@@ -105,7 +108,7 @@ export function AuthProvider({ children }) {
           window.__workerRemoved = false;
 
           // ── Block unapproved workers ───────────────────────────────────────
-          if (!profile.approved && !forceAdmin) {
+          if (!profile.approved) {
             localStorage.removeItem('farmiq_user_cache');
             await signOut(auth);
             setPendingApproval(true);
@@ -118,20 +121,46 @@ export function AuthProvider({ children }) {
           }
 
           // ── Resolve final profile ──────────────────────────────────────────
-          // Always force admin role on the admin email — never trust Firestore role alone.
-          const resolvedRole    = forceAdmin ? 'admin' : (profile.role?.toLowerCase() || 'worker');
+          const resolvedRole    = profile.role?.toLowerCase() || 'worker';
           const resolvedProfile = {
             ...profile,
             uid:      fbUser.uid,
             email:    fbUser.email,
             role:     resolvedRole,
-            approved: forceAdmin ? true : (profile.approved || false),
+            approved: profile.approved || false,
           };
 
           try { localStorage.setItem('farmiq_user_cache', JSON.stringify(resolvedProfile)); }
           catch (e) { /* localStorage full */ }
 
           setUser(resolvedProfile);
+          setPendingApproval(false);
+          profileUnsubscribe = onSnapshot(doc(db, 'users', fbUser.uid), profileSnap => {
+            if (!profileSnap.exists()) {
+              localStorage.removeItem('farmiq_user_cache');
+              signOut(auth).catch(error => console.error('Sign-out after profile removal failed:', error));
+              setUser(null);
+              return;
+            }
+            const latestProfile = { ...profileSnap.data(), uid: fbUser.uid, id: fbUser.uid, email: fbUser.email };
+            if (latestProfile.removed || !latestProfile.approved) {
+              localStorage.removeItem('farmiq_user_cache');
+              setPendingApproval(!latestProfile.removed);
+              window.__workerRemoved = !!latestProfile.removed;
+              window.dispatchEvent(new CustomEvent('farmiq_auth_blocked', {
+                detail: { reason: latestProfile.removed ? 'removed' : 'pending' },
+              }));
+              signOut(auth).catch(error => console.error('Sign-out after access revocation failed:', error));
+              setUser(null);
+              return;
+            }
+            const currentProfile = { ...latestProfile, role: latestProfile.role?.toLowerCase().trim() || 'worker' };
+            try { localStorage.setItem('farmiq_user_cache', JSON.stringify(currentProfile)); }
+            catch (error) { console.warn('Could not cache updated user profile:', error); }
+            setUser(currentProfile);
+          }, error => {
+            console.error('User profile subscription failed:', error);
+          });
         } catch (e) {
           console.error('Auth profile resolution error:', e);
           localStorage.removeItem('farmiq_user_cache');
@@ -147,7 +176,10 @@ export function AuthProvider({ children }) {
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+      profileUnsubscribe?.();
+    };
   }, []);
 
   // ── Exposed actions ─────────────────────────────────────────────────────────

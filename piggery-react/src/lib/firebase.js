@@ -48,13 +48,10 @@ export function isAdminEmail(email) {
 /** True if a logged-in user object is the admin.
  *  Prefers the Firestore role field (server-set) over email comparison. */
 export function isAdminUser(user) {
-  return !!(
-    user &&
-    (user.role?.toLowerCase().trim() === 'admin' || isAdminEmail(user.email))
-  );
+  return user?.role?.toLowerCase().trim() === 'admin';
 }
 
-// ── Profile cache (prevents double Firestore read on login) ───────────────────
+// ── Profile cache ────────────────────────────────────────────────────────────
 export const _profileCache = new Map();
 
 /**
@@ -66,21 +63,7 @@ export const _profileCache = new Map();
 export async function ensureUserProfile(firebaseUser, extraFields = {}) {
   const ref = doc(db, 'users', firebaseUser.uid);
 
-  // Return cached profile if available and no extra fields need writing
-  if (_profileCache.has(firebaseUser.uid) && !Object.keys(extraFields).length) {
-    const cached = {
-      ..._profileCache.get(firebaseUser.uid),
-      uid: firebaseUser.uid,
-      id:  firebaseUser.uid,
-    };
-    if (isAdminEmail(firebaseUser.email))
-      return { ...cached, role: 'admin', approved: true };
-    return cached;
-  }
-
   const snap    = await getDoc(ref);
-  const isAdmin = isAdminEmail(firebaseUser.email);
-
   if (!snap.exists()) {
     const profile = {
       uid:       firebaseUser.uid,
@@ -92,8 +75,8 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
         firebaseUser.email.split('@')[0],
       // SECURITY: role and approved are always set here — never taken from extraFields
       // to prevent a caller from passing role:"admin" to escalate privileges.
-      role:      isAdmin ? 'admin'  : 'worker',
-      approved:  isAdmin ? true     : false,
+      role:      'worker',
+      approved:  false,
       createdAt: new Date().toISOString(),
       // Whitelist allowed extra fields; strip sensitive keys from extraFields
       ...Object.fromEntries(
@@ -108,21 +91,6 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
   }
 
   const existing = { ...snap.data(), uid: firebaseUser.uid, id: firebaseUser.uid };
-
-  // Always fix admin profile — force role to lowercase "admin" in Firestore permanently
-  if (isAdmin) {
-    const fixed = { ...existing, role: 'admin', approved: true };
-    if (existing.role !== 'admin' || !existing.approved) {
-      await updateDoc(ref, {
-        role:     'admin',
-        approved: true,
-        email:    firebaseUser.email || existing.email || null,
-      });
-    }
-    _profileCache.set(firebaseUser.uid, fixed);
-    return fixed;
-  }
-
   _profileCache.set(firebaseUser.uid, existing);
   return existing;
 }

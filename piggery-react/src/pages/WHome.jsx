@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { uid } from '../utils/helpers';
-import { fsSet } from '../lib/firestore';
+import { addRecord } from '../lib/db';
 import { safeSubmit } from '../utils/safeSubmit';
+import { canAccess } from '../lib/roles';
 
 export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout, advances, setAdvances }) {
   const [showForm, setShowForm] = useState(false);
@@ -24,14 +25,13 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
       status: 'pending',
       requestedAt: new Date().toISOString(),
     };
-    const updated = [rec, ...(advances || [])];
-    const result = await safeSubmit(() => fsSet('advances', updated, { throwOnError: true }), {
+    const result = await safeSubmit(() => addRecord('advances', rec), {
       requestKey: `salary-advance:${JSON.stringify({ workerId: rec.workerId, amount: rec.amount, reason: rec.reason })}`,
       onSavingChange: setSaving,
       successText: 'Request sent',
     });
     if (!result.ok) return;
-    setAdvances?.(updated);
+    setAdvances?.([rec, ...(advances || [])]);
     setAmount(''); setReason(''); setShowForm(false);
   }
 
@@ -44,7 +44,7 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
     { label: '🛒 Buy Entry', page: 'buyentry' },
     { label: '🐷 Register Pig', page: 'pigentry' },
     { label: '💵 Salary', page: 'mysalary' },
-  ];
+  ].filter(button => canAccess(user, 'screens', button.page));
 
   return (
     <div style={{ padding: 16, fontFamily: 'sans-serif' }}>
@@ -59,9 +59,11 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
         </button>
       ))}
 
-      <button onClick={() => setShowForm(!showForm)} style={{ ...btn, width: '100%', marginBottom: 8, background: '#fff3cd', color: '#856404', display: 'block' }}>
-        💵 Request Salary Advance
-      </button>
+      {canAccess(user, 'collections', 'advances', 'create') && (
+        <button onClick={() => setShowForm(!showForm)} style={{ ...btn, width: '100%', marginBottom: 8, background: '#fff3cd', color: '#856404', display: 'block' }}>
+          💵 Request Salary Advance
+        </button>
+      )}
 
       {showForm && (
         <div style={{ background: '#fff', borderRadius: 12, padding: 16, marginBottom: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>

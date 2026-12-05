@@ -16,7 +16,7 @@ import {
 } from 'firebase/auth';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 
-import { auth, db, isAdminEmail, ensureUserProfile, _profileCache, generateOTP, storeOTP, verifyOTP } from '../lib/firebase';
+import { auth, db, ensureUserProfile, _profileCache, generateOTP, storeOTP, verifyOTP } from '../lib/firebase';
 
 import { useAuth } from '../context/AuthContext';
 
@@ -317,10 +317,8 @@ export default function Login() {
       await ensureUserProfile(cred.user, { name: form.name.trim() });
       _profileCache.delete(cred.user.uid); // clear cache so next login reads fresh
 
-      const adminFlag = isAdminEmail(form.email.trim());
-
       // Send welcome onboarding message to new worker inbox
-      if (!adminFlag) {
+      {
         const workerName = form.name.trim();
         const now = new Date();
         const welcomeMsg = {
@@ -344,11 +342,7 @@ export default function Login() {
         .then(() => {}) // Let AuthContext block unapproved
         .catch(() => {});
 
-      if (adminFlag) {
-        setOk('Admin account created! You can now sign in.');
-      } else {
-        setOk('Account created! An admin must approve your access before you can sign in.');
-      }
+      setOk('Account created! An admin must assign your role and approve your access before you can sign in.');
       setTab('login');
       setForm({ name: '', email: '', password: '', confirmPassword: '' });
     } catch (e) {

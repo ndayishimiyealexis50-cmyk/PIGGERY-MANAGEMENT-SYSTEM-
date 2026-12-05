@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../lib/db';
+import React, { useState } from 'react';
+import { addRecord, updateRecord, deleteRecord } from '../lib/db';
 import { C, S } from '../utils/constants';
 import { fmtRWF, fmtNum, isAdminUser, capitalTx, uid } from '../utils/helpers';
 import { safeSubmit, showMessage } from '../utils/safeSubmit';
@@ -7,8 +7,6 @@ import AIPrediction from './AIPrediction';
 import PDFBtn from './PDFBtn';
 
 export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, incomes, allData, user, capital, setCapital }) {
-  useEffect(() => subscribeCollection('feeds', setFeeds), [setFeeds]);
-
   const [tab, setTab] = useState('records');
   const [filterWorker, setFilterWorker] = useState('');
   const [filterType, setFilterType] = useState('');

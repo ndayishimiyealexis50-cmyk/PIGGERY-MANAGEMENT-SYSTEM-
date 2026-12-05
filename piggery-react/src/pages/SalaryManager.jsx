@@ -1,12 +1,12 @@
 import { C, S } from '../utils/constants';
 import React, { useState, useEffect, useRef } from "react";
-import { fsSet } from '../lib/firestore';
 import { addRecord, updateRecord, deleteRecord } from '../lib/db';
 import { auth } from '../lib/firebase';
 import { uid, toDay, fmtRWF } from "../lib/utils.js";
 import { db } from "../lib/firebase.js";
 import { capitalTx } from "../utils/capitalUtils.js";
 import { safeSubmit } from "../utils/safeSubmit";
+import { canAccess } from "../lib/roles";
 
 const SALARY_METHODS  = ["Mobile Money (MoMo)", "Cash", "Bank Transfer", "Cheque"];
 const SALARY_PERIODS  = ["Monthly", "Bi-Weekly", "Weekly"];
@@ -24,8 +24,9 @@ function calcNetPay(gross, deductions = [], bonuses = []) {
 }
 
 export default function SalaryManager({ user, users, salaries, setSalaries, expenses, setExpenses, capital, setCapital, bonusRequests, setBonusRequests, salaryConfigs, setSalaryConfigs, advances }) {
-  const isAdmin = user?.role?.toLowerCase() === "admin";
-  const canViewAll = ["admin", "hr", "human resources", "human_resources"].includes(user?.role?.toLowerCase().trim());
+  const isAdmin = canAccess(user, "collections", "salaries", "create");
+  const canViewAll = canAccess(user, "collections", "salaries", "view") &&
+    user?.role?.toLowerCase().trim() !== "worker";
   const now = new Date();
 
   const [tab, setTab]               = useState(isAdmin ? "overview" : "history");
@@ -325,7 +326,8 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
       const desc   = `Salary — ${sal.workerName} (${MONTHS_LBL[(sal.month || 1) - 1]} ${sal.year}) via ${sal.method}`;
       const expRec = { id: uid(), workerId: user.uid || user.id, worker: user.name, category: "Salary", description: desc, amount: netAmt, date: paidAt, source: "salary_payment_" + sal.id, approved: true, refSalaryId: sal.id };
       const updatedExp = [...(expenses || []), expRec];
-      setExpenses(updatedExp); await fsSet("expenses", updatedExp);
+      setExpenses(updatedExp);
+      await addRecord("expenses", expRec).catch(e => console.error("Salary expense record error:", e));
       if (capital && setCapital) capitalTx(capital, setCapital, { type: "expense", category: "Salary", amount: netAmt, description: desc, date: paidAt, refId: "salary_" + sal.id });
     }
     showToast(`💸 ${fmtRWF(netAmt)} paid to ${sal.workerName} — expense recorded`);
@@ -342,8 +344,11 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
     setSalaries(updatedSal);
     await deleteRecord("salaries", salId).catch(e => console.error("Salary delete error:", e));
     if (wasPaid && setExpenses) {
+      const salaryExpenses = (expenses || []).filter(e => e.refSalaryId === salId || e.source === "salary_payment_" + salId);
       const updatedExp = (expenses || []).filter(e => e.refSalaryId !== salId && e.source !== "salary_payment_" + salId);
-      setExpenses(updatedExp); await fsSet("expenses", updatedExp);
+      setExpenses(updatedExp);
+      await Promise.all(salaryExpenses.map(expense => deleteRecord("expenses", expense.id)
+        .catch(e => console.error("Salary expense deletion error:", e))));
       if (capital && setCapital) setCapital(prev => ({ ...prev, transactions: (prev.transactions || []).filter(t => t.refId !== "salary_" + salId) }));
       showToast("🗑️ Paid salary deleted — expense reversed.");
       window._addAuditLog?.("delete", `Paid salary deleted for ${sal?.workerName || "worker"} — expense reversed`);
@@ -477,7 +482,7 @@ export default function SalaryManager({ user, users, salaries, setSalaries, expe
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
           <div>
             <div style={{ fontSize: 18, fontWeight: 800, color: "#fff", marginBottom: 3 }}>💼 Salary & Payments</div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,.55)" }}>{isAdmin ? "Manage salaries · deductions · bonuses — workers see full payslip" : "Your personal salary records, deductions & bonuses"}</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,.55)" }}>{isAdmin ? "Manage salaries · deductions · bonuses — workers see full payslip" : canViewAll ? "View all workers' salary and payment records" : "Your personal salary records, deductions & bonuses"}</div>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {[{ l: "Paid", v: fmtRWF(totalPaid), c: "#4ade80" }, { l: "Pending", v: fmtRWF(totalPending), c: "#fbbf24" }, ...(totalOverdue > 0 ? [{ l: "Overdue", v: fmtRWF(totalOverdue), c: "#f87171" }] : [])].map(x => (
