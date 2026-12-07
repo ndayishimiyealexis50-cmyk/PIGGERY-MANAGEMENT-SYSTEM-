@@ -38,7 +38,7 @@ jobs:
             @babel/plugin-transform-class-properties
 
       - name: Compile JSX → plain JS
-        run: node compile.js
+        run: node compile.cjs
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
