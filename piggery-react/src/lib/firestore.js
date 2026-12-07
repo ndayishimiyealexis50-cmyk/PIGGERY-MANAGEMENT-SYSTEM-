@@ -12,6 +12,10 @@
 import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
 import { notifyChange, diffNotify } from './notify';
+import { addRecord } from './db';
+
+// Keys saved as their own collection (so approval rules can apply)
+const COLLECTION_KEYS = ['logs'];
 
 // ── Firestore document refs ───────────────────────────────────────────────────
 // Exported so App can perform one-shot operations (e.g. capital wipe).
@@ -169,8 +173,19 @@ export function fsSet(key, list, options = {}) {
 /**
  * Fetch-then-merge append — safe for concurrent writes from multiple workers.
  * Reads the latest server state, merges newItem (de-duped by id), then writes.
+ * Keys listed in COLLECTION_KEYS are saved as their own collection instead.
  */
 export async function jbinAppend(key, newItem, { throwOnError = false } = {}) {
+  if (COLLECTION_KEYS.includes(key)) {
+    try {
+      await addRecord(key, newItem);
+      notifyChange(key, 'added', newItem);
+    } catch (e) {
+      console.warn('collection save failed', key, e);
+      if (throwOnError) throw e;
+    }
+    return;
+  }
   try {
     const snap       = await getDoc(FS_FARM_DOC);
     const serverData = snap.exists() ? snap.data() : {};
@@ -229,4 +244,4 @@ export function subscribeToFarmData(callback) {
 export function setOnlineFarmData(data, options = {}) {
   try { diffNotify(_latestFarmData, data); } catch (e) { console.error(e); }
   return _setOnlineFarmDataRaw(data, options);
-}
+  }
