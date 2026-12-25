@@ -1,6 +1,6 @@
 {
-  "name": "Smart Piggery Management System",
-  "short_name": "Smart Piggery",
+  "name": "Alexis Gold Piggery",
+  "short_name": "Gold Piggery",
   "description": "Manage your pig farm",
   "start_url": "/",
   "display": "standalone",
@@ -11,3 +11,7 @@
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
+piggery-react/index.html (add just below <head>, keep the rest):
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#12321f">
