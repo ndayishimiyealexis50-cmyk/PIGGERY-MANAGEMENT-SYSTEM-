@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#005f99">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FarmIQ</title>
+<style>
+/* Same blue in light and dark mode */
+:root{--bg:#0077c0;--tile:#1a86c8;--line:#4ba6dc;--green:#6ee7a8;--muted:#a7f3d0;--soft:#e0f2fe;--white:#fff;color-scheme:dark}
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;overflow:hidden;font-family:Roboto,system-ui,sans-serif;text-align:center;background:linear-gradient(160deg,#005f99,var(--bg) 50%,#0069aa);color:var(--white)}
+.glow{position:fixed;width:90vmax;height:90vmax;border-radius:50%;background:radial-gradient(circle,#4cc3ff40,transparent 65%);top:-40vmax;right:-40vmax;animation:drift 7s ease-in-out infinite alternate}
+.glow+.glow{inset:auto auto -45vmax -45vmax;animation-delay:-3.5s}
+main{position:relative;width:min(92vw,400px)}
+.logo{position:relative;width:200px;height:200px;margin:0 auto 12px;display:grid;place-items:center;animation:pop .8s cubic-bezier(.2,1.5,.4,1) both}
+.ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round;animation:spin 2.4s linear infinite}
+.ring.slow{inset:-22px;width:244px;height:244px;opacity:.25;animation:spin 9s linear infinite reverse}
+.tile{width:156px;height:156px;border-radius:44px;background:var(--tile);border:2px solid var(--line);display:grid;place-items:center;animation:breathe 2.4s ease-in-out infinite}
+.pig{font-size:80px;line-height:1;animation:bob 1.6s ease-in-out infinite}
+h1{font-size:58px;letter-spacing:-2px;animation:rise .7s .3s both}
+h1 span{color:var(--green);animation:shine 2s ease-in-out infinite}
+.tag{color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.38em;white-space:nowrap;animation:rise .7s .5s both}
+.sub{color:var(--soft);margin-top:14px;font-size:16px;animation:rise .7s .7s both}
+.bar{width:82%;height:4px;margin:48px auto 16px;background:#ffffff33;border-radius:4px;overflow:hidden}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,var(--line),var(--green));transform-origin:left;transform:scaleX(0);transition:transform .5s ease}
+#status{color:var(--soft);letter-spacing:.08em;font-size:14px}
+.dots{display:flex;gap:10px;justify-content:center;margin-top:26px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--green);animation:dot 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{50%{transform:translateY(-8px) rotate(4deg)}}
+@keyframes breathe{50%{box-shadow:0 0 38px #6ee7a866}}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes shine{50%{text-shadow:0 0 22px #6ee7a8}}
+@keyframes dot{0%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1.25)}}
+@keyframes drift{to{transform:translate(-8vmax,8vmax) scale(1.2)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="glow"></div><div class="glow"></div>
+<main>
+  <div class="logo">
+    <svg class="ring slow" viewBox="0 0 200 200" stroke="#6ee7a8" aria-hidden="true"><circle cx="100" cy="100" r="96" stroke-dasharray="3 14"/></svg>
+    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="96" stroke="#6ee7a8" stroke-width="3" stroke-dasharray="170 434"/>
+      <circle cx="4" cy="100" r="4" fill="#6ee7a8" style="filter:drop-shadow(0 0 6px #6ee7a8)"/>
+    </svg>
+    <div class="tile"><div class="pig" role="img" aria-label="Pig">🐷</div></div>
+  </div>
+  <h1>Farm<span>IQ</span></h1>
+  <p class="tag">FARM MANAGER · RWANDA</p>
+  <p class="sub">Smart Pig Farm Management System</p>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <p id="status" aria-live="polite">Initializing…</p>
+  <div class="dots"><i></i><i></i><i></i></div>
+</main>
+<script>
+// Demo loading steps. In your app, call setProgress() as real tasks finish.
+const fill = document.getElementById('fill'), statusEl = document.getElementById('status');
+function setProgress(value, text){ fill.style.transform = `scaleX(${value})`; statusEl.textContent = text; }
+const steps = [[.25,'Initializing…'],[.5,'Loading farm data…'],[.75,'Checking pig records…'],[1,'Ready']];
+let i = 0;
+setInterval(() => { const [v,t] = steps[i++ % steps.length]; setProgress(v,t); }, 900);
+</script>
+</body>
+</html>
