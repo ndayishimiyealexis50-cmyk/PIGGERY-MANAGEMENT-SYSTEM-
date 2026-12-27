@@ -3,7 +3,16 @@ import { uid } from '../utils/helpers';
 import { fsSet } from '../lib/firestore';
 import { safeSubmit } from '../utils/safeSubmit';
 
-export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout, advances, setAdvances }) {
+const JOB_PAGES = {
+  farm_manager:   ['dailyentry', 'feedentry', 'saleentry', 'buyentry', 'pigentry', 'health', 'tasks'],
+  sales_officer:  ['saleentry', 'buyentry'],
+  feed_officer:   ['feedentry', 'buyentry'],
+  pig_caretaker:  ['dailyentry', 'feedentry', 'pigentry'],
+  health_officer: ['health', 'dailyentry'],
+  data_entry:     ['dailyentry', 'feedentry', 'saleentry', 'buyentry', 'pigentry'],
+};
+
+export default function WHome({ user, setPage, logout, advances, setAdvances }) {
   const [showForm, setShowForm] = useState(false);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -37,23 +46,29 @@ export default function WHome({ user, feeds, sales, logs, pigs, setPage, logout,
 
   const statusColor = s => s === 'approved' ? '#16a34a' : s === 'rejected' ? '#dc2626' : '#d97706';
 
-  const buttons = [
+  const allButtons = [
     { label: '📋 Daily Report', page: 'dailyentry' },
     { label: '🌾 Feed Entry', page: 'feedentry' },
     { label: '💰 Sale Entry', page: 'saleentry' },
     { label: '🛒 Buy Entry', page: 'buyentry' },
     { label: '🐷 Register Pig', page: 'pigentry' },
+    { label: '🏥 Health', page: 'health' },
+    { label: '✅ Tasks', page: 'tasks' },
   ];
+  const allowed = JOB_PAGES[user?.jobTitle] || ['dailyentry', 'feedentry', 'saleentry', 'buyentry', 'pigentry'];
+  const buttons = allButtons.filter(b => allowed.includes(b.page));
+  const roleName = user?.jobTitle?.replace(/_/g, ' ') || 'Worker';
 
   return (
     <div style={{ padding: 16, fontFamily: 'sans-serif' }}>
       <div style={{ background: 'var(--primary-dark)', borderRadius: 16, padding: 20, color: '#fff', marginBottom: 16 }}>
         <div style={{ fontWeight: 700, fontSize: 18 }}>👋 Welcome, {user?.name || 'Worker'}</div>
+        <div style={{ fontSize: 14, fontWeight: 600, textTransform: 'capitalize' }}>{roleName}</div>
         <div style={{ fontSize: 13, opacity: 0.8 }}>{user?.email}</div>
       </div>
 
-      {buttons.map((b, i) => (
-        <button key={i} onClick={() => setPage(b.page)} style={{ ...btn, width: '100%', marginBottom: 8, display: 'block' }}>
+      {buttons.map(b => (
+        <button key={b.page} onClick={() => setPage(b.page)} style={{ ...btn, width: '100%', marginBottom: 8, display: 'block' }}>
           {b.label}
         </button>
       ))}
