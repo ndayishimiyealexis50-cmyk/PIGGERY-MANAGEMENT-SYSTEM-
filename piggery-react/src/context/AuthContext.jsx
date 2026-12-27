@@ -104,6 +104,7 @@ export function AuthProvider({ children }) {
           try { localStorage.removeItem(CACHE_KEY); } catch (e) { /* */ }
           await signOut(auth);
           window.__workerRemoved = true;
+          alert('Your account has been removed. Contact the admin.');
           window.dispatchEvent(
             new CustomEvent('farmiq_auth_blocked', { detail: { reason: 'removed' } })
           );
