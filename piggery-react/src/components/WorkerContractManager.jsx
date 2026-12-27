@@ -268,7 +268,7 @@ export default function WorkerContractManager({ users }) {
                     {deleting === c.id ? '⏳' : '🗑 Delete'}
                   </button>
                 </div>
-                <div style={{ fontSize: 10, color: C.faint, marginTop: 8 }}>Created: {c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-GB', { timeZone: 'Africa/Kigali' }) : '—'}</div>
+                <div style={{fontSize: 10, color: C.faint, marginTop: 8 }}>Created: {c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-GB', { timeZone: 'Africa/Kigali' }) : '—'}</div>
               </div>
             )}
           </div>
