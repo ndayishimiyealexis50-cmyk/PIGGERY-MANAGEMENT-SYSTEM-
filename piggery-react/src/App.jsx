@@ -953,4 +953,4 @@ function AppContent() {
 
   // Logged in → show full app shell
   return <AppShell />;}
-}
+
