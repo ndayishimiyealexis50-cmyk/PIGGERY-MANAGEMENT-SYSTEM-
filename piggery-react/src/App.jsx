@@ -931,7 +931,7 @@ export default function App() {
 
 /** Reads auth state from context and decides what to render. */
 function AppContent() {
-  const { user, loading, pendingApproval } = useAuth();
+  const { user, loading, pendingApproval,logout } = useAuth();
 
   // Show nothing while Firebase resolves initial auth state.
   // The splash screen (in index.html / main.jsx) handles the visual gap.
@@ -939,7 +939,15 @@ function AppContent() {
 
   // Not logged in → show Login
   if (!user) return <Login />;
+  if (user.removed && !isAdminEmail(user.email)) {
+    return (
+      <div style={{ padding: 30, textAlign: 'center' }}>
+        <p>Your account has been removed. Contact the admin.</p>
+        <button onClick={logout}>Sign out</button>
+      </div>
+    );
+  }
 
   // Logged in → show full app shell
-  return <AppShell />;
+  return <AppShell />;}
 }
