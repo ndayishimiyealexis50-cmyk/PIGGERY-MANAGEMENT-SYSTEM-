@@ -3,18 +3,22 @@ import { C, S } from '../utils/constants';
 import { useState } from "react";
 import { uid, toDay, fmtRWF } from "../utils/helpers";
 import { addRecord, updateRecord, deleteRecord } from "../lib/db";
-import { auth } from "../lib/firebase";
+import { auth, db } from "../lib/firebase";
+import { doc, updateDoc } from "firebase/firestore";
 import { capitalTx } from "../utils/capitalUtils";
 import { safeSubmit } from "../utils/safeSubmit";
 
 const ADVANCE_REASONS = ["Medical Emergency", "School Fees", "Rent", "Travel", "Family Emergency", "Other"];
 const ADVANCE_MONTHS  = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const HR_ROLES = ["hr", "human resources", "human_resources"];
 
 export default function AdvanceManager({ user, users, advances, setAdvances, salaries, setSalaries, expenses, setExpenses, capital, setCapital }) {
   const isAdmin = user?.role?.toLowerCase() === "admin";
+  const isHR = !isAdmin && (user?.jobTitle === "hr_officer" || HR_ROLES.includes(user?.role?.toLowerCase()));
+  const myId = auth.currentUser?.uid || user.uid || user.id;
   const now = new Date();
 
-  const [tab, setTab] = useState(isAdmin ? "pending" : "request");
+  const [tab, setTab] = useState(isAdmin ? "pending" : isHR ? "review" : "request");
   const [toast, setToast] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -27,10 +31,31 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
 
   function showToast(msg, type = "success") { setToast({ msg, type }); setTimeout(() => setToast(null), 3800); }
 
-  const myAdvances  = (advances || []).filter(a => a.workerId === user.uid || a.workerId === user.id);
+  const myAdvances  = (advances || []).filter(a => a.workerId === myId);
   const allPending  = (advances || []).filter(a => a.status === "pending");
   const allApproved = (advances || []).filter(a => a.status === "approved");
   const allRejected = (advances || []).filter(a => a.status === "rejected");
+  const toReview    = allPending.filter(a => a.approvalStatus === "pending" && a.createdBy !== myId);
+
+  function hrNote(a) {
+    if (a.approvalStatus === "reviewed") return "✅ Reviewed by HR " + (a.reviewedBy || "") + (a.reviewNote ? ` — ${a.reviewNote}` : "");
+    if (a.approvalStatus === "rejected") return "❌ Rejected by HR " + (a.reviewedBy || "") + (a.reviewNote ? ` — ${a.reviewNote}` : "");
+    if (a.approvalStatus === "pending") return "⏳ Waiting for HR review";
+    return "";
+  }
+
+  async function review(a, decision) {
+    const note = window.prompt(decision === "reviewed" ? "Note for admin (optional)" : "Why are you rejecting it?");
+    if (note === null) return;
+    const changes = { approvalStatus: decision, reviewedBy: user.name, reviewedAt: new Date().toISOString(), reviewNote: note };
+    try {
+      await updateDoc(doc(db, "advances", a.id), changes);
+      setAdvances((advances || []).map(x => x.id === a.id ? { ...x, ...changes } : x));
+      showToast("Review saved ✅");
+    } catch (e) {
+      showToast(`Review failed: ${e.message}`, "error");
+    }
+  }
 
   async function submitRequest() {
     if (!form.amount || parseFloat(form.amount) <= 0) { showToast("Enter a valid advance amount.", "error"); return; }
@@ -38,7 +63,9 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
     try {
       const rec = {
         id: uid(),
-        workerId: auth.currentUser?.uid || user.uid || user.id,
+        workerId: myId,
+        createdBy: myId,
+        approvalStatus: "pending",
         workerName: user.name,
         amount: parseFloat(form.amount),
         reason: form.reason,
@@ -84,23 +111,33 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
   async function approve(id) {
     const adv = (advances || []).find(a => a.id === id);
     if (!adv) return;
+    if (adv.approvalStatus === "pending" && !window.confirm("HR has not reviewed this yet. Approve anyway?")) return;
+    if (adv.approvalStatus === "rejected" && !window.confirm("HR rejected this. Approve anyway?")) return;
     const approvedAt = toDay();
-    const updatedAdv = (advances || []).map(a => a.id === id ? { ...a, status: "approved", approvedAt: new Date().toISOString(), approvedBy: user.name } : a);
-    setAdvances(updatedAdv);
-    await updateRecord("advances", id, { status: "approved", approvedAt: new Date().toISOString(), approvedBy: user.name })
-      .catch(e => console.error("Advance approval error:", e));
+    const changes = { status: "approved", approvedAt: new Date().toISOString(), approvedBy: user.name };
+    try {
+      await updateRecord("advances", id, changes);
+    } catch (e) {
+      showToast(`Approval failed: ${e.message}`, "error");
+      return;
+    }
+    setAdvances((advances || []).map(a => a.id === id ? { ...a, ...changes } : a));
     const refId = "advance_" + id;
     const alreadyRecorded = (expenses || []).some(e => e.refAdvanceId === id || e.source === "advance_approval_" + id);
     if (!alreadyRecorded) {
       const desc = `Salary Advance — ${adv.workerName} (${adv.reason})`;
       const expRec = {
-        id: uid(), workerId: user.uid || user.id, worker: user.name,
+        id: uid(), workerId: myId, worker: user.name,
         category: "Salary Advance", description: desc, amount: adv.amount,
         date: approvedAt, source: "advance_approval_" + id, refAdvanceId: id, approved: true,
       };
-      const updatedExp = [...(expenses || []), expRec];
-      if (setExpenses) setExpenses(updatedExp);
-      try { await fsSet("expenses", updatedExp); } catch (e) {}
+      try {
+        await addRecord("expenses", expRec);
+        if (setExpenses) setExpenses([...(expenses || []), expRec]);
+      } catch (e) {
+        showToast("Approved, but the expense was not saved.", "error");
+        return;
+      }
       if (capital && setCapital) capitalTx(capital, setCapital, { type: "expense", category: "Salary Advance", amount: adv.amount, description: desc, date: approvedAt, refId });
     }
     showToast(`✅ Advance of ${fmtRWF(adv.amount)} approved for ${adv.workerName} — expense recorded`);
@@ -110,10 +147,14 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
   async function reject(id, reason) {
     const adv = (advances || []).find(a => a.id === id);
     if (!adv) return;
-    const updated = (advances || []).map(a => a.id === id ? { ...a, status: "rejected", rejectedAt: new Date().toISOString(), rejectedBy: user.name, rejectionReason: reason || "Not approved" } : a);
-    setAdvances(updated);
-    await updateRecord("advances", id, { status: "rejected", rejectedAt: new Date().toISOString(), rejectedBy: user.name, rejectionReason: reason || "Not approved" })
-      .catch(e => console.error("Advance rejection error:", e));
+    const changes = { status: "rejected", rejectedAt: new Date().toISOString(), rejectedBy: user.name, rejectionReason: reason || "Not approved" };
+    try {
+      await updateRecord("advances", id, changes);
+    } catch (e) {
+      showToast(`Rejection failed: ${e.message}`, "error");
+      return;
+    }
+    setAdvances((advances || []).map(a => a.id === id ? { ...a, ...changes } : a));
     showToast(`❌ Advance rejected for ${adv.workerName}`, "error");
     window._addAuditLog?.("reject", `Advance rejected for ${adv.workerName} — ${adv.amount ? fmtRWF(adv.amount) : ""}`);
   }
@@ -135,7 +176,7 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
 
   const adminTabs  = [["pending", "⏳ Pending (" + allPending.length + ")"], ["approved", "✅ Approved"], ["rejected", "❌ Rejected"], ["all", "📋 All"]];
   const workerTabs = [["request", "💸 Request Advance"], ["mylist", "📋 My Requests"]];
-  const tabs = isAdmin ? adminTabs : workerTabs;
+  const tabs = isAdmin ? adminTabs : isHR ? [["review", "🔎 HR Review (" + toReview.length + ")"], ...workerTabs] : workerTabs;
   const listToShow = isAdmin ? (tab === "pending" ? allPending : tab === "approved" ? allApproved : tab === "rejected" ? allRejected : (advances || [])) : myAdvances;
 
   return (
@@ -153,7 +194,7 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
           <div>
             <div style={{ fontSize: 18, fontWeight: 800, color: "#fff", marginBottom: 4 }}>💸 Salary Advance</div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,.5)" }}>{isAdmin ? "Review and manage worker advance requests" : "Request an advance on your salary"}</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,.5)" }}>{isAdmin ? "Approve worker advance requests" : isHR ? "Review worker advance requests" : "Request an advance on your salary"}</div>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {[{ l: "Pending", v: allPending.length, c: "#fbbf24" }, { l: "Approved", v: allApproved.length, c: "#4ade80" }, { l: "Rejected", v: allRejected.length, c: "#f87171" }].map(x => (
@@ -173,12 +214,29 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
         ))}
       </div>
 
+      {/* HR: Review */}
+      {isHR && tab === "review" && (
+        <div>
+          {toReview.length === 0 && <div style={{ ...S.card, textAlign: "center", padding: 40, color: C.faint }}>Nothing to review</div>}
+          {toReview.map(a => (
+            <div key={a.id} style={{ ...S.card, marginBottom: 10 }}>
+              <div style={{ fontWeight: 700, color: C.text }}>{a.workerName} — {fmtRWF(a.amount)}</div>
+              <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 10px" }}>{a.reason}{a.notes ? ` · ${a.notes}` : ""} · Repay: {ADVANCE_MONTHS[(a.repayMonth || 1) - 1]} {a.repayYear}</div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => review(a, "reviewed")} style={{ ...S.btn("#16a34a"), flex: 1 }}>✅ Reviewed</button>
+                <button onClick={() => review(a, "rejected")} style={{ ...S.btn("#dc2626"), flex: 1 }}>❌ Reject</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Worker: Request Form */}
       {!isAdmin && tab === "request" && (
         <div style={{ maxWidth: 540 }}>
           <div style={{ ...S.card, border: "1px solid rgba(99,102,241,.2)", background: "linear-gradient(135deg,rgba(99,102,241,.04),rgba(124,58,237,.02))" }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: "#6366f1", marginBottom: 4 }}>💸 Request Salary Advance</div>
-            <div style={{ fontSize: 12, color: C.faint, marginBottom: 18 }}>Your request will be reviewed by the admin. Approved advances are deducted from your future salary.</div>
+            <div style={{ fontSize: 12, color: C.faint, marginBottom: 18 }}>HR reviews your request, then the admin approves it. Approved advances are deducted from your future salary.</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
               <div style={{ gridColumn: "1/-1" }}>
                 <label style={S.lbl}>💵 Advance Amount (RWF) *</label>
@@ -202,7 +260,7 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
               </div>
               <div style={{ gridColumn: "1/-1" }}>
                 <label style={S.lbl}>📝 Additional Notes (optional)</label>
-                <textarea rows={2} placeholder="Any extra details for the admin…" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} style={{ ...S.inp, resize: "vertical" }} />
+                <textarea rows={2} placeholder="Any extra details…" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} style={{ ...S.inp, resize: "vertical" }} />
               </div>
             </div>
             {form.amount && parseFloat(form.amount) > 0 && (
@@ -246,6 +304,7 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
                   </div>
                   <div style={{ fontSize: 12, color: C.muted, marginBottom: 3 }}>📋 {a.reason}</div>
                   <div style={{ fontSize: 11, color: C.faint }}>Requested: {a.requestedAt?.slice(0, 10)} · Repay: {ADVANCE_MONTHS[(a.repayMonth || 1) - 1]} {a.repayYear}</div>
+                  {a.status === "pending" && <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{hrNote(a)}</div>}
                   {a.notes && <div style={{ fontSize: 11, color: C.muted, marginTop: 4, fontStyle: "italic" }}>📝 "{a.notes}"</div>}
                   {a.status === "approved" && <div style={{ fontSize: 11, color: C.accent, marginTop: 4 }}>✅ Approved on {a.approvedAt?.slice(0, 10)} by {a.approvedBy}</div>}
                   {a.status === "rejected" && <div style={{ fontSize: 11, color: C.red, marginTop: 4 }}>❌ Rejected: {a.rejectionReason || "Not approved"}</div>}
@@ -266,13 +325,15 @@ export default function AdvanceManager({ user, users, advances, setAdvances, sal
             </div>
           )}
           {listToShow.slice().reverse().map(a => (
-            <AdvanceAdminCard
-              key={a.id}
-              adv={a}
-              onApprove={() => approve(a.id)}
-              onReject={(r) => reject(a.id, r)}
-              onDelete={isAdmin ? () => deleteAdvance(a.id) : null}
-            />
+            <div key={a.id}>
+              <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>{hrNote(a)}</div>
+              <AdvanceAdminCard
+                adv={a}
+                onApprove={() => approve(a.id)}
+                onReject={(r) => reject(a.id, r)}
+                onDelete={() => deleteAdvance(a.id)}
+              />
+            </div>
           ))}
         </div>
       )}
