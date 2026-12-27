@@ -393,12 +393,12 @@ function AppShell() {
       isAdmin || user?.jobTitle === 'hr_officer' ? [] : [where('workerId', '==', workerUid)]);
   const unsubscribeBonusRequests = subscribeCollection('bonusRequests', setBonusRequests,
       isAdmin || user?.jobTitle === 'hr_officer' ? [] : [where('workerId', '==', workerUid)]);
-    const unsubscribeSalaries = isAdmin
+    const unsubscribeSalaries = isAdmin || user?.jobTitle === 'hr_officer'
       ? subscribeCollection('salaries', setSalaries)
       : workerUid
         ? subscribeCollection('salaries', setSalaries, [where('workerId', '==', workerUid)])
         : () => {};
-    const unsubscribeSalaryConfigs = isAdmin
+    const unsubscribeSalaryConfigs = isAdmin|| user?.jobTitle === 'hr_officer'
       ? subscribeCollection('salaryConfigs', setSalaryConfigs)
       : workerUid
         ? subscribeCollection('salaryConfigs', setSalaryConfigs, [where('workerId', '==', workerUid)])
