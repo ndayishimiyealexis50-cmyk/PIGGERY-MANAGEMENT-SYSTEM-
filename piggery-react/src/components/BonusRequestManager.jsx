@@ -17,7 +17,7 @@ import { addRecord, updateRecord } from "../lib/db";
 import { auth } from "../lib/firebase";
 import { uid, toDay, isAdminUser, fmtRWF } from "../utils/helpers";
 import { safeSubmit } from "../utils/safeSubmit";
-
+import BonusHRReview from "./BonusHRReview";
 const BONUS_REASONS = [
   "Night duty / overnight watch",
   "Emergency care (pig giving birth)",
@@ -74,6 +74,7 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
       date: reqForm.date, workedHours: reqForm.workedHours || "",
       status: "pending", suggestedAmount: 0, adminNote: "",
       createdAt: new Date().toISOString(),
+      approvalStatus: "pending", createdBy: auth.currentUser?.uid,
     };
     const updated = [...(bonusRequests || []), rec];
     const result = await safeSubmit(
@@ -112,6 +113,11 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
   async function approveBonus(id, directAmount) {
     setSaving(true);
     const existing = (bonusRequests || []).find(r => r.id === id);
+    if (existing?.approvalStatus && existing.approvalStatus !== "reviewed" &&
+        !window.confirm("HR has not cleared this request. Approve anyway?")) {
+      setSaving(false);
+      return;
+    }
     let finalAmount = parseFloat(directAmount) || 0;
     if (finalAmount <= 0) finalAmount = parseFloat(existing?.suggestedAmount) || 0;
     if (finalAmount <= 0) {
@@ -217,7 +223,7 @@ export default function BonusRequestManager({ user, users, bonusRequests, setBon
           ))}
         </div>
       </div>
-
+<BonusHRReview user={user} requests={bonusRequests} />
       {/* Tabs */}
       <div style={{ display: "flex", background: "#f1f5f9", borderRadius: 10, padding: 3, marginBottom: 16, gap: 3, border: "1px solid #e2e8f0" }}>
         {tabs.map(([t, l]) => <button key={t} onClick={() => setTab(t)} style={{ ...S.tab(tab === t), flex: 1, borderRadius: 8, fontSize: 12, padding: "8px 10px" }}>{l}</button>)}
