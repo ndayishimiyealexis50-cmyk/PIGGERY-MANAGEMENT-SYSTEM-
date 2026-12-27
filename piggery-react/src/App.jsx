@@ -764,7 +764,7 @@ function AppShell() {
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ color: 'var(--text)', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || user?.email}</div>
-              <div style={{ color: 'var(--primary)', fontSize: 9.5, textTransform: 'uppercase', letterSpacing: 1.5, fontWeight: 700 }}>{isAdmin ? 'Admin' : 'Worker'}</div>
+              <div style={{ color: 'var(--primary)', fontSize: 9.5, textTransform: 'uppercase', letterSpacing: 1.5, fontWeight: 700 }}>{isAdmin ? 'Admin' : (user?.jobTitle?.replace(/_/g, ' ') || 'Worker')}</div>
             </div>
           </div>
           <button
