@@ -391,7 +391,8 @@ function AppShell() {
     const workerUid = auth.currentUser?.uid || user?.uid || user?.id;
   const unsubscribeAdvances = subscribeCollection('advances', setAdvances,
       isAdmin || user?.jobTitle === 'hr_officer' ? [] : [where('workerId', '==', workerUid)]);
-    const unsubscribeBonusRequests = subscribeCollection('bonusRequests', setBonusRequests);
+  const unsubscribeBonusRequests = subscribeCollection('bonusRequests', setBonusRequests,
+      isAdmin || user?.jobTitle === 'hr_officer' ? [] : [where('workerId', '==', workerUid)]);
     const unsubscribeSalaries = isAdmin
       ? subscribeCollection('salaries', setSalaries)
       : workerUid
