@@ -276,3 +276,20 @@ export async function verifyOTP(uid, inputCode) {
     return { ok: false, reason: "Verification failed. Please try again." };
   }
 }
+// ── Sign out removed workers ─────────────────────────
+import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
+import { onSnapshot } from "firebase/firestore";
+
+let stopWatch;
+setTimeout(() => onAuthStateChanged(getAuth(), (u) => {
+  stopWatch?.();
+  if (!u || isAdminEmail(u.email)) return;
+  stopWatch = onSnapshot(doc(db, "users", u.uid), (snap) => {
+    if (snap.data()?.removed && !snap.metadata.fromCache) {
+      _profileCache.delete(u.uid);
+      localStorage.removeItem("farmiq_user_cache");
+      signOut(getAuth());
+      alert("Your access has been removed.");
+    }
+  });
+}), 0);
