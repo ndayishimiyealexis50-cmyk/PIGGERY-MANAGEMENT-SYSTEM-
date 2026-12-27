@@ -781,6 +781,9 @@ function AppShell() {
         className={isMobile ? 'mob-main' : ''}
         style={{ flex: 1, padding: '22px 22px 22px 24px', overflowY: 'auto', background: 'transparent', minWidth: 0, maxWidth: 900 }}
       >
+        <h3 style={{ margin: '0 0 12px', color: 'var(--primary)', textTransform: 'capitalize' }}>
+              Welcome, {user?.name || user?.email} ({isAdmin ? 'Admin' : user?.jobTitle?.replace(/_/g, ' ') || 'Worker'})
+            </h3>
         <section className="app-ribbon" aria-label="Main navigation">
           <nav className="ribbon-tabs" aria-label="Ribbon tabs">
             {ribbonTabs.map(tab => (
