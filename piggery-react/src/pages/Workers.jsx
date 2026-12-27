@@ -77,11 +77,12 @@ export default function Workers({ users, setUsers, tasks = [] }) {
     setSaving(uid);
     try {
       await fsSet("users", users.map(u => (u.uid||u.id)===uid ? {...u, approved:true, removed:false} : u));
-      
+      await updateUserProfile(uid, { approved: true, removed: false });
+
       const rw = users.find(u => (u.uid || u.id) === uid);
       setUsers(prev => prev.map(u => (u.uid || u.id) === uid ? { ...u, approved: true, removed: false } : u));
       window._addAuditLog?.("edit", `Worker ${rw ? rw.name : uid} restored`);
-    } catch (e) { console.error("restore error", e); }
+    } catch (e) { console.error("restore error", e); alert("Restore failed: " + e.message); }
     setSaving(null);
   }
 
@@ -106,9 +107,10 @@ export default function Workers({ users, setUsers, tasks = [] }) {
     try {
       const rw = users.find(u => (u.uid || u.id) === uid);
       await fsSet("users", users.map(u => (u.uid||u.id)===uid ? {...u, approved:false, removed:true} : u));
+      await updateUserProfile(uid, { approved: false, removed: true });
       setUsers(prev => prev.filter(u => u.uid !== uid));
       window._addAuditLog?.("delete", `Worker registration rejected & deleted: ${rw ? rw.name : uid}`);
-    } catch (e) { console.error("reject error", e); }
+    } catch (e) { console.error("reject error", e); alert("Reject failed: " + e.message); }
     setSaving(null);
   }
 
@@ -117,11 +119,12 @@ export default function Workers({ users, setUsers, tasks = [] }) {
     if (!window.confirm(`Remove ${w ? w.name : "this worker"}? They will lose access but ALL their data stays intact and can be restored.`)) return;
     setSaving(uid);
     try {
-    await fsSet("users", users.map(u => (u.uid||u.id)===uid ? {...u, approved:false, removed:true} : u));
-      
+      await fsSet("users", users.map(u => (u.uid||u.id)===uid ? {...u, approved:false, removed:true} : u));
+      await updateUserProfile(uid, { approved: false, removed: true });
+
       setUsers(prev => prev.map(u => (u.uid || u.id) === uid ? { ...u, approved: false, removed: true } : u));
       window._addAuditLog?.("delete", `Worker removed: ${w ? w.name : uid}`);
-    } catch (e) { console.error("remove error", e); }
+    } catch (e) { console.error("remove error", e); alert("Remove failed: " + e.message); }
     setSaving(null);
   }
 
