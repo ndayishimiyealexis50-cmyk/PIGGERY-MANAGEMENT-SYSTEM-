@@ -15,6 +15,7 @@ const FARM_ROLES = [
   { id: "health_officer", label: "Health Officer",  desc: "Animal health and veterinary liaison" },
   { id: "field_worker",   label: "Field Worker",    desc: "General farm field operations" },
   { id: "data_entry",     label: "Data Entry",      desc: "Record keeping and data management" },
+  { id: "hr_officer",     label: "HR Officer",      desc: "Reviews salaries and requests" },
   { id: "other",          label: "Other / Custom",  desc: "Specify a custom role below" },
 ];
 
