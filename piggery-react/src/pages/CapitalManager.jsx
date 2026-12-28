@@ -19,9 +19,16 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
 
   const txs = capital.transactions || [];
   const balance = calcCapitalBalance(capital, feeds, sales, expenses, incomes);
-  const incomeTotal = sales.reduce((s, x) => s + (x.total || 0), 0) + incomes.reduce((s, x) => s + (x.amount || 0), 0);
-  const expenseTotal = feeds.reduce((s, x) => s + (x.cost || 0), 0) + expenses.reduce((s, x) => s + (x.amount || 0), 0);
-
+  const ok = x => x.approved !== false;
+  const incomeTotal = sales.filter(ok).reduce((s, x) => s + (x.total || 0), 0) + incomes.filter(ok).reduce((s, x) => s + (x.amount || 0), 0);
+  const expenseTotal = feeds.filter(ok).reduce((s, x) => s + (x.cost || 0), 0) + expenses.filter(ok).reduce((s, x) => s + (x.amount || 0), 0);
+  const recent = [
+    ...sales.filter(ok).map(x => ({ type: "income", category: "Pig Sale", description: `Sold ${x.weight || 0}kg to ${x.buyer || "Buyer"}`, amount: x.total, date: x.date })),
+    ...incomes.filter(ok).map(x => ({ ...x, type: "income" })),
+    ...feeds.filter(ok).map(x => ({ type: "expense", category: "Feed Purchase", description: `${x.feedType} ${x.kg}kg`, amount: x.cost, date: x.date })),
+    ...expenses.filter(ok).map(x => ({ ...x, type: "expense" })),
+    ...(capital.transactions || []).filter(x => x.manual),
+  ].filter(x => x.amount > 0).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const INCOME_CATS = ["Pig Sale", "Piglet Sale", "Manure Sale", "Investment", "Loan", "Gift", "Other Income"];
   const EXPENSE_CATS = ["Feed Purchase", "Pig Purchase", "Veterinary", "Medicine", "Equipment", "Labour", "Transport", "Utilities", "Maintenance", "Pig Death Loss", "Salary", "Salary Advance", "Other"];
 
@@ -174,7 +181,7 @@ export default function CapitalManager({ capital, setCapital, feeds, sales, expe
           <div style={S.card}>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 12 }}>📋 Recent Transactions</div>
             {txs.length === 0 && <div style={{ color: C.faint, fontSize: 13 }}>No transactions yet. Add one to get started.</div>}
-            {txs.slice().reverse().slice(0, 8).map((tx, i) => (
+          {recent.slice(0, 8).map((tx, i) => (
               <div key={i} style={{ ...S.row, flexWrap: "wrap", gap: 4, borderBottom: "1px solid " + C.elevated, paddingBottom: 6, marginBottom: 6 }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
