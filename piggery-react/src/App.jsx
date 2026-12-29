@@ -703,7 +703,7 @@ function AppShell() {
           </div>
         </div>
 
-        <div style={{ padding: '6px 14px' }}><NotificationBell user={user} /></div>
+    <div style={{ padding: '6px 14px' }}><NotificationBell user={user} onOpenApprovals={() => { setActiveRibbonTab('Approvals'); setPage('approvals'); setSideOpen(false); }} /></div>
 {/* Nav items */}
         <nav style={{ flex: 1, padding: '8px 0' }}>
           {navGroups.map(({ title, items }) => {
