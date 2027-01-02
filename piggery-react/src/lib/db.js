@@ -39,6 +39,9 @@ export async function setUserRole(uid, role) {
   requireRecordId(uid);
   const cleanRole = String(role || '').trim().toLowerCase();
   if (!cleanRole) throw new Error('Role is required');
+  if (['admin', 'farm_admin', 'super_admin'].includes(cleanRole)) {
+    throw new Error('Administrative roles can only be granted through super-admin approval.');
+  }
   return updateDoc(doc(db, 'users', uid), { role: cleanRole });
 }
 

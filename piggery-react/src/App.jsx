@@ -18,6 +18,8 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Login from './pages/Login';
 import Settings from './pages/Settings';
 import MigrateData from './pages/MigrateData';
+import FarmRequestAccess from './pages/FarmRequestAccess';
+import SuperAdminFarms from './pages/SuperAdminFarms';
 
 import {
   isAdminEmail,
@@ -934,14 +936,24 @@ export default function App() {
 
 /** Reads auth state from context and decides what to render. */
 function AppContent() {
-  const { user, loading, pendingApproval,logout } = useAuth();
+  const { user, loading, logout } = useAuth();
 
-  // Show nothing while Firebase resolves initial auth state.
-  // The splash screen (in index.html / main.jsx) handles the visual gap.
-  if (loading && !user) return null;
+  if (loading) return null;
 
   // Not logged in → show Login
   if (!user) return <Login />;
+
+  if (user.isSuperAdmin) return <SuperAdminFarms user={user} logout={logout} />;
+
+  if (
+    user.role === 'farm_request_required' ||
+    user.role === 'farm_requester' ||
+    user.role === 'farm_admin' ||
+    user.farmRequestStatus
+  ) {
+    return <FarmRequestAccess user={user} logout={logout} />;
+  }
+
   if (user.removed && !isAdminEmail(user.email)) {
     return (
       <div style={{ padding: 30, textAlign: 'center' }}>

@@ -16,7 +16,8 @@ import {
 } from 'firebase/auth';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 
-import { auth, db, isAdminEmail, ensureUserProfile, _profileCache, generateOTP, storeOTP, verifyOTP } from '../lib/firebase';
+import { auth, db, generateOTP, storeOTP, verifyOTP } from '../lib/firebase';
+import { submitFarmRequest } from '../lib/farmRequests';
 
 import { useAuth } from '../context/AuthContext';
 
@@ -35,9 +36,6 @@ const focusIn  = e => { e.target.style.borderColor = 'var(--primary)'; e.target.
 const focusOut = e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; };
 
 // ── Tiny helpers ──────────────────────────────────────────────────────────────
-const toDay = () => new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10);
-const uid   = () => Math.random().toString(36).slice(2, 10);
-
 // ─── Forgot-password modal ────────────────────────────────────────────────────
 function ForgotPasswordModal({ initialEmail, onClose }) {
   const [step, setStep]     = useState('choose'); // choose | otp_enter | email_sent
@@ -233,7 +231,7 @@ export default function Login() {
   const { loginWithGoogle, pendingApproval, setPendingApproval } = useAuth();
 
   const [tab, setTab]   = useState('login');
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', farmName: '', email: '', password: '', confirmPassword: '' });
   const [err, setErr]   = useState(
     pendingApproval
       ? 'Your account is pending admin approval. Please wait.'
@@ -307,6 +305,7 @@ export default function Login() {
     setErr(''); setOk('');
     window.__workerRemoved = false;
     if (!form.name.trim())    return setErr('Please enter your full name.');
+    if (!form.farmName.trim()) return setErr('Please enter the farm name you want to request.');
     if (!form.email.trim())   return setErr('Please enter your email address.');
     if (!form.password)       return setErr('Please enter a password.');
     if (form.password.length < 6)           return setErr('Password must be at least 6 characters.');
@@ -314,43 +313,13 @@ export default function Login() {
     setLoading(true);
     try {
       const cred = await createUserWithEmailAndPassword(auth, form.email.trim(), form.password);
-      await ensureUserProfile(cred.user, { name: form.name.trim() });
-      _profileCache.delete(cred.user.uid); // clear cache so next login reads fresh
-
-      const adminFlag = isAdminEmail(form.email.trim());
-
-      // Send welcome onboarding message to new worker inbox
-      if (!adminFlag) {
-        const workerName = form.name.trim();
-        const now = new Date();
-        const welcomeMsg = {
-          id: uid(),
-          text: `👋 Murakaza neza / Welcome, ${workerName}!\n\nYour FarmIQ account has been created and is pending admin approval.\n\nOnce approved, you will be able to:\n🐷 Register & track pigs\n📋 Submit daily care logs\n🌾 Record feeding entries\n📐 Submit weekly pig assessments\n✅ View & complete assigned tasks\n💬 Receive messages from the admin\n\nA farm admin will review and activate your account shortly. We are glad to have you on the team! 🌱\n\n— FarmIQ Team`,
-          from:          'FarmIQ System',
-          date:          toDay(),
-          time:          now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali' }),
-          recipients:    1,
-          recipientNames: workerName,
-          recipientIds:  [cred.user.uid],
-          broadcast:     false,
-          system:        true,
-          welcome:       true,
-        };
-        try { await jbinAppend('messages', welcomeMsg); } catch (e) { console.warn('Welcome msg failed', e); }
-      }
-
-      // Sign out immediately so the new worker can't slip through before approval
-      await signInWithEmailAndPassword(auth, form.email.trim(), form.password)
-        .then(() => {}) // Let AuthContext block unapproved
-        .catch(() => {});
-
-      if (adminFlag) {
-        setOk('Admin account created! You can now sign in.');
-      } else {
-        setOk('Account created! An admin must approve your access before you can sign in.');
-      }
+      await submitFarmRequest(cred.user, {
+        name: form.name.trim(),
+        farmName: form.farmName.trim(),
+      });
+      setOk('Farm request submitted. A super admin must review it before a farm or farm admin role is created.');
       setTab('login');
-      setForm({ name: '', email: '', password: '', confirmPassword: '' });
+      setForm({ name: '', farmName: '', email: '', password: '', confirmPassword: '' });
     } catch (e) {
       setErr(
         e.code === 'auth/email-already-in-use' ? 'An account with that email already exists.' :
@@ -426,6 +395,12 @@ export default function Login() {
                   <input ref={nameRef} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && emailRef.current?.focus()} placeholder="e.g. Jean Pierre Habimana" style={inp} onFocus={focusIn} onBlur={focusOut} autoComplete="name" />
                 </div>
               )}
+              {tab === 'register' && (
+                <div>
+                  <label style={lbl}>Farm Name <span style={{ color: '#ef4444' }}>*</span></label>
+                  <input value={form.farmName} onChange={e => setForm({ ...form, farmName: e.target.value })} placeholder="Name of the farm you want to request" maxLength={120} style={inp} onFocus={focusIn} onBlur={focusOut} autoComplete="organization" />
+                </div>
+              )}
               <div>
                 <label style={lbl}>Email Address <span style={{ color: '#ef4444' }}>*</span></label>
                 <input ref={emailRef} type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} onKeyDown={e => e.key === 'Enter' && pwdRef.current?.focus()} placeholder="you@example.com" style={inp} autoCapitalize="none" autoCorrect="off" autoComplete="email" onFocus={focusIn} onBlur={focusOut} />
@@ -466,7 +441,7 @@ export default function Login() {
 
             {tab === 'register' && (
               <div style={{ marginTop: 14, padding: '10px 14px', background: 'rgba(59,130,246,.06)', border: '1px solid rgba(59,130,246,.15)', borderRadius: 9, fontSize: 12, color: '#3b82f6', lineHeight: 1.6 }}>
-                ℹ️ New accounts require <strong>admin approval</strong> before you can log in. The farm admin will be notified.
+                ℹ️ Registration only submits a <strong>pending farm request</strong>. A super admin must approve it and assign the farm admin role.
               </div>
             )}
           </div>

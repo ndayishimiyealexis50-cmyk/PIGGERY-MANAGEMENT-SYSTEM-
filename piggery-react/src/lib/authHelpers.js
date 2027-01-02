@@ -5,9 +5,8 @@
 //
 // ⚠️  SECURITY NOTES (read before editing)
 // ─────────────────────────────────────────────────────────────
-//  • ADMIN_EMAIL is a CLIENT-SIDE UI hint ONLY — not a security
-//    boundary. Real access control lives in Firestore Rules via
-//    the server-authoritative `role` field in users/{uid}.
+//  • Super-admin status comes only from superAdmins/{uid}; farm roles live in
+//    farms/{farmId}/members/{uid}. Client-side role checks are not security rules.
 //
 //  • OTPs are stored as SHA-256 hashes, never plaintext.
 //
@@ -37,12 +36,9 @@ import {
  */
 export const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || "";
 
-/** True if the given e-mail belongs to the farm admin. UI hint only. */
-export function isAdminEmail(email) {
-  return !!(
-    email &&
-    email.toLowerCase().trim() === ADMIN_EMAIL.toLowerCase().trim()
-  );
+/** Legacy compatibility only; email never grants an admin role. */
+export function isAdminEmail() {
+  return false;
 }
 
 /**
@@ -65,14 +61,11 @@ export const _profileCache = new Map();
  * Get or create the Firestore profile for a Firebase Auth user.
  *
  * SECURITY:
- *  - `role` and `approved` are ALWAYS computed here; they are NEVER taken
- *    from `extraFields` to prevent a caller from passing role:"admin".
- *  - Admin profile is corrected on every login (role forced to "admin").
+ *  - New global profiles receive only the base worker role; farm roles are
+ *    assigned in a membership document by the super-admin workflow.
  */
 export async function ensureUserProfile(firebaseUser, extraFields = {}) {
   const ref = doc(db, "users", firebaseUser.uid);
-  const isAdmin = firebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
   // Return cached profile when no extra fields need writing
   if (_profileCache.has(firebaseUser.uid) && !Object.keys(extraFields).length) {
     const cached = {
@@ -80,7 +73,7 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
       uid: firebaseUser.uid,
       id: firebaseUser.uid,
     };
-    return isAdmin ? { ...cached, role: "admin", approved: true } : cached;
+    return cached;
   }
 
   const snap = await getDoc(ref);
@@ -100,8 +93,8 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
         extraFields.name ||
         firebaseUser.displayName ||
         firebaseUser.email.split("@")[0],
-      role: isAdmin ? "admin" : "worker",
-      approved: isAdmin ? true : false,
+      role: "worker",
+      approved: false,
       createdAt: new Date().toISOString(),
       ...safeExtra,
     };
@@ -115,20 +108,6 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
     uid: firebaseUser.uid,
     id: firebaseUser.uid,
   };
-
-  // Always fix admin profile — force role to "admin" in Firestore permanently
-  if (isAdmin) {
-    const fixed = { ...existing, role: "admin", approved: true };
-    if (existing.role !== "admin" || !existing.approved) {
-      await updateDoc(ref, {
-        role: "admin",
-        approved: true,
-        email: firebaseUser.email || existing.email || null,
-      });
-    }
-    _profileCache.set(firebaseUser.uid, fixed);
-    return fixed; // always return fixed regardless of DB state
-  }
 
   _profileCache.set(firebaseUser.uid, existing);
   return existing;
@@ -146,6 +125,9 @@ export async function getUserProfile(uid) {
 
 /** Update whitelisted fields on a user profile. */
 export async function updateUserProfile(uid, fields) {
+  if (Object.hasOwn(fields || {}, 'role')) {
+    throw new Error('Administrative roles can only be granted through super-admin approval.');
+  }
   await updateDoc(doc(db, "users", uid), fields);
 }
 

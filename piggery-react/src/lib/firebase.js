@@ -35,15 +35,11 @@ export const db             = getFirestore(app);
 export const auth           = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
-// ── Admin email (UI hint only — security is enforced by Firestore Rules) ───────
-// SECURITY: This is a client-side convenience check.
-// The authoritative source of truth is the 'role' field in Firestore (users/{uid}).
+// Legacy compatibility only. Email addresses never grant an administrative role.
 export const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || '').toLowerCase().trim();
 
-/** True if the given email belongs to the farm admin. UI hint only. */
-export function isAdminEmail(email) {
-  return !!(email && email.toLowerCase().trim() === ADMIN_EMAIL);
-}
+/** Retained for old call sites; email alone is never an admin credential. */
+export function isAdminEmail() { return false; }
 
 /** True if a logged-in user object is the admin.
  *  Prefers the Firestore role field (server-set) over email comparison. */
@@ -60,8 +56,8 @@ export const _profileCache = new Map();
 /**
  * Ensure user profile exists in Firestore under users/{uid}.
  * Creates it on first login; returns existing on subsequent logins.
- * SECURITY: role and approved are always set server-side here — clients
- *           cannot self-promote to admin by passing role in extraFields.
+ * New profiles are unapproved workers. Farm roles are assigned only through
+ * farm membership documents by an authorized super admin.
  */
 export async function ensureUserProfile(firebaseUser, extraFields = {}) {
   const ref = doc(db, 'users', firebaseUser.uid);
@@ -73,13 +69,10 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
       uid: firebaseUser.uid,
       id:  firebaseUser.uid,
     };
-    if (isAdminEmail(firebaseUser.email))
-      return { ...cached, role: 'admin', approved: true };
     return cached;
   }
 
-  const snap    = await getDoc(ref);
-  const isAdmin = isAdminEmail(firebaseUser.email);
+  const snap = await getDoc(ref);
 
   if (!snap.exists()) {
     const profile = {
@@ -90,10 +83,8 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
         extraFields.name ||
         firebaseUser.displayName ||
         firebaseUser.email.split('@')[0],
-      // SECURITY: role and approved are always set here — never taken from extraFields
-      // to prevent a caller from passing role:"admin" to escalate privileges.
-      role:      isAdmin ? 'admin'  : 'worker',
-      approved:  isAdmin ? true     : false,
+      role:      'worker',
+      approved:  false,
       createdAt: new Date().toISOString(),
       // Whitelist allowed extra fields; strip sensitive keys from extraFields
       ...Object.fromEntries(
@@ -108,20 +99,6 @@ export async function ensureUserProfile(firebaseUser, extraFields = {}) {
   }
 
   const existing = { ...snap.data(), uid: firebaseUser.uid, id: firebaseUser.uid };
-
-  // Always fix admin profile — force role to lowercase "admin" in Firestore permanently
-  if (isAdmin) {
-    const fixed = { ...existing, role: 'admin', approved: true };
-    if (existing.role !== 'admin' || !existing.approved) {
-      await updateDoc(ref, {
-        role:     'admin',
-        approved: true,
-        email:    firebaseUser.email || existing.email || null,
-      });
-    }
-    _profileCache.set(firebaseUser.uid, fixed);
-    return fixed;
-  }
 
   _profileCache.set(firebaseUser.uid, existing);
   return existing;
@@ -139,6 +116,9 @@ export async function getUserProfile(uid) {
 
 /** Update specific fields on a user profile. */
 export async function updateUserProfile(uid, fields) {
+  if (Object.hasOwn(fields || {}, 'role')) {
+    throw new Error('Administrative roles can only be granted through super-admin approval.');
+  }
   await updateDoc(doc(db, 'users', uid), fields);
 }
 

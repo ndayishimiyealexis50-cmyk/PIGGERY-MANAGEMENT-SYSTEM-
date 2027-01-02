@@ -1,0 +1,144 @@
+// DRAFT ONLY. No existing Firestore rules file is checked into this app.
+// Merge these match blocks into the existing deployed rules; do not publish
+// this standalone draft because it does not include the legacy app's rules.
+// Firestore grants are additive: replace any overlapping broader /users rules
+// or they may still permit clients to change their own roles.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/superAdmins/$(request.auth.uid));
+    }
+
+    function isFarmMember(farmId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/farms/$(farmId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/farms/$(farmId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isFarmAdmin(farmId) {
+      return isFarmMember(farmId)
+        && get(/databases/$(database)/documents/farms/$(farmId)/members/$(request.auth.uid)).data.role == 'farm_admin';
+    }
+
+    function validFarmApproval(farmId, userId) {
+      let requestAfter = getAfter(/databases/$(database)/documents/farmRequests/$(userId)).data;
+      let farmAfter = getAfter(/databases/$(database)/documents/farms/$(farmId)).data;
+      let memberPath = /databases/$(database)/documents/farms/$(farmId)/members/$(userId);
+      let memberAfter = getAfter(memberPath).data;
+      return existsAfter(/databases/$(database)/documents/farmRequests/$(userId))
+        && existsAfter(/databases/$(database)/documents/farms/$(farmId))
+        && existsAfter(memberPath)
+        && requestAfter.status == 'approved'
+        && requestAfter.requestedBy == userId
+        && requestAfter.farmId == farmId
+        && farmAfter.ownerUid == userId
+        && farmAfter.createdBy == request.auth.uid
+        && memberAfter.userId == userId
+        && memberAfter.role == 'farm_admin'
+        && memberAfter.status == 'active'
+        && memberAfter.grantedBy == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isSuperAdmin() || (signedIn() && request.auth.uid == userId);
+      allow list: if isSuperAdmin();
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'uid', 'id', 'email', 'name', 'role', 'approved', 'createdAt'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'worker'
+        && request.resource.data.approved == false;
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role', 'approved', 'removed', 'isAdmin', 'isSuperAdmin', 'superAdmin', 'farmId'
+        ]);
+      allow delete: if false;
+    }
+
+    match /superAdmins/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /farmRequests/{userId} {
+      allow get: if isSuperAdmin() || (signedIn() && request.auth.uid == userId);
+      allow list: if isSuperAdmin();
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'requestedBy', 'requesterEmail', 'requesterName', 'farmName', 'status', 'createdAt'
+        ])
+        && request.resource.data.requestedBy == request.auth.uid
+        && request.resource.data.requesterEmail is string
+        && request.resource.data.requesterName is string
+        && request.resource.data.requesterName.size() > 0
+        && request.resource.data.farmName is string
+        && request.resource.data.farmName.size() > 0
+        && request.resource.data.farmName.size() <= 120
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is timestamp;
+      allow update: if isSuperAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'farmId'
+        ])
+        && request.resource.data.requestedBy == resource.data.requestedBy
+        && request.resource.data.farmName == resource.data.farmName
+        && request.resource.data.requesterEmail == resource.data.requesterEmail
+        && request.resource.data.requesterName == resource.data.requesterName
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt is timestamp
+        && (
+          (
+            request.resource.data.status == 'approved'
+            && request.resource.data.farmId is string
+            && validFarmApproval(request.resource.data.farmId, userId)
+          )
+          || (
+            request.resource.data.status == 'rejected'
+            && !request.resource.data.keys().hasAny(['farmId'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /farms/{farmId} {
+      allow get, list: if isSuperAdmin() || isFarmMember(farmId);
+      allow create: if isSuperAdmin()
+        && request.resource.data.keys().hasOnly(['farmName', 'ownerUid', 'createdBy', 'createdAt'])
+        && request.resource.data.farmName is string
+        && request.resource.data.ownerUid is string
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+        && validFarmApproval(farmId, request.resource.data.ownerUid);
+      allow update, delete: if false;
+
+      match /members/{userId} {
+        allow get: if isSuperAdmin()
+          || (signedIn() && request.auth.uid == userId)
+          || isFarmAdmin(farmId);
+        allow list: if isSuperAdmin() || isFarmAdmin(farmId);
+        allow create: if isSuperAdmin()
+          && request.resource.data.keys().hasOnly([
+            'userId', 'role', 'status', 'grantedBy', 'createdAt'
+          ])
+          && request.resource.data.userId == userId
+          && request.resource.data.role == 'farm_admin'
+          && request.resource.data.status == 'active'
+          && request.resource.data.grantedBy == request.auth.uid
+          && request.resource.data.createdAt is timestamp
+          && validFarmApproval(farmId, userId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}
