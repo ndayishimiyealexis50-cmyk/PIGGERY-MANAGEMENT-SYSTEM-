@@ -4,7 +4,7 @@ import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../l
 import { uid, toDay, fmtRWF, capitalTx } from "../utils/helpers";
 import { getMarketPrice } from "../utils/market";
 import { safeSubmit } from "../utils/safeSubmit";
-import { addFarmPig, deleteFarmPig, updateFarmPig } from '../lib/farmPigs';
+import { addFarmPig, addFarmPigs, deleteFarmPig, updateFarmPig } from '../lib/farmPigs';
 
 // ── Constants ──
 const STAGE_CODE = { Piglet:"P", Weaner:"W", Grower:"G", Finisher:"F", Gilt:"GL", Sow:"S", Boar:"B" };
@@ -34,10 +34,17 @@ function genPigTag(breed, stage, existingPigs) {
   const yymm = String(now.getFullYear()).slice(2) + String(now.getMonth()+1).padStart(2,"0");
   const sc = STAGE_CODE[stage] || "X";
   const bc = breedCode(breed);
-  const sameType = (existingPigs || []).filter(p =>
-    breedCode(p.breed) === bc && (STAGE_CODE[p.stage] || "X") === sc
-  ).length;
-  const seq = String(sameType + 1).padStart(3, "0");
+  const prefix = `${bc}-${sc}-`;
+  const highestSequence = (existingPigs || []).reduce((highest, pig) => {
+    if (
+      breedCode(pig.breed) !== bc ||
+      (STAGE_CODE[pig.stage] || "X") !== sc ||
+      !String(pig.tag || '').startsWith(prefix)
+    ) return highest;
+    const match = String(pig.tag).match(/-(\d+)$/);
+    return match ? Math.max(highest, Number(match[1])) : highest;
+  }, 0);
+  const seq = String(highestSequence + 1).padStart(3, "0");
   return `${bc}-${sc}-${yymm}-${seq}`;
 }
 
@@ -199,6 +206,9 @@ export default function Pigs({ pigs, setPigs, logs = [], allData, capital, setCa
   const addPigRecord = pig => farmId
     ? addFarmPig(farmId, pig)
     : addRecord('pigs', pig);
+  const addPigRecords = records => farmId
+    ? addFarmPigs(farmId, records)
+    : Promise.all(records.map(addPigRecord));
   const removePigRecord = pigId => farmId
     ? deleteFarmPig(farmId, pigId)
     : deleteRecord('pigs', pigId);
@@ -224,10 +234,24 @@ export default function Pigs({ pigs, setPigs, logs = [], allData, capital, setCa
 
   function initBatch() {
     const n = parseInt(batchCount) || 5;
-    const rows = Array.from({ length: n }, (_, i) => {
+    const rows = [];
+    for (let i = 0; i < n; i += 1) {
       const breed = "Landrace", stage = "Piglet";
-      return { tag:genPigTag(breed, stage, [...pigs, ...Array(i).fill({breed,stage})]), breed, gender:"Female", stage, weight:"", length:"", dob:"", arrivalDate:toDay(), source:"", batchName:"", purchasePrice:"", id:uid() };
-    });
+      rows.push({
+        tag:genPigTag(breed, stage, [...pigs, ...rows]),
+        breed,
+        gender:"Female",
+        stage,
+        weight:"",
+        length:"",
+        dob:"",
+        arrivalDate:toDay(),
+        source:"",
+        batchName:"",
+        purchasePrice:"",
+        id:uid(),
+      });
+    }
     setBatchRows(rows);
   }
 
@@ -235,19 +259,19 @@ export default function Pigs({ pigs, setPigs, logs = [], allData, capital, setCa
     if (!form.tag.trim()) { alert("Tag is required"); return; }
     const price = parseFloat(form.purchasePrice) || 0;
     const newPig = { ...form, id:uid(), weight:parseFloat(form.weight)||0, length:parseFloat(form.length)||null, status:"active", measurements:[] };
+    const tagKey = newPig.tag.trim().toLowerCase();
     const result = await safeSubmit(
       () => addPigRecord(newPig),
       {
-        requestKey: `pig-add:${newPig.id}`,
+        requestKey: farmId ? `farm-pig-add:${tagKey}` : `pig-add:${newPig.id}`,
         onSavingChange: setSavingPig,
       },
     );
     if (!result.ok) return;
-    setPigs(prev => [...prev, newPig]);
     if (setCapital && price > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:price, description:`Pig ${form.tag} (${form.stage}, ${form.weight||0}kg) from ${form.source||"unknown source"}`, date:form.arrivalDate||toDay() });
     }
-    setForm(makeBlankForm()); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
+    setForm(makeBlankForm(form.breed, form.stage, [...pigs, newPig])); setMode(null); setSaved(true); setTimeout(() => setSaved(false), 3000);
   }
 
   async function addBatch() {
@@ -256,14 +280,13 @@ export default function Pigs({ pigs, setPigs, logs = [], allData, capital, setCa
     const totalPrice = valid.reduce((s, r) => s + (parseFloat(r.purchasePrice)||0), 0);
     const newPigs = valid.map(r => ({ ...r, weight:parseFloat(r.weight)||0, length:parseFloat(r.length)||null, status:"active", measurements:[] }));
     const result = await safeSubmit(
-      () => Promise.all(newPigs.map(addPigRecord)),
+      () => addPigRecords(newPigs),
       {
-        requestKey: `pig-batch:${JSON.stringify(valid.map(pig => pig.tag))}`,
+        requestKey: `pig-batch:${JSON.stringify(valid.map(pig => pig.tag.trim().toLowerCase()))}`,
         onSavingChange: setSavingPig,
       },
     );
     if (!result.ok) return;
-    setPigs(prev => [...prev, ...newPigs]);
     if (setCapital && totalPrice > 0) {
       capitalTx(capital, setCapital, { type:"expense", category:"Pig Purchase", amount:totalPrice, description:`Batch registration: ${valid.length} pigs (${valid[0].batchName||"no batch name"})`, date:valid[0].arrivalDate||toDay() });
     }
@@ -283,10 +306,7 @@ export default function Pigs({ pigs, setPigs, logs = [], allData, capital, setCa
   function undoDelete(pigId) {
     const entry = undoStack.find(u => u.pig.id === pigId);
     if (!entry) return;
-    setPigs(prev => {
-      addPigRecord(entry.pig).catch(e => console.error("Firestore pigs restore error:", e));
-      return [...prev, entry.pig];
-    });
+    addPigRecord(entry.pig).catch(e => console.error("Firestore pigs restore error:", e));
     setUndoStack(prev => prev.filter(u => u.pig.id !== pigId));
     setUndoBanner(null);
   }
