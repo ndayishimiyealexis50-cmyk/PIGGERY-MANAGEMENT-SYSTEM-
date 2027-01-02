@@ -26,6 +26,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/farms/$(farmId)/members/$(request.auth.uid)).data.role == 'farm_admin';
     }
 
+    function isActiveFarmAdmin(farmId) {
+      return signedIn()
+        && !isSuperAdmin()
+        && exists(/databases/$(database)/documents/farms/$(farmId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/farms/$(farmId)/members/$(request.auth.uid)).data.status == 'active'
+        && get(/databases/$(database)/documents/farms/$(farmId)/members/$(request.auth.uid)).data.role == 'farm_admin';
+    }
+
     function validFarmApproval(farmId, userId) {
       let requestAfter = getAfter(/databases/$(database)/documents/farmRequests/$(userId)).data;
       let farmAfter = getAfter(/databases/$(database)/documents/farms/$(farmId)).data;
@@ -138,6 +146,11 @@ service cloud.firestore {
           && request.resource.data.createdAt is timestamp
           && validFarmApproval(farmId, userId);
         allow update, delete: if false;
+      }
+
+      match /pigs/{pigId} {
+        allow get, list: if isActiveFarmAdmin(farmId);
+        allow create, update, delete: if isActiveFarmAdmin(farmId);
       }
     }
   }

@@ -20,6 +20,7 @@ import Settings from './pages/Settings';
 import MigrateData from './pages/MigrateData';
 import FarmRequestAccess from './pages/FarmRequestAccess';
 import SuperAdminFarms from './pages/SuperAdminFarms';
+import FarmAdminPigs from './pages/FarmAdminPigs';
 
 import {
   isAdminEmail,
@@ -944,6 +945,10 @@ function AppContent() {
   if (!user) return <Login />;
 
   if (user.isSuperAdmin) return <SuperAdminFarms user={user} logout={logout} />;
+
+  if (user.role === 'farm_admin' && user.farmId) {
+    return <FarmAdminPigs user={user} logout={logout} />;
+  }
 
   if (
     user.role === 'farm_request_required' ||
