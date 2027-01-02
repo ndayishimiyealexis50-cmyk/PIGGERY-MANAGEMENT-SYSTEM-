@@ -75,14 +75,14 @@ export function LanguageProvider({ children }) {
     setLang(next);
   };
   const t = (s) => (lang === "rw" && rw[s]) || s;
-  return <Ctx.Provider value={{ lang, t, toggle }}>{children}<div style={{ position: "fixed", right: 12, top: 12, zIndex: 9999 }}><LanguageButton /></div></Ctx.Provider>;
+  return <Ctx.Provider value={{ lang, t, toggle }}>{children}<div style={{ position: "absolute", right: 12, top: 10, zIndex: 9999 }}><LanguageButton /></div></Ctx.Provider>;
 }
 
 export const useLang = () => useContext(Ctx);
 
 export function LanguageButton() {
   const { lang, toggle } = useLang();
-  return <button type="button" onClick={toggle} style={{ padding: "18px 28px", fontSize: 28, fontWeight: 800, background: "#0077b6", color: "#fff", border: "3px solid #fff", borderRadius: 40, boxShadow: "0 3px 10px #0006" }}>{lang === "en" ? "RW" : "EN"}</button>;
+  return <button type="button" onClick={toggle} style={{ padding: "6px 14px", fontSize: 16, fontWeight: 800, background: "#0077b6", color: "#fff", border: "2px solid #fff", borderRadius: 40, boxShadow: "0 3px 10px #0006" }}>{lang === "en" ? "RW" : "EN"}</button>;
 }
 export function Tr({ s }) { return useLang().t(s); }
 
