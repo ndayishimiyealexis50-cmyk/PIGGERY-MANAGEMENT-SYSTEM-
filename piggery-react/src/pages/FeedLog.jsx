@@ -3,11 +3,12 @@ import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../l
 import { C, S } from '../utils/constants';
 import { fmtRWF, fmtNum, isAdminUser, capitalTx, uid } from '../utils/helpers';
 import { safeSubmit, showMessage } from '../utils/safeSubmit';
+import { addFarmRecord, updateFarmRecord, deleteFarmRecord } from '../lib/farmCollections';
 import AIPrediction from './AIPrediction';
 import PDFBtn from './PDFBtn';
 
-export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, incomes, allData, user, capital, setCapital }) {
-  useEffect(() => subscribeCollection('feeds', setFeeds), [setFeeds]);
+export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, incomes, allData, user, capital, setCapital, farmId, manageSubscription = true }) {
+  useEffect(() => manageSubscription ? subscribeCollection('feeds', setFeeds) : undefined, [manageSubscription, setFeeds]);
 
   const [tab, setTab] = useState('records');
   const [filterWorker, setFilterWorker] = useState('');
@@ -23,7 +24,10 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
     notes: '',
   }));
   const [saving, setSaving] = useState(false);
-  const isAdmin = isAdminUser(user);
+  const isAdmin = isAdminUser(user) || Boolean(farmId);
+  const saveFeedRecord = record => farmId ? addFarmRecord(farmId, 'feeds', record) : addRecord('feeds', record);
+  const editFeedRecord = (id, patch) => farmId ? updateFarmRecord(farmId, 'feeds', id, patch) : updateRecord('feeds', id, patch);
+  const removeFeedRecord = id => farmId ? deleteFarmRecord(farmId, 'feeds', id) : deleteRecord('feeds', id);
 
   async function submitFeed(event) {
     event.preventDefault();
@@ -44,7 +48,7 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
       approved: isAdmin,
     };
     const result = await safeSubmit(
-      () => addRecord('feeds', record),
+      () => saveFeedRecord(record),
       {
         requestKey: `feed-entry:${JSON.stringify({ ...form, workerId: record.workerId })}`,
         onSavingChange: setSaving,
@@ -52,7 +56,7 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
       },
     );
     if (!result.ok) return;
-    setFeeds(prev => [...prev, record]);
+    if (!farmId) setFeeds(prev => [...prev, record]);
     setForm({
       feedType: '',
       kg: '',
@@ -70,14 +74,14 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
       cost: Number(editForm.cost) || feed.cost,
     };
     const result = await safeSubmit(
-      () => updateRecord('feeds', feed.id, patch),
+      () => editFeedRecord(feed.id, patch),
       {
         requestKey: `feed-edit:${feed.id}:${JSON.stringify(editForm)}`,
         onSavingChange: setSaving,
       },
     );
     if (!result.ok) return;
-    setFeeds(prev => prev.map(item => item.id === feed.id ? { ...item, ...patch } : item));
+    if (!farmId) setFeeds(prev => prev.map(item => item.id === feed.id ? { ...item, ...patch } : item));
     setEditId(null);
     setEditForm(null);
   }
@@ -289,7 +293,7 @@ export default function FeedLog({ feeds, setFeeds, pigs, logs, sales, expenses, 
                       {isAdmin && (
                         <div style={{ display: 'flex', gap: 5, marginTop: 5, justifyContent: 'flex-end' }}>
                           <button onClick={() => { setEditId(f.id); setEditForm({ kg: String(f.kg), cost: String(f.cost), feedType: f.feedType, date: f.date }); }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid ' + C.border, background: 'transparent', color: C.muted, cursor: 'pointer', fontFamily: 'inherit' }}>✏️ Edit</button>
-                          <button onClick={() => { if (window.confirm('Delete this feed record?')) { setFeeds(p => p.filter(x => x.id !== f.id)); deleteRecord('feeds', f.id).catch(e => console.error('Firestore feed delete error:', e)); } }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
+                          <button onClick={() => { if (window.confirm('Delete this feed record?')) { if (!farmId) setFeeds(p => p.filter(x => x.id !== f.id)); removeFeedRecord(f.id).catch(e => console.error('Firestore feed delete error:', e)); } }} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️</button>
                         </div>
                       )}
                     </div>

@@ -2,9 +2,13 @@ import { addRecord, updateRecord, deleteRecord, subscribeCollection } from '../l
 import React, { useState, useEffect } from 'react';
 import { C, S } from '../utils/constants';
 import { uid, toDay, fmtRWF, fmtNum, capitalTx } from '../utils/helpers';
+import { addFarmRecord, updateFarmRecord, deleteFarmRecord } from '../lib/farmCollections';
 
-export default function StockManager({ stock, setStock, feeds, pigs, capital, setCapital }) {
-  useEffect(() => subscribeCollection('stock', setStock), [setStock]);
+export default function StockManager({ stock, setStock, feeds, pigs, capital, setCapital, farmId, manageSubscription = true }) {
+  useEffect(() => manageSubscription ? subscribeCollection('stock', setStock) : undefined, [manageSubscription, setStock]);
+  const saveStockRecord = record => farmId ? addFarmRecord(farmId, 'stock', record) : addRecord('stock', record);
+  const editStockRecord = (id, patch) => farmId ? updateFarmRecord(farmId, 'stock', id, patch) : updateRecord('stock', id, patch);
+  const removeStockRecord = id => farmId ? deleteFarmRecord(farmId, 'stock', id) : deleteRecord('stock', id);
 
   const [tab, setTab] = useState('inventory');
   const [form, setForm] = useState({ name: '', category: 'Feed', quantity: '', unit: 'kg', minLevel: '', costPerUnit: '', notes: '' });
@@ -23,14 +27,24 @@ export default function StockManager({ stock, setStock, feeds, pigs, capital, se
   const criticalItems = stock.filter(s => s.quantity < s.minLevel * 0.5);
   const totalStockValue = stock.reduce((t, s) => t + (s.quantity * (s.costPerUnit || 0)), 0);
 
-  function addItem() {
+  async function addItem() {
     if (!form.name || !form.quantity) return;
     const qty = parseFloat(form.quantity) || 0;
     const cpu = parseFloat(form.costPerUnit) || 0;
     const totalCost = qty * cpu;
     const record = { ...form, id: uid(), quantity: qty, minLevel: parseFloat(form.minLevel) || 0, costPerUnit: cpu, lastUpdated: toDay() };
-    setStock(p => [...p, record]);
-    addRecord('stock', record).catch(e => console.error('Firestore stock add error:', e));
+    if (farmId) {
+      try {
+        await saveStockRecord(record);
+      } catch (error) {
+        console.error('Firestore stock add error:', error);
+        window.alert('Could not save this stock item. Please try again.');
+        return;
+      }
+    } else {
+      setStock(p => [...p, record]);
+      saveStockRecord(record).catch(e => console.error('Firestore stock add error:', e));
+    }
     window._addAuditLog && window._addAuditLog('add', `Stock item added: ${form.name} (${qty}${form.unit})`);
     if (setCapital && totalCost > 0) {
       const cat = form.category === 'Medicine' ? 'Medicine' : form.category === 'Vaccine' ? 'Veterinary' : form.category === 'Feed' ? 'Feed Purchase' : 'Equipment';
@@ -44,8 +58,8 @@ export default function StockManager({ stock, setStock, feeds, pigs, capital, se
     const _stk = stock.find(s => s.id === id);
     const quantity = Math.max(0, (_stk?.quantity || 0) + delta);
     const lastUpdated = toDay();
-    setStock(p => p.map(s => s.id === id ? { ...s, quantity, lastUpdated } : s));
-    updateRecord('stock', id, { quantity, lastUpdated }).catch(e => console.error('Firestore stock update error:', e));
+    if (!farmId) setStock(p => p.map(s => s.id === id ? { ...s, quantity, lastUpdated } : s));
+    editStockRecord(id, { quantity, lastUpdated }).catch(e => console.error('Firestore stock update error:', e));
     window._addAuditLog && window._addAuditLog('edit', `Stock adjusted: ${_stk ? _stk.name : 'item'} ${delta > 0 ? '+' : ''}${delta}`);
   }
 
@@ -151,8 +165,8 @@ export default function StockManager({ stock, setStock, feeds, pigs, capital, se
                       )}
                       <button onClick={() => adjust(s.id, 1)} style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid ' + C.border, background: C.elevated, color: C.text, fontSize: 12, cursor: 'pointer' }}>+</button>
                       <button onClick={() => {
-                        setStock(p => p.filter(x => x.id !== s.id));
-                        deleteRecord('stock', s.id).catch(e => console.error('Firestore stock delete error:', e));
+                        if (!farmId) setStock(p => p.filter(x => x.id !== s.id));
+                        removeStockRecord(s.id).catch(e => console.error('Firestore stock delete error:', e));
                         window._addAuditLog && window._addAuditLog('delete', `Stock item deleted: ${s.name}`);
                       }} style={{ padding: '4px 8px', borderRadius: 6, border: 'none', background: 'transparent', color: C.red, fontSize: 11, cursor: 'pointer' }}>🗑</button>
                     </div>

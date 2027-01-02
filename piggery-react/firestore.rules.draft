@@ -154,6 +154,26 @@ service cloud.firestore {
         allow get, list: if isActiveFarmAdmin(farmId);
         allow create, update, delete: if isActiveFarmAdmin(farmId);
       }
+
+      match /feeds/{feedId} {
+        allow read, write: if isActiveFarmAdmin(farmId);
+      }
+
+      match /stock/{stockItemId} {
+        allow read, write: if isActiveFarmAdmin(farmId);
+      }
+
+      match /vaccinations/{vaccinationId} {
+        allow read, write: if isActiveFarmAdmin(farmId);
+      }
+
+      match /tasks/{taskId} {
+        allow read, write: if isActiveFarmAdmin(farmId);
+      }
+
+      match /reproductions/{reproductionId} {
+        allow read, write: if isActiveFarmAdmin(farmId);
+      }
     }
   }
 }

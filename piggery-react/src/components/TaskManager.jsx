@@ -21,6 +21,7 @@ import { C, S } from "../styles";
 import { addRecord, updateRecord, deleteRecord } from "../lib/db";
 import { uid, toDay, isAdminUser } from "../utils/helpers";
 import { safeSubmit } from "../utils/safeSubmit";
+import { addFarmRecord, updateFarmRecord, deleteFarmRecord } from "../lib/farmCollections";
 
 /* ─── Auto Feeding Task Generator hook ─────────────────────────── */
 function useAutoFeedingTasks(tasks, setTasks, users, feeds) {
@@ -157,35 +158,39 @@ export function WorkerTaskChart({ users, tasks }) {
 }
 
 /* ─── TaskManager (main component) ──────────────────────────────── */
-export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
-  const isAdmin = isAdminUser(user);
-  const workers = users.filter(u => u.role === "worker" && u.approved);
-  const [form, setForm] = useState({ title: "", desc: "", workerId: "", priority: "Normal", due: toDay() });
+export default function TaskManager({ user, users, tasks, setTasks, feeds, farmId }) {
+  const isFarmAdmin = Boolean(farmId);
+  const isAdmin = isAdminUser(user) || isFarmAdmin;
+  const workers = isFarmAdmin ? [user] : users.filter(u => u.role === "worker" && u.approved);
+  const currentUserId = user.uid || user.id;
+  const [form, setForm] = useState(() => ({ title: "", desc: "", workerId: isFarmAdmin ? currentUserId : "", priority: "Normal", due: toDay() }));
   const [saved, setSaved] = useState(false);
   const [tab, setTab] = useState("all");
   const myTasks = isAdmin ? tasks : tasks.filter(t => t.workerId === user.id);
 
-  useAutoFeedingTasks(tasks, setTasks, users, feeds || []);
+  useAutoFeedingTasks(tasks, setTasks, isFarmAdmin ? [] : users, feeds || []);
 
   async function addTask() {
     if (!form.title || (isAdmin && !form.workerId)) return;
-    const newTask = { ...form, id: uid(), createdBy: user.name, createdAt: toDay(), status: "pending", workerId: isAdmin ? form.workerId : user.id };
+    const newTask = { ...form, id: uid(), createdBy: user.name, createdAt: toDay(), status: "pending", workerId: isAdmin ? form.workerId : currentUserId };
     const updated = [...tasks, newTask];
     const result = await safeSubmit(
-      () => addRecord("tasks", newTask),
+      () => isFarmAdmin ? addFarmRecord(farmId, "tasks", newTask) : addRecord("tasks", newTask),
       { requestKey: `task-add:${newTask.id}`, onSavingChange: setSaved, successText: "Task saved" },
     );
     if (!result.ok) return;
-    setTasks(updated);
+    if (!isFarmAdmin) setTasks(updated);
     window._addAuditLog?.("add", `Task created: "${newTask.title}" assigned to ${users.find(u => (u.uid || u.id) === newTask.workerId)?.name || "worker"}`);
-    setTimeout(() => setForm({ title: "", desc: "", workerId: "", priority: "Normal", due: toDay() }), 2000);
+    setTimeout(() => setForm({ title: "", desc: "", workerId: isFarmAdmin ? currentUserId : "", priority: "Normal", due: toDay() }), 2000);
   }
 
   async function updateStatus(id, status) {
     const tsk = tasks.find(t => t.id === id);
     const updated = tasks.map(t => t.id === id ? { ...t, status, completedAt: status === "done" ? toDay() : undefined } : t);
-    setTasks(updated);
-    updateRecord("tasks", id, { status, completedAt: status === "done" ? toDay() : null })
+    if (!isFarmAdmin) setTasks(updated);
+    (isFarmAdmin
+      ? updateFarmRecord(farmId, "tasks", id, { status, completedAt: status === "done" ? toDay() : null })
+      : updateRecord("tasks", id, { status, completedAt: status === "done" ? toDay() : null }))
       .catch(e => console.error("Task update error:", e));
     window._addAuditLog?.(status === "done" ? "edit" : "edit", `Task ${status === "done" ? "completed" : "re-opened"}: "${tsk?.title || id}"`);
   }
@@ -198,9 +203,9 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
   return (
     <div>
       <div style={S.h1}>✅ Task Manager</div>
-      <div style={S.sub}>{pending.length} pending · {done.length} completed · 🤖 AI auto-generates daily feeding reminders</div>
+      <div style={S.sub}>{pending.length} pending · {done.length} completed{isFarmAdmin ? "" : " · 🤖 AI auto-generates daily feeding reminders"}</div>
 
-      {isAdmin && (
+      {isAdmin && !isFarmAdmin && (
         <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
           {[["all", "📋 All Tasks"], ["chart", "📊 Worker Chart"]].map(([id, lbl]) => (
             <button key={id} onClick={() => setTab(id)} style={{
@@ -213,13 +218,13 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
         </div>
       )}
 
-      {isAdmin && tab === "chart" && <WorkerTaskChart users={users} tasks={tasks} />}
+      {isAdmin && !isFarmAdmin && tab === "chart" && <WorkerTaskChart users={users} tasks={tasks} />}
 
       {tab === "all" && (
         <>
           {isAdmin && (
             <div style={{ ...S.card, marginBottom: 16 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 12 }}>➕ Assign New Task</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 12 }}>➕ {isFarmAdmin ? "Create Farm Task" : "Assign New Task"}</div>
               {saved && <div style={{ padding: 8, background: C.accentSoft, borderRadius: 7, marginBottom: 10, color: C.accent, fontSize: 13 }}>✓ Task assigned!</div>}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
                 <div style={{ gridColumn: "1/-1" }}>
@@ -227,11 +232,20 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                   <input placeholder="e.g. Clean pig pens" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} style={S.inp} />
                 </div>
                 <div>
-                  <label style={S.lbl}>Assign To *</label>
-                  <select value={form.workerId} onChange={e => setForm({ ...form, workerId: e.target.value })} style={S.inp}>
-                    <option value="">Select worker</option>
-                    {workers.map(w => <option key={w.uid || w.id} value={w.id}>{w.name}</option>)}
-                  </select>
+                  {isFarmAdmin ? (
+                    <>
+                      <label style={S.lbl}>Assign To</label>
+                      <div style={{ ...S.inp, color: C.muted }}>{user.name || user.email || "Farm admin"} (you)</div>
+                    </>
+                  ) : (
+                    <>
+                      <label style={S.lbl}>Assign To *</label>
+                      <select value={form.workerId} onChange={e => setForm({ ...form, workerId: e.target.value })} style={S.inp}>
+                        <option value="">Select worker</option>
+                        {workers.map(w => <option key={w.uid || w.id} value={w.uid || w.id}>{w.name}</option>)}
+                      </select>
+                    </>
+                  )}
                 </div>
                 <div>
                   <label style={S.lbl}>Priority</label>
@@ -248,13 +262,13 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                   <input placeholder="Details..." value={form.desc} onChange={e => setForm({ ...form, desc: e.target.value })} style={S.inp} />
                 </div>
               </div>
-              <button onClick={addTask} style={{ ...S.btn(), width: "100%", padding: 11, fontSize: 14 }}>Assign Task →</button>
+              <button onClick={addTask} style={{ ...S.btn(), width: "100%", padding: 11, fontSize: 14 }}>{isFarmAdmin ? "Save Task →" : "Assign Task →"}</button>
             </div>
           )}
 
-          <div style={{ padding: "10px 14px", background: C.accentSoft, border: "1px solid var(--primary)", borderRadius: 9, marginBottom: 14, fontSize: 12, color: C.muted }}>
+          {!isFarmAdmin && <div style={{ padding: "10px 14px", background: C.accentSoft, border: "1px solid var(--primary)", borderRadius: 9, marginBottom: 14, fontSize: 12, color: C.muted }}>
             🤖 <strong style={{ color: C.accent }}>AI Auto-Tasks:</strong> Two daily feeding tasks (07:00 &amp; 18:00) are automatically assigned to each worker every day. They are marked ✅ Done automatically when the worker logs a feed entry.
-          </div>
+          </div>}
 
           {pending.length === 0 && (
             <div style={{ ...S.card, color: C.faint, fontSize: 13, textAlign: "center" }}>
@@ -263,7 +277,7 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
           )}
 
           {pending.map(t => {
-            const worker = users.find(u => u.id === t.workerId);
+            const worker = users.find(u => (u.uid || u.id) === t.workerId) || (isFarmAdmin && currentUserId === t.workerId ? user : undefined);
             const overdue = t.due && t.due < today;
             return (
               <div key={t.id} style={{ ...S.card, marginBottom: 10, border: "1px solid " + (overdue ? "rgba(239,68,68,.3)" : t.autoFeed ? "var(--primary)" : C.border) }}>
@@ -286,7 +300,8 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                   <button onClick={() => {
                     if (window.confirm("Delete this task?")) {
                       const updated = tasks.filter(x => x.id !== t.id);
-                      setTasks(updated); deleteRecord("tasks", t.id).catch(e => console.error("Task delete error:", e));
+                      if (!isFarmAdmin) setTasks(updated);
+                      (isFarmAdmin ? deleteFarmRecord(farmId, "tasks", t.id) : deleteRecord("tasks", t.id)).catch(e => console.error("Task delete error:", e));
                       window._addAuditLog?.("delete", `Task deleted: "${t.title}"`);
                     }
                   }} style={{ fontSize: 10, padding: "4px 10px", borderRadius: 6, border: "1px solid rgba(239,68,68,.3)", background: "transparent", color: C.red, cursor: "pointer", fontFamily: "inherit", marginTop: 6, width: "100%" }}>
@@ -305,9 +320,9 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                   <button onClick={() => {
                     if (!window.confirm(`Delete all ${done.length} completed task(s)?`)) return;
                     const updated = tasks.filter(t => t.status !== "done");
-                    setTasks(updated);
+                    if (!isFarmAdmin) setTasks(updated);
                     tasks.filter(t => t.status === "done").forEach(doneTask =>
-                      deleteRecord("tasks", doneTask.id).catch(e => console.error("Task delete error:", e))
+                      (isFarmAdmin ? deleteFarmRecord(farmId, "tasks", doneTask.id) : deleteRecord("tasks", doneTask.id)).catch(e => console.error("Task delete error:", e))
                     );
                     window._addAuditLog?.("delete", `${done.length} completed tasks cleared`);
                   }} style={{ fontSize: 11, padding: "4px 11px", borderRadius: 6, border: "1px solid rgba(239,68,68,.4)", background: "rgba(239,68,68,.07)", color: C.red, cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}>
@@ -316,7 +331,7 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                 )}
               </div>
               {done.slice().reverse().map(t => {
-                const worker = users.find(u => u.id === t.workerId);
+                const worker = users.find(u => (u.uid || u.id) === t.workerId) || (isFarmAdmin && currentUserId === t.workerId ? user : undefined);
                 return (
                   <div key={t.id} style={{ ...S.row, opacity: .7 }}>
                     <span style={{ color: C.muted, fontSize: 12, textDecoration: "line-through" }}>{t.title} · {worker?.name || "—"}</span>
@@ -325,7 +340,8 @@ export default function TaskManager({ user, users, tasks, setTasks, feeds }) {
                       {isAdmin && (
                         <button onClick={() => {
                           const updated = tasks.filter(x => x.id !== t.id);
-                          setTasks(updated); deleteRecord("tasks", t.id).catch(e => console.error("Task delete error:", e));
+                          if (!isFarmAdmin) setTasks(updated);
+                          (isFarmAdmin ? deleteFarmRecord(farmId, "tasks", t.id) : deleteRecord("tasks", t.id)).catch(e => console.error("Task delete error:", e));
                           window._addAuditLog?.("delete", `Task deleted: "${t.title}"`);
                         }} style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, border: "1px solid rgba(239,68,68,.3)", background: "transparent", color: C.red, cursor: "pointer", fontFamily: "inherit" }}>🗑️</button>
                       )}

@@ -16,15 +16,16 @@ import { uid, toDay, fmtNum, addDays, daysDiff } from '../lib/utils';
 import { addRecord, deleteRecord } from '../lib/db';
 import { capitalTx } from '../utils/capitalUtils';
 import { safeSubmit } from '../utils/safeSubmit';
+import { addFarmRecord, deleteFarmRecord } from '../lib/farmCollections';
 
 const isAdminUser = (u) => u?.role === 'admin' || u?.isAdmin === true;
 
 const VACCINES = ['CSF Vaccine', 'FMD Vaccine', 'Ivermectin', 'Dewormer', 'Vitamin B12', 'Other'];
 
 export default function VaccinationTracker({
-  pigs, users, vaccinations, setVaccinations, user, capital, setCapital,
+  pigs, users, vaccinations, setVaccinations, user, capital, setCapital, farmId,
 }) {
-  const isAdmin = isAdminUser(user);
+  const isAdmin = isAdminUser(user) || Boolean(farmId);
   const active  = pigs.filter(p => p.status === 'active');
 
   const [form, setForm] = useState({
@@ -42,14 +43,14 @@ export default function VaccinationTracker({
 
     const updated = [newVac, ...vaccinations];
     const result = await safeSubmit(
-      () => addRecord('vaccinations', newVac),
+      () => farmId ? addFarmRecord(farmId, 'vaccinations', newVac) : addRecord('vaccinations', newVac),
       {
         requestKey: `vaccination:${JSON.stringify(form)}`,
         onSavingChange: setSaving,
       },
     );
     if (!result.ok) return;
-    setVaccinations(updated);
+    if (!farmId) setVaccinations(updated);
     if (setCapital && cost > 0) {
       const pig = pigs.find(p => p.id === form.pigId);
       capitalTx(capital, setCapital, {
@@ -162,12 +163,10 @@ export default function VaccinationTracker({
                     onClick={() => {
                       if (!window.confirm('Delete this vaccination record?')) return;
                       const _vac = v;
-                      setVaccinations(p => {
-                        const updated = p.filter(x => x.id !== v.id);
-                        deleteRecord('vaccinations', v.id).catch(e => console.error('Vaccination delete error:', e));
-                        window._addAuditLog?.('delete', `Vaccination deleted: ${_vac.vaccine} for pig ${_vac.pigId} (${_vac.date})`);
-                        return updated;
-                      });
+                      if (!farmId) setVaccinations(p => p.filter(x => x.id !== v.id));
+                      (farmId ? deleteFarmRecord(farmId, 'vaccinations', v.id) : deleteRecord('vaccinations', v.id))
+                        .catch(e => console.error('Vaccination delete error:', e));
+                      window._addAuditLog?.('delete', `Vaccination deleted: ${_vac.vaccine} for pig ${_vac.pigId} (${_vac.date})`);
                     }}
                     style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(239,68,68,.3)', background: 'transparent', color: C.red, cursor: 'pointer', fontFamily: 'inherit', marginTop: 4 }}
                   >🗑️</button>
