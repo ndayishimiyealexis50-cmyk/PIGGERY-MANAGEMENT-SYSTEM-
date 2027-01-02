@@ -10,6 +10,7 @@
 // All auth state is managed by AuthContext — this file never calls
 // signInWithEmailAndPassword or onAuthStateChanged directly.
 
+import { Tr } from './lib/i18n';
 import NotificationBell from './components/NotificationBell';
 import SaveToast from './components/SaveToast';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -794,7 +795,7 @@ function AppShell() {
                 aria-selected={activeRibbonTab === tab.name}
                 onClick={() => setActiveRibbonTab(tab.name)}
               >
-                <span aria-hidden="true">{tab.icon}</span>{tab.name}
+                <span aria-hidden="true">{tab.icon}</span><Tr s={tab.name} />
               </button>
             ))}
           </nav>
@@ -811,11 +812,11 @@ function AppShell() {
                       title={item.label}
                     >
                       <span className="ribbon-tool-icon" aria-hidden="true">{item.icon}</span>
-                      <span>{item.label}</span>
+                      <span><Tr s={item.label} /></span>
                     </button>
                   ))}
                 </div>
-                <span className="ribbon-group-name">{group.name}</span>
+                <span className="ribbon-group-name"><Tr s={group.name} /></span>
               </div>
             ))}
             {!activeRibbon.groups.some(group => group.items.length > 0) && (
