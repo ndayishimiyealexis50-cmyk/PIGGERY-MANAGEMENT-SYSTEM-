@@ -71,6 +71,7 @@ export function LanguageProvider({ children }) {
   const toggle = () => {
     const next = lang === "en" ? "rw" : "en";
     localStorage.setItem("lang", next);
+    window.location.reload();
     setLang(next);
   };
   const t = (s) => (lang === "rw" && rw[s]) || s;
@@ -84,3 +85,41 @@ export function LanguageButton() {
   return <button type="button" onClick={toggle} style={{ padding: "18px 28px", fontSize: 28, fontWeight: 800, background: "#0077b6", color: "#fff", border: "3px solid #fff", borderRadius: 40, boxShadow: "0 3px 10px #0006" }}>{lang === "en" ? "RW" : "EN"}</button>;
 }
 export function Tr({ s }) { return useLang().t(s); }
+
+// SCREEN-WORDS
+Object.assign(rw, {
+  "Overview": "Incamake", "Alerts": "Imiburo", "Profit Insight": "Isesengura ry'inyungu",
+  "Feed Efficiency": "Umusaruro w'ibiryo", "Herd Intelligence": "Isesengura ry'ubushyo",
+  "AI Advisor": "Umujyanama wa AI", "Big Data": "Amakuru menshi",
+  "P&L Analysis": "Inyungu n'igihombo", "RW Market": "Isoko ryo mu Rwanda", "KPI": "Ibipimo",
+  "Loading farm data…": "Amakuru y'ubworozi araza…",
+  "Please wait while your dashboard syncs.": "Tegereza gato.",
+  "Farm Overview": "Incamake y'ubworozi", "Business Capital Balance": "Amafaranga y'igishoro asigaye",
+  "Set Capital": "Shyiraho igishoro", "View All": "Reba byose", "Fix Balance": "Kosora asigaye",
+  "Monthly Income vs Expenses": "Ayinjiye n'ayasohotse ku kwezi",
+  "Income": "Ayinjiye", "Expenses": "Ayasohotse", "Expense Breakdown": "Uko amafaranga yasohotse",
+  "No expenses yet.": "Nta mafaranga arasohoka.", "Herd by Stage": "Ingurube ku byiciro",
+  "No active pigs.": "Nta ngurube zihari.", "Recent Activity": "Ibiheruka gukorwa",
+  "No activity yet.": "Nta kirakorwa.", "Portfolio Snapshot": "Incamake y'umutungo",
+  "Active Pigs": "Ingurube zihari", "Total Income": "Ayinjiye yose", "Net Profit": "Inyungu isigaye",
+  "Herd Value": "Agaciro k'ubushyo", "Pregnant Sows": "Ingurube zihaka", "Workers": "Abakozi",
+  "approved accounts": "konti zemejwe", "Total Expenses": "Ayasohotse yose",
+  "feed + operations": "ibiryo n'imirimo", "Logs Today": "Raporo z'uyu munsi",
+  "daily reports": "raporo za buri munsi",
+});
+
+if (localStorage.getItem("lang") === "rw") {
+  const fix = (n) => {
+    if (n.parentElement?.closest("option,textarea,script,style")) return;
+    const m = n.nodeValue.match(/^([^A-Za-z]*)(.*?)(\s*)$/s);
+    if (m && rw[m[2]] && rw[m[2]] !== m[2]) n.nodeValue = m[1] + rw[m[2]] + m[3];
+  };
+  const walk = (root) => {
+    if (root.nodeType === 3) return fix(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) fix(w.currentNode);
+  };
+  new MutationObserver((list) => list.forEach((x) =>
+    x.type === "characterData" ? fix(x.target) : x.addedNodes.forEach(walk)
+  )).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
